@@ -286,6 +286,14 @@
         </implements>
         <implements>
             <xmpp:SupportedXep>
+                <xmpp:xep rdf:resource="https://xmpp.org/extensions/xep-0384.html"/>
+                <xmpp:status>partial</xmpp:status>
+                <xmpp:since>3.1.0</xmpp:since>
+                <xmpp:note>OMEMO Plugin (beta)</xmpp:note>
+            </xmpp:SupportedXep>
+        </implements>
+        <implements>
+            <xmpp:SupportedXep>
                 <xmpp:xep rdf:resource="https://xmpp.org/extensions/xep-0392.html"/>
                 <xmpp:status>partial</xmpp:status>
                 <xmpp:since>3.1.0</xmpp:since>

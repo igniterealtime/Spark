@@ -1,0 +1,9 @@
+<plugin>
+    <name>${project.name}</name>
+    <version>${project.version}</version>
+    <description>${project.description}</description>
+    <author>AVHIRAL</author>
+    <minSparkVersion>3.1.0</minSparkVersion>
+    <java>11</java>
+    <class>org.jivesoftware.spark.plugin.omemo.OmemoPlugin</class>
+</plugin>

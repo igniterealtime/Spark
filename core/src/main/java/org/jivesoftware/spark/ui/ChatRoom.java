@@ -1001,6 +1001,10 @@ public abstract class ChatRoom extends BackgroundPanel implements ActionListener
         return textScroller;
     }
 
+    public JButton getSendButton() {
+        return chatAreaButton.getButton();
+    }
+
     /**
      * Enable or disable the "Send" button and message editor.
      */
