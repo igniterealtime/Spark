@@ -246,14 +246,7 @@ public class ChatContainer extends SparkTabbedPane implements MessageListener, C
         // Add to PresenceMap
         presenceMap.put(room.getJid(), myListener);
 
-        String tooltip;
-        if (room instanceof ChatRoomImpl) {
-            EntityBareJid participantJid = ((ChatRoomImpl) room).getParticipantJID();
-            String nickname = SparkManager.getUserManager().getUserNicknameFromJID(participantJid);
-            tooltip = "<html><body><b>Contact:&nbsp;</b>" + nickname + "<br><b>JID:&nbsp;</b>" + room.getJid();
-        } else {
-            tooltip = room.getBareJid().toString();
-        }
+        String tooltip = getChatTooltip(room);
         // Create ChatRoom UI and dock
         SparkTab tab = addTab(room.getTabTitle(), room.getTabIcon(), room, tooltip);
         tab.addMouseListener(new MouseAdapter() {
@@ -293,6 +286,21 @@ public class ChatContainer extends SparkTabbedPane implements MessageListener, C
         if (Spark.isMac()) {
             room.getChatInputEditor().addKeyListener(this);
         }
+    }
+
+    private static String getChatTooltip(ChatRoom room) {
+        String tooltip;
+        if (room instanceof ChatRoomImpl) {
+            EntityBareJid participantJid = ((ChatRoomImpl) room).getParticipantJID();
+            String nickname = SparkManager.getUserManager().getUserNicknameFromJID(participantJid);
+            tooltip = "<html><body>" +
+                "<b>Contact:&nbsp;</b>" + nickname + "<br>" +
+                "<b>JID:&nbsp;</b>" + room.getJid() +
+                "</body></html>";
+        } else {
+            tooltip = room.getBareJid().toString();
+        }
+        return tooltip;
     }
 
     public void addContainerComponent(ContainerComponent comp) {
