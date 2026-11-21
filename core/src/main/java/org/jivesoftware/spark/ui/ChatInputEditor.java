@@ -33,7 +33,6 @@ import static java.awt.event.KeyEvent.VK_BACK_SPACE;
 import static java.awt.event.KeyEvent.VK_ESCAPE;
 import static java.awt.event.KeyEvent.VK_W;
 import static java.awt.event.KeyEvent.VK_Z;
-import static javax.swing.JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT;
 
 /**
  * This is an implementation of ChatArea that should be used as the sendField
@@ -66,7 +65,7 @@ public class ChatInputEditor extends ChatArea implements DocumentListener {
         Action ctrlBackspaceAction = new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                handleCtrlBackspace();
+                removePreviousWord();
             }
         };
 
@@ -75,8 +74,8 @@ public class ChatInputEditor extends ChatArea implements DocumentListener {
         KeyStroke escapeKeyStroke = KeyStroke.getKeyStroke(VK_ESCAPE, 0);
         KeyStroke ctrlWKeyStroke = KeyStroke.getKeyStroke(VK_W, CTRL_DOWN_MASK);
 
-        getInputMap().put(ctrlBackspaceKeyStroke, "ctrlbackspace");
         getInputMap().put(undoKeyStroke, "undo");
+        getInputMap().put(ctrlBackspaceKeyStroke, "ctrlbackspace");
         getInputMap().put(escapeKeyStroke, "escape");
         getInputMap().put(ctrlWKeyStroke, "escape");
 
@@ -88,41 +87,23 @@ public class ChatInputEditor extends ChatArea implements DocumentListener {
         addMouseListener(this);
     }
 
-    private void handleCtrlBackspace() {
-        String selected = getSelectedText();
-        if (selected != null && !selected.isEmpty()) {
-            removeWordInBetween(getSelectionStart(), getSelectionEnd());
+    /**
+     * Removes the previous word before the caret or the currently selected text.
+     */
+    private void removePreviousWord() {
+        if (getSelectionStart() != getSelectionEnd()) {
+            replaceSelection("");
             return;
         }
-
         String text = getText();
-        int caretPos = getCaretPosition();
-        if (caretPos < text.length()) {
-            String preCaret = text.substring(0, caretPos);
-            int lastSpace = preCaret.lastIndexOf(' ');
-            if (lastSpace > 0) {
-                for (int i = lastSpace; i >= 0 && text.charAt(i) == ' '; --i) {
-                    lastSpace--;
-                }
-                lastSpace++;
-            } else {
-                lastSpace = 0;
-            }
-            removeWordInBetween(lastSpace, caretPos);
-            setCaretPosition(Math.min(lastSpace, getText().length()));
-            return;
+        int caret = getCaretPosition();
+        int start = text.lastIndexOf(' ', caret - 1);
+        // skip consequence spaces
+        while (start >= 0 && text.charAt(start) == ' ') {
+            start--;
         }
-
-        if (text.contains(" ")) {
-            int untilHere = text.lastIndexOf(' ');
-            for (int i = untilHere; i >= 0 && text.charAt(i) == ' '; --i) {
-                untilHere--;
-            }
-            untilHere++;
-            removeLastWord(text.substring(untilHere));
-        } else {
-            removeLastWord(text);
-        }
+        select(start + 1, caret);
+        replaceSelection("");
     }
 
     @Override
