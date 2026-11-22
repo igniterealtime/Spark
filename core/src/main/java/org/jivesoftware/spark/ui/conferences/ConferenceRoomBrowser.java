@@ -586,7 +586,7 @@ public class ConferenceRoomBrowser extends JPanel implements ActionListener, Com
                 form.setAnswer(MUC_ROOMCONFIG_ROOMSECRET, password);
             }
             form.setAnswer(MUC_ROOMCONFIG_ROOMNAME, mucRoomDialog.getRoomName());
-            form.setAnswer("muc#roomconfig_roomdesc", mucRoomDialog.getRoomTopic());
+            form.setAnswer("muc#roomconfig_roomdesc", mucRoomDialog.getRoomDescription());
 
             if (mucRoomDialog.isPublicRoom()) {
                 if (form.hasField(MUC_ROOMCONFIG_PUBLICLYSEARCHABLEROOM)) {

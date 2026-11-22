@@ -24,7 +24,6 @@ import org.jivesoftware.smackx.muc.MultiUserChatManager;
 import org.jivesoftware.smackx.muc.RoomInfo;
 import org.jivesoftware.spark.SparkManager;
 import org.jivesoftware.spark.component.TitlePanel;
-import org.jivesoftware.spark.util.ModelUtil;
 import org.jivesoftware.spark.util.ResourceUtils;
 import org.jivesoftware.spark.util.log.Log;
 import org.jxmpp.jid.DomainBareJid;
@@ -49,13 +48,14 @@ import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 
 import static java.awt.GridBagConstraints.*;
+import static org.apache.commons.lang3.StringUtils.isBlank;
 
 public class RoomCreationDialog extends JPanel {
     private final GridBagLayout gridBagLayout1 = new GridBagLayout();
     private final JLabel nameLabel = new JLabel();
     private final JTextField nameField = new JTextField();
     private final JLabel topicLabel = new JLabel();
-    private final JTextField topicField = new JTextField();
+    private final JTextField descriptionField = new JTextField();
     private final JCheckBox permanentCheckBox = new JCheckBox();
     private final JCheckBox isPublicCheckBox = new JCheckBox();
     private final JCheckBox hasPasswordCheckbox = new JCheckBox();
@@ -80,7 +80,7 @@ public class RoomCreationDialog extends JPanel {
         this.add(nameLabel, new GridBagConstraints(0, 0, 1, 1, 0, 0, WEST, NONE, insets, 0, 0));
         this.add(nameField, new GridBagConstraints(1, 0, 1, 1, 1, 0, WEST, HORIZONTAL, insets, 0, 0));
         this.add(topicLabel, new GridBagConstraints(0, 1, 1, 1, 0, 0, WEST, NONE, insets, 5, 0));
-        this.add(topicField, new GridBagConstraints(1, 1, 1, 1, 1, 0, WEST, HORIZONTAL, insets, 0, 0));
+        this.add(descriptionField, new GridBagConstraints(1, 1, 1, 1, 1, 0, WEST, HORIZONTAL, insets, 0, 0));
         this.add(permanentCheckBox, new GridBagConstraints(0, 2, 1, 1, 0, 0, WEST, NONE, insets, 0, 0));
         this.add(isPublicCheckBox, new GridBagConstraints(0, 3, 1, 1, 0, 0, WEST, NONE, insets, 0, 0));
         this.add(hasPasswordCheckbox, new GridBagConstraints(0, 4, 1, 1, 0, 1, NORTHWEST, NONE, insets, 0, 0));
@@ -90,7 +90,7 @@ public class RoomCreationDialog extends JPanel {
         this.add(confirmPasswordField, new GridBagConstraints(1, 6, 1, 1, 1, 1, WEST, HORIZONTAL, insets, 0, 0));
 
         ResourceUtils.resLabel(nameLabel, nameField, Res.getString("label.room.name"));
-        ResourceUtils.resLabel(topicLabel, topicField, Res.getString("label.room.topic") + ":");
+        ResourceUtils.resLabel(topicLabel, descriptionField, Res.getString("label.room.topic") + ":");
         ResourceUtils.resButton(permanentCheckBox, Res.getString("checkbox.permanent"));
         ResourceUtils.resButton(isPublicCheckBox, Res.getString("room.config.public"));
         isPublicCheckBox.setToolTipText(Res.getString("room.config.public.hint"));
@@ -137,10 +137,9 @@ public class RoomCreationDialog extends JPanel {
         JOptionPane p = new JOptionPane();
         final JDialog dlg = p.createDialog(parent, Res.getString("title.conference.rooms"));
         dlg.pack();
-        dlg.setSize(500, 400);
+        dlg.setSize(500, 500);
         dlg.setContentPane(mainPanel);
-        dlg.setLocationRelativeTo(parent);
-
+        dlg.setLocationRelativeTo(null);
 
         PropertyChangeListener changeListener = new PropertyChangeListener() {
             @Override
@@ -164,7 +163,7 @@ public class RoomCreationDialog extends JPanel {
                 MultiUserChatManager mucManager = SparkManager.getMucManager();
                 boolean isValid = validatePanel();
                 if (isValid) {
-                    String newRoomName = nameField.getText().replaceAll(" ", "_");
+                    String newRoomName = nameField.getText().replace(" ", "_");
                     Localpart newRoomNamePart = Localpart.fromOrThrowUnchecked(newRoomName);
                     EntityBareJid newRoomJid = JidCreate.entityBareFrom(newRoomNamePart, serviceName);
                     try {
@@ -210,19 +209,19 @@ public class RoomCreationDialog extends JPanel {
         boolean hasPassword = hasPasswordCheckbox.isSelected();
 
         // Check for valid information
-        if (!ModelUtil.hasLength(roomName)) {
+        if (isBlank(roomName)) {
             showError(Res.getString("message.specify.name.error"));
             nameField.requestFocus();
             return false;
         }
 
         if (hasPassword) {
-            if (!ModelUtil.hasLength(password)) {
+            if (isBlank(password)) {
                 showError(Res.getString("message.password.private.room.error"));
                 passwordField.requestFocus();
                 return false;
             }
-            if (!ModelUtil.hasLength(confirmPassword)) {
+            if (isBlank(confirmPassword)) {
                 showError(Res.getString("message.confirmation.password.error"));
                 confirmPasswordField.requestFocus();
                 return false;
@@ -256,18 +255,12 @@ public class RoomCreationDialog extends JPanel {
         return new String(confirmPasswordField.getPassword());
     }
 
-    /**
-     * Returns the Room name of the RoomCreationDialog
-     */
     public String getRoomName() {
         return nameField.getText();
     }
 
-    /**
-     * Returns the Rooms Topic of the RoomCreationDialog
-     */
-    public String getRoomTopic() {
-        return topicField.getText();
+    public String getRoomDescription() {
+        return descriptionField.getText();
     }
 
 }
