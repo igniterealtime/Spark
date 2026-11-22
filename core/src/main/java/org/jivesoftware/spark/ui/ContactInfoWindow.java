@@ -190,17 +190,20 @@ public class ContactInfoWindow extends JPanel {
     }
 
     public void customizeUI() {
+        // local var to avoid race condition
+        ContactItem currentItem = contactItem;
         // When the window was closed the contactItem is cleared
-        if (contactItem == null) {
+        if (currentItem == null) {
             return;
         }
-        iconLabel.setIcon(contactItem.getIcon());
-        nicknameLabel.setText(contactItem.getDisplayName());
-        nicknameLabel.setForeground(colorOfContact(contactItem.getJid()));
+        iconLabel.setIcon(currentItem.getIcon());
+        nicknameLabel.setText(currentItem.getDisplayName());
+        nicknameLabel.setForeground(colorOfContact(currentItem.getJid()));
 
-        boolean isOnLeave = contactItem.getPresence() == null || contactItem.getPresence().getType() == Presence.Type.unavailable;
-        boolean isAway = contactItem.getPresence().isAway();
-        String status = contactItem.getStatus();
+        Presence presence = currentItem.getPresence();
+        boolean isOnLeave = presence == null || presence.getType() == Presence.Type.unavailable;
+        boolean isAway = presence != null && presence.isAway();
+        String status = currentItem.getStatus();
         if (isBlank(status)) {
             status = isOnLeave ? Res.getString("status.offline") : Res.getString("status.online");
         }
@@ -215,8 +218,6 @@ public class ContactInfoWindow extends JPanel {
         avatarLabel.setBorder(BorderFactory.createLineBorder(Color.lightGray, 1, true));
 
         // Load expensive data asynchronously.
-        final ContactItem currentItem = contactItem;
-
         new SwingWorker() {
             private String title;
             private String phone;
@@ -265,6 +266,7 @@ public class ContactInfoWindow extends JPanel {
 
             @Override
             public void finished() {
+                // if mouse hovered to another contactItem, ignore
                 if (contactItem != currentItem) {
                     return;
                 }
@@ -284,8 +286,8 @@ public class ContactInfoWindow extends JPanel {
             }
         }.start();
 
-        Transport transport = TransportUtils.getTransport(contactItem.getJid().asDomainBareJid());
-        String localPart = contactItem.getJid().getLocalpartOrThrow().asUnescapedString();
+        Transport transport = TransportUtils.getTransport(currentItem.getJid().asDomainBareJid());
+        String localPart = currentItem.getJid().getLocalpartOrThrow().asUnescapedString();
         if (transport != null) {
             fullJIDLabel.setIcon(transport.getIcon());
             fullJIDLabel.setText(transport.getCaption() + " - " + localPart);
@@ -298,7 +300,11 @@ public class ContactInfoWindow extends JPanel {
     private String retrieveIdleTimeText(ContactItem contactItem, boolean isOnLeave) {
         try {
             //If user is away (not offline), last activity request is sent to client
-            final Jid client = isOnLeave ? contactItem.getJid() : contactItem.getPresence().getFrom();
+            Presence presence = contactItem.getPresence();
+            Jid client = isOnLeave ? contactItem.getJid() : (presence != null ? presence.getFrom() : contactItem.getJid());
+            if (client == null) {
+                return null;
+            }
             final LastActivity activity = LastActivityManager.getInstanceFor(SparkManager.getConnection()).getLastActivity(client);
             long idleTimeSec = activity.getIdleTime();
             if (idleTimeSec > 0) {
@@ -352,8 +358,6 @@ public class ContactInfoWindow extends JPanel {
             close = true;
         }
         if (close) {
-            window.setVisible(false);
-            contactItem = null;
             hideWindow();
         }
     }
