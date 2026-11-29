@@ -187,19 +187,17 @@ public class BroadcastPlugin extends SparkTabHandler implements Plugin, StanzaLi
             try {
                 final Message message = (Message) stanza;
                 // Do not handle errors or offline messages
-                if (message.hasExtension(DelayInformation.class) || message.getError() != null) {
+                if (message.hasExtension(DelayInformation.class) || message.getError() != null || message.getBody() == null) {
                     return;
                 }
 
-                final JivePropertiesExtension extension = message.getExtension(JivePropertiesExtension.class);
-                final boolean broadcast = extension != null && extension.getProperty("broadcast") != null;
                 // Shows alert if broadcast or normal/headline message
-                if ((broadcast || message.getType() == Type.normal
-                    || message.getType() == Type.headline) && message.getBody() != null) {
+                if (message.getType() == Type.headline || message.getType() == Type.normal
+                    || isBroadcast(message)) {
                     showAlert(message);
                 } else {
                     DomainBareJid host = SparkManager.getSessionManager().getServerAddress();
-                    Jid from = stanza.getFrom();
+                    Jid from = message.getFrom();
                     if (host.equals(from)) {
                         showAlert(message);
                     }
@@ -211,21 +209,19 @@ public class BroadcastPlugin extends SparkTabHandler implements Plugin, StanzaLi
     }
 
     /**
+     * The message is broadcast sent by a contact from Spark itself.
+     */
+    private static boolean isBroadcast(Message message) {
+        JivePropertiesExtension extension = message.getExtension(JivePropertiesExtension.class);
+        return extension != null && extension.getProperty("broadcast") != null;
+    }
+
+    /**
      * Show Server Alert.
-     *
-     * @param message the message to show.
      */
     private void showAlert(Message message) {
         Type type = message.getType();
-        // Do not show alert if the message is an error.
-        if (message.getError() != null) {
-            return;
-        }
         String body = message.getBody();
-        // If the message is blank, then it should not be displayed.
-        if (isBlank(body)) {
-            return;
-        }
         Jid from = message.getFrom();
         if (!from.hasLocalpart()) {
             // if there's no "@" it means the message came from the server
@@ -237,7 +233,7 @@ public class BroadcastPlugin extends SparkTabHandler implements Plugin, StanzaLi
             } else {
                 broadcastWithPanel(message);
             }
-        } else if (message.getFrom() != null) {
+        } else {
             userToUserBroadcast(message, type, from);
         }
     }
