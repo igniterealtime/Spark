@@ -44,7 +44,6 @@ import javax.imageio.ImageIO;
 import javax.swing.JMenu;
 import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
-import javax.swing.UIManager;
 
 import org.jivesoftware.MainWindow;
 import org.jivesoftware.Spark;
@@ -258,20 +257,23 @@ public class SparkTransferManager {
         }
 
         final SwingWorker worker = new SwingWorker() {
+            private String errorKey;
+
             @Override
             public Object construct() {
                 try {
                     Thread.sleep(1000);
                     Rectangle area = new Rectangle(Toolkit.getDefaultToolkit().getScreenSize());
                     return robot.createScreenCapture(area);
-                } catch (Throwable e) {
-                    Log.error(e);
-                    if (mainWindowVisible) {
-                        mainWindow.setVisible(true);
-                    }
-                    if (chatFrameVisible) {
-                        chatFrame.setVisible(true);
-                    }
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    return null;
+                } catch (SecurityException e) {
+                    Log.debug("Screen capture was not permitted");
+                    errorKey = "message.screenshot.permission.denied";
+                } catch (Exception e) {
+                    Log.error("Unable to capture the screen", e);
+                    errorKey = "message.screenshot.error";
                 }
                 return null;
             }
@@ -280,7 +282,16 @@ public class SparkTransferManager {
             public void finished() {
                 bufferedImage = (BufferedImage) get();
                 if (bufferedImage == null) {
-                    JOptionPane.showMessageDialog(null, Res.getString("title.error"), "Unable to process screenshot.", JOptionPane.ERROR_MESSAGE);
+                    button.setEnabled(true);
+                    if (mainWindowVisible) {
+                        mainWindow.setVisible(true);
+                    }
+                    if (chatFrameVisible) {
+                        chatFrame.setVisible(true);
+                    }
+                    if (errorKey != null) {
+                        JOptionPane.showMessageDialog(null, Res.getString(errorKey), Res.getString("title.error"), JOptionPane.ERROR_MESSAGE);
+                    }
                     return;
                 }
 
