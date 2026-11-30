@@ -183,6 +183,9 @@ public class GatewayPlugin implements Plugin, ContactItemHandler {
                 case "matrix":
                     gateway = new MatrixTransport(serviceDomain, item.getName());
                     break;
+                case "mattermost":
+                    gateway = new MattermostTransport(serviceDomain, item.getName());
+                    break;
                 case "myspace":
                 case "myspaceim":
                     gateway = new MySpaceTransport(serviceDomain, item.getName());
