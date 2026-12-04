@@ -20,7 +20,6 @@ import java.util.List;
 
 import javax.xml.bind.DatatypeConverter;
 
-import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.bouncycastle.openssl.PEMException;
 import org.bouncycastle.openssl.jcajce.JcaPEMWriter;
 
@@ -62,22 +61,13 @@ public class PemHelper {
     }
 
     protected static RSAPrivateKey generatePrivateKeyFromDER(byte[] keyBytes) throws InvalidKeySpecException, NoSuchAlgorithmException {
-        // here Bouncy Castle provider is important as KeyFactory might not work
-        Security.addProvider(new BouncyCastleProvider());
-        
         PKCS8EncodedKeySpec spec = new PKCS8EncodedKeySpec(keyBytes);
         KeyFactory factory = KeyFactory.getInstance("RSA");
-
-        return (RSAPrivateKey)factory.generatePrivate(spec);        
+        return (RSAPrivateKey)factory.generatePrivate(spec);
     }
     
     /**
-     * 
      * @param pem it's byte array representation of pem file
-     * @param type
-     * @return
-     * @throws PEMException 
-     * @throws Exception 
      */
     protected static String knowDelimeter(byte[] pem, typeOfDelimeter type) throws PEMException {
         if(!(type instanceof typeOfDelimeter)){
@@ -86,17 +76,19 @@ public class PemHelper {
         String header = new String(pem);
         String knownDelimeter = null;
         String[] deliArray = null;
-        if(type.equals(typeOfDelimeter.KEY_BEGIN)){
-            deliArray = keyBeginDelimeters;
-        }
-        if(type.equals(typeOfDelimeter.KEY_END)){
-            deliArray = keyEndDelimeters;
-        }
-        if(type.equals(typeOfDelimeter.CERT_BEGIN)){
-            deliArray = certBeginDelimeters;
-        }
-        if(type.equals(typeOfDelimeter.CERT_END)){
-            deliArray = certEndDelimeters;
+        switch (type) {
+            case KEY_BEGIN:
+                deliArray = keyBeginDelimeters;
+                break;
+            case KEY_END:
+                deliArray = keyEndDelimeters;
+                break;
+            case CERT_BEGIN:
+                deliArray = certBeginDelimeters;
+                break;
+            case CERT_END:
+                deliArray = certEndDelimeters;
+                break;
         }
         for (String delimeter : deliArray) {
             if (header.contains(delimeter)) {
@@ -107,13 +99,11 @@ public class PemHelper {
             throw new PEMException("Pem file doesn't include: "+ type.toString() + " kind of delimeter");
         }
         return knownDelimeter;
-        
     }
     
     protected static X509Certificate generateCertificateFromDER(byte[] certBytes) throws CertificateException {
         CertificateFactory factory = CertificateFactory.getInstance("X.509");
-
-        return (X509Certificate)factory.generateCertificate(new ByteArrayInputStream(certBytes));      
+        return (X509Certificate)factory.generateCertificate(new ByteArrayInputStream(certBytes));
     }
     
     /**
@@ -121,10 +111,8 @@ public class PemHelper {
      * 
      * @param object meant to be saved
      * @param file to which object should be saved
-     * @throws FileNotFoundException
-     * @throws IOException
      */
-    public static void saveToPemFile(Object object, File file) throws FileNotFoundException, IOException{
+    public static void saveToPemFile(Object object, File file) throws IOException{
         try (JcaPEMWriter pem = new JcaPEMWriter(new OutputStreamWriter(new FileOutputStream(file)))) {
             pem.writeObject(object);
         }
@@ -133,7 +121,6 @@ public class PemHelper {
     /**
      * This class can be used to write few object into one PEM file.
      * @author Paweł Ścibiorski
-     *
      */
     public static class PemBuilder {
         private final List<Object> buildList = new ArrayList<>();

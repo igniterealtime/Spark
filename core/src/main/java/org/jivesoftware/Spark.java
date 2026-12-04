@@ -17,6 +17,7 @@
 
 package org.jivesoftware;
 
+import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.jivesoftware.resource.Default;
 import org.jivesoftware.resource.Res;
 import org.jivesoftware.spark.SparkManager;
@@ -41,6 +42,7 @@ import java.io.File;
 import java.io.IOException;
 import java.net.URLDecoder;
 import java.nio.file.Path;
+import java.security.Security;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -148,6 +150,7 @@ public final class Spark {
         if (Default.getBoolean(Default.CHANGE_COLORS_DISABLED)) {
             ColorSettingManager.restoreDefault();
         }
+        ensureCryptoProvider();
 
         try {
             EventQueue.invokeAndWait(() -> {
@@ -412,5 +415,11 @@ public final class Spark {
         UIManager.put("OptionPane.yesButtonText", Res.getString("yes"));
         UIManager.put("OptionPane.noButtonText", Res.getString("no"));
         UIManager.put("OptionPane.cancelButtonText", Res.getString("cancel"));
+    }
+
+    private static void ensureCryptoProvider() {
+        if (Security.getProvider(BouncyCastleProvider.PROVIDER_NAME) == null) {
+            Security.addProvider(new BouncyCastleProvider());
+        }
     }
 }
