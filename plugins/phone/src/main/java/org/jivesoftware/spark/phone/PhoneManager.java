@@ -242,26 +242,6 @@ public class PhoneManager implements ChatRoomListener, ContextMenuListener {
     }
 
     @Override
-    public void chatRoomLeft(ChatRoom room) {
-    }
-
-    @Override
-    public void chatRoomClosed(ChatRoom room) {
-    }
-
-    @Override
-    public void chatRoomActivated(ChatRoom room) {
-    }
-
-    @Override
-    public void userHasJoined(ChatRoom room, String userid) {
-    }
-
-    @Override
-    public void userHasLeft(ChatRoom room, String userid) {
-    }
-
-    @Override
     public void poppingUp(Object object, final JPopupMenu popup) {
         if (phones.isEmpty()) {
             return;
@@ -305,10 +285,6 @@ public class PhoneManager implements ChatRoomListener, ContextMenuListener {
             };
             worker.start();
         }
-    }
-
-    @Override
-    public void poppingDown(JPopupMenu popup) {
     }
 
     @Override
