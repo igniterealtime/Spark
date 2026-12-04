@@ -312,7 +312,7 @@ public class GroupChatParticipantList extends JPanel {
         }
     }
 
-    public void userHasLeft(CharSequence displayName) {
+    public void userHasLeft(String displayName) {
         int index = getIndex(displayName);
         if (index != -1) {
             removeUser(displayName);
@@ -843,7 +843,7 @@ public class GroupChatParticipantList extends JPanel {
         try {
             for (int i = 0; i < users.size(); i++) {
                 JLabel label = users.get(i);
-                if (label.getText().equals(displayName.toString())) {
+                if (label.getText().contentEquals(displayName)) {
                     users.remove(label);
                     model.removeElement(label);
                 }
@@ -851,7 +851,7 @@ public class GroupChatParticipantList extends JPanel {
 
             for (int i = 0; i < model.size(); i++) {
                 JLabel label = model.getElementAt(i);
-                if (label.getText().equals(displayName.toString())) {
+                if (label.getText().contentEquals(displayName)) {
                     users.remove(label);
                     model.removeElement(label);
                 }

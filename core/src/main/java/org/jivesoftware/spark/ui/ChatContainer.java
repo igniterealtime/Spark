@@ -318,12 +318,16 @@ public class ChatContainer extends SparkTabbedPane implements MessageListener, C
 
     /**
      * Handles the presence of a one to one chat room.
+     * Group chat: updated avatar. The jid will be an entity bare jid of the room.
+     * Group chat: a user has joined/left.
+     * 1 to 1 chat: a user changed avatar.
+     * 1 to 1 chat: a user has joined/left.
      */
     private void handleRoomPresence(final Presence p) {
         EntityBareJid roomName = p.getFrom().asEntityBareJidIfPossible();
         Resourcepart nickname = p.getFrom().getResourceOrNull();
         if (roomName == null || nickname == null) {
-            Log.warning("Invalid presence received: " + p);
+            // presence with avatar update without resource
             return;
         }
         ChatRoom chatRoom;
@@ -334,10 +338,10 @@ public class ChatContainer extends SparkTabbedPane implements MessageListener, C
             return;
         }
 
-        if (p.getType() == Presence.Type.unavailable) {
-            fireUserHasLeft(chatRoom, nickname);
-        } else if (p.isAvailable()) {
+        if (p.isAvailable()) {
             fireUserHasJoined(chatRoom, nickname);
+        } else if (p.getType() == Presence.Type.unavailable) {
+            fireUserHasLeft(chatRoom, nickname);
         }
         // Change tab icon
         if (chatRoom instanceof ChatRoomImpl) {
@@ -830,9 +834,7 @@ public class ChatContainer extends SparkTabbedPane implements MessageListener, C
         SwingUtilities.invokeLater(() -> {
             for (final ChatRoomListener listener : chatRoomListeners) {
                 try {
-                    if (userid != null) {
-                        listener.userHasJoined(room, userid.toString());
-                    }
+                    listener.userHasJoined(room, userid.toString());
                 } catch (Exception e) {
                     Log.error("A ChatRoomListener (" + listener + ") threw an exception while processing a 'user joined' event for user '" + userid + "' in room: " + room, e);
                 }
