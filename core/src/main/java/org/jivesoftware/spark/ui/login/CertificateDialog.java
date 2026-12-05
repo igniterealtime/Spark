@@ -41,7 +41,6 @@ import org.jivesoftware.sparkimpl.certificates.CertificateController;
 import org.jivesoftware.sparkimpl.certificates.CertificateDialogReason;
 import org.jivesoftware.sparkimpl.certificates.CertificateModel;
 import org.jivesoftware.sparkimpl.certificates.OIDTranslator;
-import org.jivesoftware.sparkimpl.settings.local.LocalPreferences;
 
 /**
  * This class show to user all fields of certificate as well as options to check it's validity and set trust toward it.
@@ -108,9 +107,8 @@ public class CertificateDialog extends JDialog implements ActionListener {
 	private final JButton deleteButton = new JButton();
 
 	
-	public CertificateDialog(LocalPreferences localPreferences, CertificateModel certModel,
-			CertManager certificateController, CertificateDialogReason reason) {
-        Objects.requireNonNull(localPreferences);
+	public CertificateDialog(CertificateModel certModel,
+            CertManager certificateController, CertificateDialogReason reason) {
         Objects.requireNonNull(certModel);
 
 		certControll = certificateController;

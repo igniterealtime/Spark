@@ -5,6 +5,7 @@ import org.jivesoftware.resource.Res;
 import org.jivesoftware.spark.util.ModelUtil;
 import org.jivesoftware.spark.util.ResourceUtils;
 import org.jivesoftware.sparkimpl.settings.local.LocalPreferences;
+import org.jivesoftware.sparkimpl.settings.local.SettingsManager;
 
 import javax.swing.*;
 import java.awt.*;
@@ -18,7 +19,7 @@ import static java.awt.GridBagConstraints.*;
 class ProxyLoginSettingsPanel extends JPanel
 {
     private final static Insets DEFAULT_INSETS = new Insets( 5, 5, 5, 5 );
-    private final LocalPreferences localPreferences;
+    protected final LocalPreferences localPreferences = SettingsManager.getLocalPreferences();
     private final JCheckBox useProxyBox = new JCheckBox();
     private final JComboBox<String> protocolBox = new JComboBox<>();
     private final JTextField hostField = new JTextField();
@@ -27,9 +28,7 @@ class ProxyLoginSettingsPanel extends JPanel
     private final JPasswordField passwordField = new JPasswordField();
     private final JDialog optionsDialog;
 
-    public ProxyLoginSettingsPanel( LocalPreferences localPreferences, JDialog optionsDialog )
-    {
-        this.localPreferences = localPreferences;
+    public ProxyLoginSettingsPanel(JDialog optionsDialog) {
         this.optionsDialog = optionsDialog;
         final JLabel protocolLabel = new JLabel();
         final JLabel hostLabel = new JLabel();

@@ -2,8 +2,6 @@ package org.jivesoftware.sparkimpl.certificates;
 
 import java.awt.HeadlessException;
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -25,12 +23,10 @@ import javax.swing.SwingUtilities;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumnModel;
 
-import org.jivesoftware.Spark;
 import org.jivesoftware.resource.Res;
 import org.jivesoftware.spark.ui.login.CertificateDialog;
 import org.jivesoftware.spark.ui.login.CertificatesManagerSettingsPanel;
 import org.jivesoftware.spark.util.log.Log;
-import org.jivesoftware.sparkimpl.settings.local.LocalPreferences;
 
 /**
  * This class serve to extract certificates, storage them during runtime and format them and support management of them.
@@ -106,12 +102,6 @@ public class CertificateController extends CertManager {
         String.class,
         Boolean.class
     };
-
-
-    public CertificateController(LocalPreferences localPreferences) {
-        Objects.requireNonNull(localPreferences);
-        this.localPreferences = localPreferences;
-    }
 
     /**
      * Load KeyStores files.
@@ -287,13 +277,13 @@ public class CertificateController extends CertManager {
     @Override
     public void addOrRemoveFromExceptionList(boolean checked) {
         String alias = allCertificates.get(getTranslatedRow()).getAlias();
-        if (getAliasKeyStorePath(alias).equals(TRUSTED)) {
+        if (TRUSTED.equals(getAliasKeyStorePath(alias))) {
             if (checked) {
                 addCertToExceptions(alias);
             } else {
                 removeCertFromExceptions(alias);
             }
-        } else if (getAliasKeyStorePath(alias).equals(DISPLAYED_CACERTS)) {
+        } else if (DISPLAYED_CACERTS.equals(getAliasKeyStorePath(alias))) {
             if (checked) {
                 addCaCertToExceptions(alias);
             } else {
@@ -599,7 +589,7 @@ public class CertificateController extends CertManager {
      */
     @Override
     public void showCertificate() {
-        CertificateDialog certDialog = new CertificateDialog(localPreferences,
+        CertificateDialog certDialog = new CertificateDialog(
             allCertificates.get(getTranslatedRow()), this, CertificateDialogReason.SHOW_CERTIFICATE);
     }
 

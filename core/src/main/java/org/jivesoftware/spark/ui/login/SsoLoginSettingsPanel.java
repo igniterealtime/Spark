@@ -7,6 +7,7 @@ import org.jivesoftware.spark.util.ModelUtil;
 import org.jivesoftware.spark.util.ResourceUtils;
 import org.jivesoftware.spark.util.log.Log;
 import org.jivesoftware.sparkimpl.settings.local.LocalPreferences;
+import org.jivesoftware.sparkimpl.settings.local.SettingsManager;
 
 import javax.security.auth.Subject;
 import javax.security.auth.login.Configuration;
@@ -26,7 +27,7 @@ import static java.awt.GridBagConstraints.*;
 class SsoLoginSettingsPanel extends JPanel implements ActionListener
 {
     private final static Insets DEFAULT_INSETS = new Insets( 5, 5, 5, 5 );
-    private final LocalPreferences localPreferences;
+    private final LocalPreferences localPreferences = SettingsManager.getLocalPreferences();
     private final JCheckBox useSSOBox = new JCheckBox();
     private final JTextField realmField = new JTextField();
     private final JTextField kdcField = new JTextField();
@@ -36,9 +37,7 @@ class SsoLoginSettingsPanel extends JPanel implements ActionListener
     private final JCheckBox useSaslGssapiSmack3compatBox = new JCheckBox();
     private final JDialog optionsDialog;
 
-    public SsoLoginSettingsPanel( LocalPreferences localPreferences, JDialog optionsDialog )
-    {
-        this.localPreferences = localPreferences;
+    public SsoLoginSettingsPanel(JDialog optionsDialog) {
         this.optionsDialog = optionsDialog;
 
         ResourceUtils.resButton( useSSOBox, Res.getString( "title.advanced.connection.usesso" ) );
@@ -153,7 +152,6 @@ class SsoLoginSettingsPanel extends JPanel implements ActionListener
         }
 
         Subject mySubject = lc.getSubject();
-
         for ( Principal p : mySubject.getPrincipals() )
         {
             String name = p.getName();
@@ -212,7 +210,6 @@ class SsoLoginSettingsPanel extends JPanel implements ActionListener
                 }
             }
         }
-
         return valid;
     }
 
@@ -224,8 +221,6 @@ class SsoLoginSettingsPanel extends JPanel implements ActionListener
         methodManualRadio.setSelected(ssoMethod.equals("manual"));
         setFormEnabled(useSSOBox.isSelected());
         useSaslGssapiSmack3compatBox.setSelected(Default.getBoolean(Default.USE_SASL_GSS_API_SMACK_3_COMPATIBLE));
-
-    
     }
     
     public void saveSettings()

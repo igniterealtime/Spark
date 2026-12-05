@@ -24,11 +24,6 @@ public class SparkSSLContextCreator {
      * Create SSLContext and initialize it
      * 
      * @return initialized SSL context
-     * @throws KeyManagementException
-     * @throws NoSuchAlgorithmException
-     * @throws KeyStoreException
-     * @throws UnrecoverableKeyException
-     * @throws NoSuchProviderException
      */
     public static SSLContext setUpContext(Options options)
             throws KeyManagementException, NoSuchAlgorithmException, UnrecoverableKeyException, KeyStoreException, NoSuchProviderException {
@@ -36,11 +31,11 @@ public class SparkSSLContextCreator {
         if (options == Options.ONLY_SERVER_SIDE) {
             context.init(null, SparkTrustManager.getTrustManagerList(), new SecureRandom());
         } else if (options == Options.BOTH) {
-            IdentityController identityController = new IdentityController(SettingsManager.getLocalPreferences());
+            IdentityController identityController = new IdentityController();
             context.init(identityController.initKeyManagerFactory().getKeyManagers(), SparkTrustManager.getTrustManagerList(), new SecureRandom());
 
         } else if (options == Options.ONLY_CLIENT_SIDE) {
-            IdentityController identityController = new IdentityController(SettingsManager.getLocalPreferences());
+            IdentityController identityController = new IdentityController();
             context.init(identityController.initKeyManagerFactory().getKeyManagers(), null, new SecureRandom());
 
         }

@@ -2,7 +2,6 @@ package org.jivesoftware.sparkimpl.certificates;
 
 import java.awt.HeadlessException;
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -32,6 +31,7 @@ import org.jivesoftware.resource.Res;
 import org.jivesoftware.spark.ui.login.CertificateDialog;
 import org.jivesoftware.spark.util.log.Log;
 import org.jivesoftware.sparkimpl.settings.local.LocalPreferences;
+import org.jivesoftware.sparkimpl.settings.local.SettingsManager;
 
 /**
  * This class contains some methods and fields that are common for CertificateController and IdentityController classes.
@@ -42,7 +42,7 @@ import org.jivesoftware.sparkimpl.settings.local.LocalPreferences;
  */
 public abstract class CertManager {
 
-    protected LocalPreferences localPreferences;
+    protected final LocalPreferences localPreferences = SettingsManager.getLocalPreferences();
     public final static char[] passwd = "changeit".toCharArray();
     protected boolean addToKeystore;
 
@@ -208,7 +208,7 @@ public abstract class CertManager {
      * @param reason    The reason for the Certificate dialog to be shown.
      */
     public CertificateDialog showCertificate(CertificateModel certModel, CertificateDialogReason reason) {
-        return new CertificateDialog(localPreferences, certModel, this, reason);
+        return new CertificateDialog(certModel, this, reason);
     }
 
     protected KeyStore openKeyStore(File file) {

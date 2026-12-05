@@ -5,6 +5,7 @@ import org.jivesoftware.resource.Res;
 import org.jivesoftware.spark.util.ResourceUtils;
 import org.jivesoftware.sparkimpl.settings.JiveInfo;
 import org.jivesoftware.sparkimpl.settings.local.LocalPreferences;
+import org.jivesoftware.sparkimpl.settings.local.SettingsManager;
 
 import javax.swing.*;
 import java.awt.*;
@@ -22,7 +23,7 @@ import static org.apache.commons.lang3.StringUtils.isBlank;
 class GeneralLoginSettingsPanel extends JPanel implements ActionListener
 {
     private final static Insets DEFAULT_INSETS = new Insets( 5, 5, 5, 5 );
-    private final LocalPreferences localPreferences;
+    private final LocalPreferences localPreferences = SettingsManager.getLocalPreferences();
     private final JDialog optionsDialog;
     private final JCheckBox autoDiscoverBox = new JCheckBox();
     private final JSpinner portField = new JSpinner(new SpinnerNumberModel(5222, 9, 65535, 1));
@@ -34,9 +35,7 @@ class GeneralLoginSettingsPanel extends JPanel implements ActionListener
     private final JCheckBox compressionBox = new JCheckBox();
     private final JCheckBox debuggerBox = new JCheckBox();
 
-    public GeneralLoginSettingsPanel( LocalPreferences localPreferences, JDialog optionsDialog )
-    {
-        this.localPreferences = localPreferences;
+    public GeneralLoginSettingsPanel(JDialog optionsDialog) {
         this.optionsDialog = optionsDialog;
         JLabel portLabel = new JLabel();
         ResourceUtils.resLabel( portLabel, portField, Res.getString( "label.port" ) );

@@ -19,8 +19,6 @@ import org.jivesoftware.resource.Default;
 import org.jivesoftware.resource.Res;
 import org.jivesoftware.resource.SparkRes;
 import org.jivesoftware.spark.component.TitlePanel;
-import org.jivesoftware.sparkimpl.settings.local.LocalPreferences;
-import org.jivesoftware.sparkimpl.settings.local.SettingsManager;
 
 import javax.swing.*;
 import java.awt.*;
@@ -53,13 +51,12 @@ public class LoginSettingDialog implements PropertyChangeListener
      */
     public LoginSettingDialog()
     {
-        LocalPreferences localPreferences = SettingsManager.getLocalPreferences();
-        generalPanel = new GeneralLoginSettingsPanel( localPreferences, optionsDialog );
-        proxyPanel = new ProxyLoginSettingsPanel( localPreferences, optionsDialog );
-        securityPanel = new SecurityLoginSettingsPanel( localPreferences, optionsDialog );
-        ssoPanel = new SsoLoginSettingsPanel( localPreferences, optionsDialog );
-        certManagerPanel = new CertificatesManagerSettingsPanel(localPreferences, optionsDialog);
-        mutAuthPanel = new MutualAuthenticationSettingsPanel(localPreferences, optionsDialog);
+        generalPanel = new GeneralLoginSettingsPanel(optionsDialog );
+        proxyPanel = new ProxyLoginSettingsPanel(optionsDialog );
+        securityPanel = new SecurityLoginSettingsPanel(optionsDialog );
+        ssoPanel = new SsoLoginSettingsPanel(optionsDialog );
+        certManagerPanel = new CertificatesManagerSettingsPanel(optionsDialog);
+        mutAuthPanel = new MutualAuthenticationSettingsPanel(optionsDialog);
     }
 
     /**

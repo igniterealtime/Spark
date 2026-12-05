@@ -17,8 +17,6 @@ import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
 import java.security.spec.InvalidKeySpecException;
 import java.util.Date;
-import java.util.Objects;
-
 import javax.naming.InvalidNameException;
 import javax.net.ssl.KeyManagerFactory;
 import javax.security.auth.x500.X500Principal;
@@ -46,7 +44,6 @@ import org.bouncycastle.pkcs.jcajce.JcaPKCS10CertificationRequestBuilder;
 import org.jivesoftware.resource.Res;
 import org.jivesoftware.spark.ui.login.CertificateDialog;
 import org.jivesoftware.spark.ui.login.MutualAuthenticationSettingsPanel;
-import org.jivesoftware.sparkimpl.settings.local.LocalPreferences;
 
 /**
  * This class is used for creating certificate signing request and self-signed certificates.
@@ -65,10 +62,8 @@ public class IdentityController extends CertManager {
     private final static int NUMBER_OF_COLUMNS = COLUMN_NAMES.length;
     KeyPair keyPair;
 
-    public IdentityController(LocalPreferences localPreferences) {
+    public IdentityController() {
         loadKeyStores();
-        Objects.requireNonNull(localPreferences);
-        this.localPreferences = localPreferences;
         createTableModel();
     }
 
@@ -121,7 +116,7 @@ public class IdentityController extends CertManager {
 
     @Override
     public void showCertificate() {
-        new CertificateDialog(localPreferences,
+        new CertificateDialog(
             allCertificates.get(MutualAuthenticationSettingsPanel.getIdTable().getSelectedRow()), this,
             CertificateDialogReason.SHOW_ID_CERTIFICATE);
     }

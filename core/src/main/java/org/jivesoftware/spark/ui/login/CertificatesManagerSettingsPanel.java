@@ -50,12 +50,10 @@ import org.jivesoftware.sparkimpl.settings.local.SettingsManager;
  * Classes this apply MVC pattern.
  *
  * @author Paweł Ścibiorski
- *
  */
 public class CertificatesManagerSettingsPanel extends JPanel implements ActionListener, MouseListener, TableModelListener {
-
     private final static Insets DEFAULT_INSETS = new Insets(5, 5, 5, 5);
-    private final LocalPreferences localPreferences;
+    private final LocalPreferences localPreferences = SettingsManager.getLocalPreferences();
 
     //table with certificates
     private final CertificateController certControll;
@@ -69,9 +67,10 @@ public class CertificatesManagerSettingsPanel extends JPanel implements ActionLi
     private final JButton fileButton = new JButton();
     private final JPanel filePanel = new JPanel();
     private final FileNameExtensionFilter certFilter = new FileNameExtensionFilter(
-            Res.getString("menuitem.certificate.files.filter"), "cer", "crt", "der", "pem");
+            Res.getString("menuitem.certificate.files.filter"),
+        "cer", "crt", "der", "pem", "p12", "pfx"
+    );
 
-    //checboxes with options
     private final JCheckBox acceptExpired = new JCheckBox();
     private final JCheckBox acceptRevoked = new JCheckBox();
     private final JCheckBox acceptSelfSigned = new JCheckBox();
@@ -80,11 +79,8 @@ public class CertificatesManagerSettingsPanel extends JPanel implements ActionLi
     private final JCheckBox allowSoftFail = new JCheckBox();
     private final JCheckBox acceptNotValidYet = new JCheckBox();
 
-    public CertificatesManagerSettingsPanel(LocalPreferences localPreferences, JDialog optionsDialog) {
-
-        this.localPreferences = localPreferences;
-
-        certControll = new CertificateController(localPreferences);
+    public CertificatesManagerSettingsPanel(JDialog optionsDialog) {
+        certControll = new CertificateController();
         setLayout(new GridBagLayout());
 
         addCertTableToPanel();
@@ -180,34 +176,26 @@ public class CertificatesManagerSettingsPanel extends JPanel implements ActionLi
 
         certControll.resizeColumnWidth(certTable);
         certTable.setAutoResizeMode(JTable.AUTO_RESIZE_SUBSEQUENT_COLUMNS);
-
     }
 
     @Override
     public void actionPerformed(ActionEvent e) {
         if (e.getSource() == showCert) {
             certControll.showCertificate();
-
         } else if (e.getSource() == fileButton) {
             addCertificate();
-
         } else if (e.getSource() == checkCRL) {
-
             if (checkCRL.isSelected()) {
-
                 checkOCSP.setEnabled(true);
                 allowSoftFail.setEnabled(true);
-            } else if (!checkCRL.isSelected()) {
-
+            } else {
                 checkOCSP.setSelected(false);
                 checkOCSP.setEnabled(false);
                 allowSoftFail.setEnabled(false);
                 allowSoftFail.setSelected(false);
             }
-
         } else if (e.getSource() == acceptRevoked) {
             if (acceptRevoked.isSelected()) {
-
                 checkCRL.setSelected(false);
                 checkOCSP.setSelected(false);
                 allowSoftFail.setSelected(false);
@@ -215,7 +203,7 @@ public class CertificatesManagerSettingsPanel extends JPanel implements ActionLi
                 checkCRL.setEnabled(false);
                 checkOCSP.setEnabled(false);
                 allowSoftFail.setEnabled(false);
-            } else if (!acceptRevoked.isSelected()) {
+            } else {
                 checkCRL.setEnabled(true);
             }
         }
@@ -223,17 +211,14 @@ public class CertificatesManagerSettingsPanel extends JPanel implements ActionLi
 
     @Override
     public void mouseClicked(MouseEvent e) {
-
-    }
+   }
 
     @Override
     public void mouseEntered(MouseEvent e) {
-
     }
 
     @Override
     public void mouseExited(MouseEvent e) {
-
     }
 
     @Override
@@ -267,7 +252,6 @@ public class CertificatesManagerSettingsPanel extends JPanel implements ActionLi
 
         int retVal = fileChooser.showOpenDialog(this);
         if (retVal == JFileChooser.APPROVE_OPTION) {
-
             File file = fileChooser.getSelectedFile();
             try {
                 certControll.addEntryFileToKeyStore(file);

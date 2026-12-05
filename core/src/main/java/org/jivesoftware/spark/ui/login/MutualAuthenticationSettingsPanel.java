@@ -47,8 +47,6 @@ import org.jivesoftware.spark.util.log.Log;
 import org.jivesoftware.sparkimpl.certificates.IdentityController;
 import org.jivesoftware.sparkimpl.certificates.PemHelper;
 import org.jivesoftware.sparkimpl.certificates.PemHelper.PemBuilder;
-import org.jivesoftware.sparkimpl.settings.local.LocalPreferences;
-import org.jivesoftware.sparkimpl.settings.local.SettingsManager;
 
 public class MutualAuthenticationSettingsPanel extends JPanel implements ActionListener, MouseListener {
     private final static Insets DEFAULT_INSETS = new Insets(5, 5, 5, 5);
@@ -82,13 +80,15 @@ public class MutualAuthenticationSettingsPanel extends JPanel implements ActionL
     private final JLabel countryLabel =           new JLabel();
     private final JLabel cityLabel =              new JLabel();
     private final ButtonGroup radioGroup = new ButtonGroup();
-    //current Spark version support only .pem format of RSA private key with certificate
-    private final FileNameExtensionFilter certFilter = new FileNameExtensionFilter(Res.getString("menuitem.certificate.files.filter"),"pem");
+    private final FileNameExtensionFilter certFilter = new FileNameExtensionFilter(
+        Res.getString("menuitem.certificate.files.filter"),
+        "cer", "crt", "der", "pem", "p12", "pfx"
+    );
 
-    public MutualAuthenticationSettingsPanel(LocalPreferences localPreferences, JDialog optionsDialog) {
+    public MutualAuthenticationSettingsPanel(JDialog optionsDialog) {
         setLayout(new GridBagLayout());
 
-        idControll = new IdentityController(localPreferences);
+        idControll = new IdentityController();
         idTable = new JTable(idControll.getTableModel());
         idTable.addMouseListener(this);
         idTable.setPreferredSize(new Dimension(50, 50));
@@ -184,8 +184,13 @@ public class MutualAuthenticationSettingsPanel extends JPanel implements ActionL
     }
 
     private void createCertificateSignRequest() {
-        idControll.setUpData(commonNameField.getText(), organizationUnitField.getText(), organizationField.getText(), countryField.getText(),
-                cityField.getText());
+        idControll.setUpData(
+            commonNameField.getText(),
+            organizationUnitField.getText(),
+            organizationField.getText(),
+            countryField.getText(),
+            cityField.getText()
+        );
         try {
             KeyPair keyPair = idControll.createKeyPair();
 
@@ -233,17 +238,14 @@ public class MutualAuthenticationSettingsPanel extends JPanel implements ActionL
 
     @Override
     public void mouseClicked(MouseEvent e) {
-        // TODO Auto-generated method stub
     }
 
     @Override
     public void mouseEntered(MouseEvent e) {
-        // TODO Auto-generated method stub
     }
 
     @Override
     public void mouseExited(MouseEvent e) {
-        // TODO Auto-generated method stub   
     }
 
     @Override
