@@ -26,7 +26,7 @@ import org.jivesoftware.spark.component.TitlePanel;
 import org.jivesoftware.spark.ui.ChatRoom;
 import org.jivesoftware.spark.ui.RosterPickList;
 import org.jivesoftware.spark.ui.rooms.GroupChatRoom;
-import org.jivesoftware.spark.util.ModelUtil;
+import org.jivesoftware.spark.util.JidUtils;
 import org.jivesoftware.spark.util.ResourceUtils;
 import org.jivesoftware.spark.util.SwingWorker;
 import org.jivesoftware.spark.util.log.Log;
@@ -34,48 +34,35 @@ import org.jivesoftware.sparkimpl.settings.local.LocalPreferences;
 import org.jivesoftware.sparkimpl.settings.local.SettingsManager;
 import org.jxmpp.jid.EntityBareJid;
 import org.jxmpp.jid.Jid;
-import org.jxmpp.jid.impl.JidCreate;
-import org.jxmpp.stringprep.XmppStringprepException;
-import org.jxmpp.util.XmppStringUtils;
+import org.jxmpp.jid.util.JidUtil;
 
-import javax.swing.AbstractAction;
-import javax.swing.Action;
-import javax.swing.DefaultListModel;
-import javax.swing.JButton;
-import javax.swing.JComboBox;
-import javax.swing.JComponent;
-import javax.swing.JDialog;
-import javax.swing.JFrame;
-import javax.swing.JLabel;
-import javax.swing.JList;
-import javax.swing.JOptionPane;
-import javax.swing.JPanel;
-import javax.swing.JPopupMenu;
-import javax.swing.JScrollPane;
-import javax.swing.JTextField;
-
-import java.awt.BorderLayout;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
-import java.awt.Insets;
+import javax.swing.*;
+import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.beans.PropertyChangeListener;
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
+import static java.awt.GridBagConstraints.*;
+import static org.apache.commons.lang3.StringUtils.isBlank;
 import static org.jivesoftware.spark.ChatManager.NOTIFICATION_COLOR;
 
 /**
  * Invite To conference dialog
  */
 final class InvitationDialog extends JPanel {
+    private final JTextField jidField = new JTextField();
     private JTextField textRoomsField;
     private JComboBox<ConferenceItem> comboRoomsField;
-
     private final JTextField messageField = new JTextField();
+    private final JLabel roomsLabel = new JLabel();
+    private final JLabel messageLabel = new JLabel();
+    private final JLabel jidLabel = new JLabel();
+    private final JLabel inviteLabel = new JLabel();
+    private final JButton browseButton = new JButton();
+    private final JButton addJIDButton = new JButton();
     private final DefaultListModel<String> invitedUsers = new DefaultListModel<>();
     private final JList<String> invitedUserList = new JList<>(invitedUsers);
     private final LocalPreferences pref = SettingsManager.getLocalPreferences();
@@ -91,73 +78,23 @@ final class InvitationDialog extends JPanel {
             roomsField = new JComboBox<>();
             comboRoomsField = (JComboBox<ConferenceItem>) roomsField;
             comboRoomsField.setEditable(true);
-            comboRoomsField.addActionListener(e -> {
-                // get selected bookmark and persist it:
-                ConferenceItem bookmarkedConfItem = (ConferenceItem) comboRoomsField.getSelectedItem();
-                if (bookmarkedConfItem != null) {
-                    BookmarkedConference bookmarkedConf = bookmarkedConfItem.getBookmarkedConf();
-                    pref.setDefaultBookmarkedConf(bookmarkedConf.getJid());
-                }
-            });
+            comboRoomsField.addActionListener(this::onComboRoomsFieldClick);
         }
-        GridBagLayout gridBagLayout1 = new GridBagLayout();
-        setLayout(gridBagLayout1);
 
-        JLabel roomsLabel = new JLabel();
-        add(roomsLabel, new GridBagConstraints(0, 0, 1, 1, 0.0, 0.0, GridBagConstraints.WEST, GridBagConstraints.NONE, new Insets(5, 5, 5, 5), 0, 0));
-        add(roomsField, new GridBagConstraints(1, 0, 3, 1, 1.0, 0.0, GridBagConstraints.WEST, GridBagConstraints.HORIZONTAL, new Insets(5, 5, 5, 5), 0, 0));
-
-        JLabel messageLabel = new JLabel();
-        add(messageLabel, new GridBagConstraints(0, 1, 1, 1, 0.0, 0.0, GridBagConstraints.WEST, GridBagConstraints.NONE, new Insets(5, 5, 5, 5), 0, 0));
-        add(messageField, new GridBagConstraints(1, 1, 3, 1, 1.0, 0.0, GridBagConstraints.WEST, GridBagConstraints.HORIZONTAL, new Insets(5, 5, 5, 5), 0, 0));
-
-        JLabel jidLabel = new JLabel();
-        final JTextField jidField = new JTextField();
-        JButton addJIDButton = new JButton();
-        JButton browseButton = new JButton();
-        ResourceUtils.resButton(addJIDButton, Res.getString("button.add"));
-        ResourceUtils.resButton(browseButton, Res.getString("button.roster"));
         ResourceUtils.resLabel(jidLabel, jidField, Res.getString("label.add.jid"));
 
-        add(jidLabel, new GridBagConstraints(0, 2, 1, 1, 0.0, 0.0, GridBagConstraints.NORTHWEST, GridBagConstraints.HORIZONTAL, new Insets(5, 5, 5, 5), 0, 0));
-        add(jidField, new GridBagConstraints(1, 2, 1, 1, 1.0, 0.0, GridBagConstraints.WEST, GridBagConstraints.HORIZONTAL, new Insets(5, 5, 5, 5), 0, 0));
-        add(addJIDButton, new GridBagConstraints(2, 2, 1, 1, 0.0, 0.0, GridBagConstraints.WEST, GridBagConstraints.NONE, new Insets(5, 5, 5, 5), 0, 0));
-        add(browseButton, new GridBagConstraints(3, 2, 1, 1, 0.0, 0.0, GridBagConstraints.WEST, GridBagConstraints.NONE, new Insets(5, 5, 5, 5), 0, 0));
+        ResourceUtils.resButton(addJIDButton, Res.getString("button.add"));
+        addJIDButton.addActionListener(this::onAddJidButtonClick);
 
-        addJIDButton.addActionListener(actionEvent -> {
-            String jid = jidField.getText();
-            String server = XmppStringUtils.parseBareJid(jid);
-            if (server == null || !server.contains("@")) {
-                JOptionPane.showMessageDialog(dlg, Res.getString("message.enter.valid.jid"), Res.getString("title.error"), JOptionPane.ERROR_MESSAGE);
-                jidField.setText("");
-                jidField.requestFocus();
-            } else {
-                if (!invitedUsers.contains(jid)) {
-                    invitedUsers.addElement(jid);
-                }
-                jidField.setText("");
-            }
-        });
+        browseButton.setIcon(SparkRes.getImageIcon(SparkRes.Icon.ADD_CONTACT_IMAGE));
+        ResourceUtils.resButton(browseButton, Res.getString("button.roster"));
+        browseButton.addActionListener(this::onBrowseButtonClick);
 
-        browseButton.addActionListener(actionEvent -> {
-            RosterPickList browser = new RosterPickList();
-            Collection<String> col = browser.showRoster(dlg);
-            for (String aCol : col) {
-                if (!invitedUsers.contains(aCol)) {
-                    invitedUsers.addElement(aCol);
-                }
-            }
-        });
 
-        JLabel inviteLabel = new JLabel();
-        add(inviteLabel, new GridBagConstraints(0, 3, 1, 1, 0.0, 0.0, GridBagConstraints.NORTHWEST, GridBagConstraints.HORIZONTAL, new Insets(5, 5, 5, 5), 0, 0));
-        add(new JScrollPane(invitedUserList), new GridBagConstraints(1, 3, 3, 1, 1.0, 1.0, GridBagConstraints.WEST, GridBagConstraints.BOTH, new Insets(5, 5, 5, 5), 0, 0));
-
-        // Add Resource Utils
-        ResourceUtils.resLabel(messageLabel, messageField, Res.getString("label.message") + ":");
         ResourceUtils.resLabel(roomsLabel, roomsField, Res.getString("label.room") + ":");
         inviteLabel.setText(Res.getString("label.invited.users"));
 
+        ResourceUtils.resLabel(messageLabel, messageField, Res.getString("label.message") + ":");
         messageField.setText(Res.getString("message.please.join.in.conference"));
 
         // Add Listener to list
@@ -178,11 +115,73 @@ final class InvitationDialog extends JPanel {
                 showPopup(mouseEvent);
             }
         });
+
+        Insets insets = new Insets(5, 5, 5, 5);
+        GridBagLayout gridBagLayout1 = new GridBagLayout();
+        setLayout(gridBagLayout1);
+        int row = 0;
+        add(roomsLabel, new GridBagConstraints(0, row, 1, 1, 0, 0, WEST, NONE, insets, 0, 0));
+        add(roomsField, new GridBagConstraints(1, row, 3, 1, 1, 0, WEST, HORIZONTAL, insets, 0, 0));
+        row++;
+        add(messageLabel, new GridBagConstraints(0, row, 1, 1, 0, 0, WEST, NONE, insets, 0, 0));
+        add(messageField, new GridBagConstraints(1, row, 3, 1, 1, 0, WEST, HORIZONTAL, insets, 0, 0));
+        row++;
+        add(jidLabel, new GridBagConstraints(0, row, 1, 1, 0, 0, NORTHWEST, HORIZONTAL, insets, 0, 0));
+        add(jidField, new GridBagConstraints(1, row, 1, 1, 1, 0, WEST, HORIZONTAL, insets, 0, 0));
+        add(addJIDButton, new GridBagConstraints(2, row, 1, 1, 0, 0, WEST, NONE, insets, 0, 0));
+        add(browseButton, new GridBagConstraints(3, row, 1, 1, 1, 0, WEST, NONE, insets, 0, 0));
+        row++;
+        add(inviteLabel, new GridBagConstraints(0, row, 1, 1, 0, 0, NORTHWEST, HORIZONTAL, insets, 0, 0));
+        row++;
+        add(new JScrollPane(invitedUserList), new GridBagConstraints(0, row, 5, 1, 1, 1, WEST, BOTH, insets, 0, 0));
+    }
+
+    private void onBrowseButtonClick(ActionEvent actionEvent) {
+        RosterPickList browser = new RosterPickList();
+        Collection<String> col = browser.showRoster(dlg);
+        for (String aCol : col) {
+            if (!invitedUsers.contains(aCol)) {
+                invitedUsers.addElement(aCol);
+            }
+        }
+    }
+
+    private void onAddJidButtonClick(ActionEvent actionEvent) {
+        String jidStr = jidField.getText();
+        if (isBlank(jidStr)) {
+            jidField.setText("");
+            jidField.requestFocus();
+            return;
+        }
+        EntityBareJid contactJid = JidUtils.escapeToEntityBareJid(jidStr);
+        if (contactJid == null) {
+            JOptionPane.showMessageDialog(dlg, Res.getString("message.enter.valid.jid"), Res.getString("title.error"), JOptionPane.ERROR_MESSAGE);
+            jidField.requestFocus();
+            return;
+        }
+        String jid = contactJid.asUnescapedString();
+        if (!invitedUsers.contains(jid)) {
+            invitedUsers.addElement(jid);
+        }
+        jidField.setText("");
+        jidField.requestFocus();
+    }
+
+    private void onComboRoomsFieldClick(ActionEvent actionEvent) {
+        // get selected bookmark and persist it:
+        ConferenceItem bookmarkedConfItem = (ConferenceItem) comboRoomsField.getSelectedItem();
+        if (bookmarkedConfItem != null) {
+            BookmarkedConference bookmarkedConf = bookmarkedConfItem.getBookmarkedConf();
+            pref.setDefaultBookmarkedConf(bookmarkedConf.getJid());
+        }
     }
 
     private void showPopup(MouseEvent e) {
+        int index = invitedUserList.locationToIndex(e.getPoint());
+        if (index == -1) {
+            return;
+        }
         final JPopupMenu popup = new JPopupMenu();
-        final int index = invitedUserList.locationToIndex(e.getPoint());
 
         Action removeAction = new AbstractAction() {
             @Override
@@ -288,98 +287,7 @@ final class InvitationDialog extends JPanel {
                 pane.setValue(JOptionPane.UNINITIALIZED_VALUE);
                 dlg.dispose();
             } else if (Res.getString("invite").equals(value)) {
-                final String roomTitle = getSelectedRoomName();
-                final BookmarkedConference selectedBookmarkedConf = getSelectedBookmarkedConference();
-                int size = invitedUserList.getModel().getSize();
-                if (size == 0) {
-                    JOptionPane.showMessageDialog(dlg, Res.getString("message.specify.users.to.join.conference"), Res.getString("title.error"), JOptionPane.ERROR_MESSAGE);
-                    pane.setValue(JOptionPane.UNINITIALIZED_VALUE);
-                    return;
-                }
-                if (!ModelUtil.hasLength(roomTitle)) {
-                    JOptionPane.showMessageDialog(dlg, Res.getString("message.no.room.to.join.error"), Res.getString("title.error"), JOptionPane.ERROR_MESSAGE);
-                    pane.setValue(JOptionPane.UNINITIALIZED_VALUE);
-                    return;
-                }
-                EntityBareJid roomName = null;
-
-                // Add all rooms the user is in to list.
-                ChatManager chatManager = SparkManager.getChatManager();
-                for (ChatRoom chatRoom : chatManager.getChatContainer().getChatRooms()) {
-                    if (chatRoom instanceof GroupChatRoom) {
-                        GroupChatRoom groupRoom = (GroupChatRoom) chatRoom;
-                        if (groupRoom.getBareJid().equals(roomTitle)) {
-                            roomName = groupRoom.getMultiUserChat().getRoom();
-                            break;
-                        }
-                    }
-                }
-                String message = messageField.getText();
-                final String messageText = message != null ? message : Res.getString("message.please.join.in.conference");
-                if (invitedUsers.getSize() > 0) {
-                    invitedUserList.setSelectionInterval(0, invitedUsers.getSize() - 1);
-                }
-
-                GroupChatRoom chatRoom;
-                try {
-                    chatRoom = SparkManager.getChatManager().getGroupChat(roomName);
-                } catch (ChatNotFoundException e1) {
-                    dlg.setVisible(false);
-                    final List<EntityBareJid> jidList = new ArrayList<>();
-                    for (String entityBareJidString : invitedUserList.getSelectedValuesList()) {
-                        try {
-                            EntityBareJid entityBareJid = JidCreate.entityBareFromUnescaped(entityBareJidString);
-                            jidList.add(entityBareJid);
-                        } catch (NullPointerException | XmppStringprepException ee) {
-                            Log.error(ee);
-                        }
-                    }
-
-                    SwingWorker worker = new SwingWorker() {
-                        @Override
-                        public Object construct() {
-                            try {
-                                Thread.sleep(15);
-                            } catch (InterruptedException ignored) {
-                            }
-                            return "ok";
-                        }
-
-                        @Override
-                        public void finished() {
-                            try {
-                                if (selectedBookmarkedConf == null) {
-                                    ConferenceUtils.createPrivateConference(adHocRoomName.asDomainBareJid(), messageText, roomTitle, jidList);
-                                } else {
-                                    ConferenceUtils.joinConferenceOnSeparateThread(
-                                        selectedBookmarkedConf.getName(), selectedBookmarkedConf.getJid(),
-                                        selectedBookmarkedConf.getNickname(), selectedBookmarkedConf.getPassword(),
-                                        messageText, jidList);
-                                }
-                            } catch (SmackException | InterruptedException ex) {
-                                JOptionPane.showMessageDialog(pane, "An error occurred.", Res.getString("title.error"), JOptionPane.ERROR_MESSAGE);
-                            }
-                        }
-                    };
-
-                    worker.start();
-                    pane.setValue(JOptionPane.UNINITIALIZED_VALUE);
-                    return;
-                }
-
-                pane.setValue(JOptionPane.UNINITIALIZED_VALUE);
-                dlg.dispose();
-
-                for (String jidString : invitedUserList.getSelectedValuesList()) {
-                    try {
-                        EntityBareJid jid = JidCreate.entityBareFromUnescaped(jidString);
-                        chatRoom.getMultiUserChat().invite(jid, message != null ? message : Res.getString("message.please.join.in.conference"));
-                        String nickname = SparkManager.getUserManager().getUserNicknameFromJID(jid);
-                        chatRoom.getTranscriptWindow().insertNotificationMessage(Res.getString("message.invited", nickname), NOTIFICATION_COLOR);
-                    } catch (SmackException.NotConnectedException | XmppStringprepException | InterruptedException e1) {
-                        Log.warning("Unable to send stanza to " + jidString, e1);
-                    }
-                }
+                sendInvite(adHocRoomName, pane);
             }
         };
         pane.addPropertyChangeListener(changeListener);
@@ -388,4 +296,92 @@ final class InvitationDialog extends JPanel {
         dlg.toFront();
         dlg.requestFocus();
     }
+
+    private void sendInvite(EntityBareJid adHocRoomName, JOptionPane pane) {
+        String roomTitle = getSelectedRoomName();
+        BookmarkedConference selectedBookmarkedConf = getSelectedBookmarkedConference();
+        int size = invitedUserList.getModel().getSize();
+        if (size == 0) {
+            JOptionPane.showMessageDialog(dlg, Res.getString("message.specify.users.to.join.conference"), Res.getString("title.error"), JOptionPane.ERROR_MESSAGE);
+            pane.setValue(JOptionPane.UNINITIALIZED_VALUE);
+            return;
+        }
+        if (isBlank(roomTitle)) {
+            JOptionPane.showMessageDialog(dlg, Res.getString("message.no.room.to.join.error"), Res.getString("title.error"), JOptionPane.ERROR_MESSAGE);
+            pane.setValue(JOptionPane.UNINITIALIZED_VALUE);
+            return;
+        }
+        EntityBareJid roomName = null;
+
+        // Add all rooms the user is in to list.
+        ChatManager chatManager = SparkManager.getChatManager();
+        for (ChatRoom chatRoom : chatManager.getChatContainer().getChatRooms()) {
+            if (chatRoom instanceof GroupChatRoom) {
+                GroupChatRoom groupRoom = (GroupChatRoom) chatRoom;
+                if (groupRoom.getBareJid().equals(roomTitle)) {
+                    roomName = groupRoom.getMultiUserChat().getRoom();
+                    break;
+                }
+            }
+        }
+        String message = messageField.getText();
+        if (invitedUsers.getSize() > 0) {
+            invitedUserList.setSelectionInterval(0, invitedUsers.getSize() - 1);
+        }
+        var invitedJids = JidUtil.entityBareJidSetFrom(invitedUserList.getSelectedValuesList());
+
+        GroupChatRoom chatRoom;
+        try {
+            chatRoom = SparkManager.getChatManager().getGroupChat(roomName);
+        } catch (ChatNotFoundException e1) {
+            dlg.setVisible(false);
+
+            SwingWorker worker = new SwingWorker() {
+                @Override
+                public Object construct() {
+                    try {
+                        Thread.sleep(15);
+                    } catch (InterruptedException ignored) {
+                    }
+                    return "ok";
+                }
+
+                @Override
+                public void finished() {
+                    try {
+                        if (selectedBookmarkedConf == null) {
+                            ConferenceUtils.createPrivateConference(adHocRoomName.asDomainBareJid(), message, roomTitle, invitedJids);
+                        } else {
+                            ConferenceUtils.joinConferenceOnSeparateThread(
+                                selectedBookmarkedConf.getName(), selectedBookmarkedConf.getJid(),
+                                selectedBookmarkedConf.getNickname(), selectedBookmarkedConf.getPassword(),
+                                message, invitedJids);
+                        }
+                    } catch (SmackException ex) {
+                        JOptionPane.showMessageDialog(pane, "An error occurred.", Res.getString("title.error"), JOptionPane.ERROR_MESSAGE);
+                    }
+                }
+            };
+
+            worker.start();
+            pane.setValue(JOptionPane.UNINITIALIZED_VALUE);
+            return;
+        }
+
+        pane.setValue(JOptionPane.UNINITIALIZED_VALUE);
+        dlg.dispose();
+
+        for (var jid : invitedJids) {
+            try {
+                chatRoom.getMultiUserChat().invite(jid, message);
+                String nickname = SparkManager.getUserManager().getUserNicknameFromJID(jid);
+                chatRoom.getTranscriptWindow().insertNotificationMessage(Res.getString("message.invited", nickname), NOTIFICATION_COLOR);
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+            } catch (SmackException.NotConnectedException ex) {
+                Log.warning("Unable to send stanza to " + jid, ex);
+            }
+        }
+    }
+
 }
