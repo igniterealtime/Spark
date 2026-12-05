@@ -47,7 +47,7 @@ public class JidUtils {
         }
         if (!jidStr.contains("@")) {
             // Append own server address
-            jidStr = jidStr + "@" + SparkManager.getConnection().getXMPPServiceDomain();
+            jidStr += "@" + SparkManager.getConnection().getXMPPServiceDomain();
         }
         try {
             return JidCreate.entityBareFromUnescaped(jidStr);

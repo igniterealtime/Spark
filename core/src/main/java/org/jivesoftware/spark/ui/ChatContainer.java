@@ -197,7 +197,7 @@ public class ChatContainer extends SparkTabbedPane implements MessageListener, C
             }
         });
 
-        // Add KeyMappings
+        // Handle Command-F on Macs
         getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(KeyStroke.getKeyStroke(VK_F, Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx()), "searchContacts");
         getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(KeyStroke.getKeyStroke(VK_F, CTRL_DOWN_MASK), "searchContacts");
         getActionMap().put("searchContacts", new AbstractAction("searchContacts") {

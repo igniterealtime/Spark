@@ -169,8 +169,9 @@ public class ContactList extends JPanel implements
         addPseudoContactGroup(offlineGroup);
 
         showHideMenu.setSelected(false);
-        // Add KeyMappings
         MainWindow mainWindow = SparkManager.getMainWindow();
+        // Handle Command-F on Macs
+        mainWindow.getRootPane().getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(VK_F, Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx()), "searchContacts");
         mainWindow.getRootPane().getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(VK_F, CTRL_DOWN_MASK), "searchContacts");
         mainWindow.getRootPane().getActionMap().put("searchContacts", new AbstractAction("searchContacts") {
             @Override
@@ -178,14 +179,7 @@ public class ContactList extends JPanel implements
                 SparkManager.getUserManager().searchContacts("", mainWindow);
             }
         });
-        // Handle Command-F on Macs
-        mainWindow.getRootPane().getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(VK_F, Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx()), "appleStrokeF");
-        mainWindow.getRootPane().getActionMap().put("appleStrokeF", new AbstractAction("appleStrokeF") {
-            @Override
-            public void actionPerformed(ActionEvent evt) {
-                SparkManager.getUserManager().searchContacts("", mainWindow);
-            }
-        });
+
         mainWindow.addMainWindowListener(() -> {
             SparkManager.getConnection().removeConnectionListener(this);
         });

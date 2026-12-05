@@ -15,7 +15,6 @@
  */
 package org.jivesoftware.spark;
 
-import org.jivesoftware.Spark;
 import org.jivesoftware.resource.Res;
 import org.jivesoftware.smack.packet.Presence;
 import org.jivesoftware.smackx.iqregister.AccountManager;
@@ -408,7 +407,7 @@ public class UserManager {
 			public void mouseClicked(MouseEvent e) {
         	if(SwingUtilities.isRightMouseButton(e))
         	{
-        	    contactField.setSelectetIndex(e);
+        	    contactField.setSelectedIndex(e);
         	    ContactItem item = contactField.getSelectedContactItem();
                 MouseEvent exx = new MouseEvent((Component) e.getSource(), e.getID(), e.getWhen(), e.getModifiersEx(), e.getX() + 20, e.getY(), e.getClickCount(), false);
         	    SparkManager.getContactList().setSelectedUser(item.getJid());

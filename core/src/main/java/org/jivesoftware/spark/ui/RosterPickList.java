@@ -26,6 +26,7 @@ import org.jivesoftware.spark.component.TitlePanel;
 import org.jivesoftware.spark.component.renderer.JPanelRenderer;
 import org.jivesoftware.spark.util.ResourceUtils;
 import org.jivesoftware.spark.util.UIComponentRegistry;
+import org.jxmpp.jid.EntityBareJid;
 
 import javax.swing.*;
 
@@ -56,7 +57,7 @@ public class RosterPickList extends JPanel {
      * @param parent the parent container.
      * @return all items chosen in the pick list.
      */
-    public Collection<String> showRoster(JDialog parent) {
+    public List<EntityBareJid> showRoster(JDialog parent) {
         final List<ContactItem> userList = new ArrayList<>();
         // Populate Invite Panel with Available users.
         final Roster roster = SparkManager.getRoster();
@@ -116,10 +117,18 @@ public class RosterPickList extends JPanel {
         dlg.toFront();
         dlg.requestFocus();
 
+        return getSelectedJids();
+    }
+
+    private List<EntityBareJid> getSelectedJids() {
         List<ContactItem> values = rosterList.getSelectedValuesList();
-        List<String> selectedContacts = new ArrayList<>(values.size());
+        List<EntityBareJid> selectedContacts = new ArrayList<>(values.size());
         for (ContactItem item : values) {
-            selectedContacts.add(item.getJid().toString());
+            EntityBareJid entityBareJid = item.getJid().asEntityBareJidIfPossible();
+            if (entityBareJid == null) {
+                continue;
+            }
+            selectedContacts.add(entityBareJid);
         }
         return selectedContacts;
     }

@@ -26,15 +26,14 @@ import org.jivesoftware.spark.component.TitlePanel;
 import org.jivesoftware.spark.ui.ChatRoom;
 import org.jivesoftware.spark.ui.RosterPickList;
 import org.jivesoftware.spark.ui.rooms.GroupChatRoom;
-import org.jivesoftware.spark.util.JidUtils;
 import org.jivesoftware.spark.util.ResourceUtils;
 import org.jivesoftware.spark.util.SwingWorker;
 import org.jivesoftware.spark.util.log.Log;
 import org.jivesoftware.sparkimpl.settings.local.LocalPreferences;
 import org.jivesoftware.sparkimpl.settings.local.SettingsManager;
+import org.jxmpp.jid.BareJid;
 import org.jxmpp.jid.EntityBareJid;
 import org.jxmpp.jid.Jid;
-import org.jxmpp.jid.util.JidUtil;
 
 import javax.swing.*;
 import java.awt.*;
@@ -48,6 +47,8 @@ import java.util.List;
 import static java.awt.GridBagConstraints.*;
 import static org.apache.commons.lang3.StringUtils.isBlank;
 import static org.jivesoftware.spark.ChatManager.NOTIFICATION_COLOR;
+import static org.jivesoftware.spark.util.JidUtils.escapeToEntityBareJid;
+import static org.jxmpp.jid.util.JidUtil.entityBareJidSetFrom;
 
 /**
  * Invite To conference dialog
@@ -138,11 +139,22 @@ final class InvitationDialog extends JPanel {
 
     private void onBrowseButtonClick(ActionEvent actionEvent) {
         RosterPickList browser = new RosterPickList();
-        Collection<String> col = browser.showRoster(dlg);
-        for (String aCol : col) {
-            if (!invitedUsers.contains(aCol)) {
-                invitedUsers.addElement(aCol);
-            }
+        addToInvitees(browser.showRoster(dlg));
+    }
+
+    private void addToInvitees(BareJid contactJid) {
+        String jid = contactJid.asUnescapedString();
+        if (!invitedUsers.contains(jid)) {
+            invitedUsers.addElement(jid);
+        }
+    }
+
+    private void addToInvitees(Collection<EntityBareJid> contactJids) {
+        if (contactJids == null) {
+            return;
+        }
+        for (var contactJid : contactJids) {
+            addToInvitees(contactJid);
         }
     }
 
@@ -153,16 +165,13 @@ final class InvitationDialog extends JPanel {
             jidField.requestFocus();
             return;
         }
-        EntityBareJid contactJid = JidUtils.escapeToEntityBareJid(jidStr);
+        EntityBareJid contactJid = escapeToEntityBareJid(jidStr);
         if (contactJid == null) {
             JOptionPane.showMessageDialog(dlg, Res.getString("message.enter.valid.jid"), Res.getString("title.error"), JOptionPane.ERROR_MESSAGE);
             jidField.requestFocus();
             return;
         }
-        String jid = contactJid.asUnescapedString();
-        if (!invitedUsers.contains(jid)) {
-            invitedUsers.addElement(jid);
-        }
+        addToInvitees(contactJid);
         jidField.setText("");
         jidField.requestFocus();
     }
@@ -250,13 +259,7 @@ final class InvitationDialog extends JPanel {
         if (parent == null || !parent.isVisible()) {
             parent = SparkManager.getMainWindow();
         }
-
-        // Add jids to user list
-        if (jids != null) {
-            for (Jid jid : jids) {
-                invitedUsers.addElement(jid.toString());
-            }
-        }
+        addToInvitees(jids);
 
         // Create the title panel for this dialog
         TitlePanel titlePanel = new TitlePanel(Res.getString("title.invite.to.conference"), Res.getString("message.invite.users.to.conference"), SparkRes.getImageIcon(SparkRes.Icon.BLANK_IMAGE));
@@ -328,7 +331,7 @@ final class InvitationDialog extends JPanel {
         if (invitedUsers.getSize() > 0) {
             invitedUserList.setSelectionInterval(0, invitedUsers.getSize() - 1);
         }
-        var invitedJids = JidUtil.entityBareJidSetFrom(invitedUserList.getSelectedValuesList());
+        var invitedJids = entityBareJidSetFrom(invitedUserList.getSelectedValuesList());
 
         GroupChatRoom chatRoom;
         try {
