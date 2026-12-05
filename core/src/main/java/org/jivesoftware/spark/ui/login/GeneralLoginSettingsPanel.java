@@ -9,8 +9,6 @@ import org.jivesoftware.sparkimpl.settings.local.SettingsManager;
 
 import javax.swing.*;
 import java.awt.*;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 
@@ -20,11 +18,10 @@ import static org.apache.commons.lang3.StringUtils.isBlank;
 /**
  * Internal class to set General settings
  */
-class GeneralLoginSettingsPanel extends JPanel implements ActionListener
+class GeneralLoginSettingsPanel extends JPanel
 {
     private final static Insets DEFAULT_INSETS = new Insets( 5, 5, 5, 5 );
     private final LocalPreferences localPreferences = SettingsManager.getLocalPreferences();
-    private final JDialog optionsDialog;
     private final JCheckBox autoDiscoverBox = new JCheckBox();
     private final JSpinner portField = new JSpinner(new SpinnerNumberModel(5222, 9, 65535, 1));
     private final JTextField xmppHostField = new JTextField();
@@ -34,19 +31,18 @@ class GeneralLoginSettingsPanel extends JPanel implements ActionListener
     private final JCheckBox useVersionAsResourceBox = new JCheckBox();
     private final JCheckBox compressionBox = new JCheckBox();
     private final JCheckBox debuggerBox = new JCheckBox();
+    private final JLabel xmppHostLabel = new JLabel();
+    private final JLabel portLabel = new JLabel();
+    private final JLabel timeOutLabel = new JLabel();
+    private final JCheckBox autoLoginBox = new JCheckBox();
+    private final JLabel resourceLabel = new JLabel();
 
-    public GeneralLoginSettingsPanel(JDialog optionsDialog) {
-        this.optionsDialog = optionsDialog;
-        JLabel portLabel = new JLabel();
+    public GeneralLoginSettingsPanel() {
         ResourceUtils.resLabel( portLabel, portField, Res.getString( "label.port" ) );
-        JLabel timeOutLabel = new JLabel();
         ResourceUtils.resLabel( timeOutLabel, timeOutField, Res.getString( "label.response.timeout" ) );
-        JCheckBox autoLoginBox = new JCheckBox();
         ResourceUtils.resButton( autoLoginBox, Res.getString( "label.auto.login" ) );
-        JLabel xmppHostLabel = new JLabel();
         ResourceUtils.resLabel( xmppHostLabel, xmppHostField, Res.getString( "label.host" ) );
         ResourceUtils.resButton( autoDiscoverBox, Res.getString( "checkbox.auto.discover.port" ) );
-        JLabel resourceLabel = new JLabel();
         ResourceUtils.resLabel( resourceLabel, resourceField, Res.getString( "label.resource" ) );
         ResourceUtils.resButton( useHostnameAsResourceBox, Res.getString( "checkbox.use.hostname.as.resource" ) );
         ResourceUtils.resButton( useVersionAsResourceBox, Res.getString( "checkbox.use.version.as.resource" ) );
@@ -58,16 +54,16 @@ class GeneralLoginSettingsPanel extends JPanel implements ActionListener
         xmppHostField.setText( localPreferences.getXmppHost() );
         resourceField.setText( localPreferences.getResource() );
 
-        useHostnameAsResourceBox.addActionListener( this );
+        useHostnameAsResourceBox.addActionListener(e -> updateResourceHostname());
         useHostnameAsResourceBox.setSelected( localPreferences.isUseHostnameAsResource() );
         updateResourceHostname();
 
-        useVersionAsResourceBox.addActionListener( this );
+        useVersionAsResourceBox.addActionListener(e -> updateResourceVersion());
         useVersionAsResourceBox.setSelected( localPreferences.isUseVersionAsResource() );
         updateResourceVersion();
         resourceField.setEnabled(!(useHostnameAsResourceBox.isSelected() || useVersionAsResourceBox.isSelected()));
 
-        autoDiscoverBox.addActionListener( this );
+        autoDiscoverBox.addActionListener(e -> updateAutoDiscovery());
         autoDiscoverBox.setSelected( !localPreferences.isHostAndPortConfigured() );
         updateAutoDiscovery();
 
@@ -130,7 +126,7 @@ class GeneralLoginSettingsPanel extends JPanel implements ActionListener
         }
         catch ( UnknownHostException e )
         {
-            JOptionPane.showMessageDialog( optionsDialog,
+            JOptionPane.showMessageDialog( this,
                             Res.getString( "message.unable.to.use.hostname.as.resource" ),
                             Res.getString( "title.error" ),
                             JOptionPane.ERROR_MESSAGE );
@@ -151,29 +147,12 @@ class GeneralLoginSettingsPanel extends JPanel implements ActionListener
         //localPreferences.setHostAndPortConfigured(!isSelected);
     }
 
-    @Override
-	public void actionPerformed( ActionEvent e )
-    {
-        if ( e.getSource() == autoDiscoverBox )
-        {
-            updateAutoDiscovery();
-        }
-        else if ( e.getSource() == useHostnameAsResourceBox )
-        {
-            updateResourceHostname();
-        }
-        else if ( e.getSource() == useVersionAsResourceBox )
-        {
-            updateResourceVersion();
-        }
-    }
-
     public boolean validate_settings()
     {
         String resource = resourceField.getText();
         boolean valid = true;
         if (isBlank(resource)) {
-            JOptionPane.showMessageDialog( optionsDialog,
+            JOptionPane.showMessageDialog( this,
                             Res.getString( "message.supply.resource" ),
                             Res.getString( "title.error" ),
                             JOptionPane.ERROR_MESSAGE );

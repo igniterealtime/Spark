@@ -13,8 +13,6 @@ import java.awt.GridBagLayout;
 import java.awt.HeadlessException;
 import java.awt.Insets;
 import java.awt.Toolkit;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
 import java.security.KeyStoreException;
 import java.util.HashMap;
 import java.util.List;
@@ -50,8 +48,7 @@ import org.jivesoftware.sparkimpl.certificates.OIDTranslator;
  * 
  * @author Pawel Scibiorski
  */
-public class CertificateDialog extends JDialog implements ActionListener {
-
+public class CertificateDialog extends JDialog {
 	private final static Insets DEFAULT_INSETS = new Insets(5, 5, 5, 5);
     private final CertificateModel certModel;
 	private final CertManager certControll;
@@ -74,8 +71,6 @@ public class CertificateDialog extends JDialog implements ActionListener {
 	private final JTextArea subjectField = new JTextArea();
 	private final JTextArea notBeforeField = new JTextArea();
 	private final JTextArea notAfterField = new JTextArea();
-	private final JTextArea publicKeyField = new JTextArea();
-	private final JTextArea publicKeyAlgorithmField = new JTextArea();
 	private final JTextArea issuerUniqueIDField = new JTextArea();
 	private final JTextArea subjectUniqueIDField = new JTextArea();
 	private final JTextArea unsupportedExtensionsArea = new JTextArea();
@@ -90,8 +85,6 @@ public class CertificateDialog extends JDialog implements ActionListener {
 	private final JLabel subjectLabel = new JLabel();
 	private final JLabel notBeforeLabel = new JLabel();
 	private final JLabel notAfterLabel = new JLabel();
-	private final JLabel publicKeyLabel = new JLabel();
-	private final JLabel publicKeyAlgorithmLabel = new JLabel();
 	private final JLabel issuerUniqueIDLabel = new JLabel();
 	private final JLabel subjectUniqueIDLabel = new JLabel();
 	private final JLabel unsupportedExtensionsLabel = new JLabel();
@@ -135,8 +128,6 @@ public class CertificateDialog extends JDialog implements ActionListener {
 		subjectField.setText(certModel.getSubject());
 		notBeforeField.setText(certModel.getNotBefore());
 		notAfterField.setText(certModel.getNotAfter());
-		publicKeyField.setText(certModel.getPublicKey());
-		publicKeyAlgorithmField.setText(certModel.getPublicKeyAlgorithm());
 		issuerUniqueIDField.setText(certModel.getIssuerUniqueID());
 		subjectUniqueIDField.setText(certModel.getSubjectUniqueID());
 		extensionsLabel.setText(Res.getString("cert.extensions"));
@@ -152,8 +143,6 @@ public class CertificateDialog extends JDialog implements ActionListener {
 		subjectField.setLineWrap(true);
 		notBeforeField.setLineWrap(true);
 		notAfterField.setLineWrap(true);
-		publicKeyField.setLineWrap(true);
-		publicKeyAlgorithmField.setLineWrap(true);
 		issuerUniqueIDField.setLineWrap(true);
 		subjectUniqueIDField.setLineWrap(true);
 		unsupportedExtensionsArea.setLineWrap(true);
@@ -167,19 +156,17 @@ public class CertificateDialog extends JDialog implements ActionListener {
         subjectField.setEditable(false);
         notBeforeField.setEditable(false);
         notAfterField.setEditable(false);
-        publicKeyField.setEditable(false);
-        publicKeyAlgorithmField.setEditable(false);
         issuerUniqueIDField.setEditable(false);
         subjectUniqueIDField.setEditable(false);
         unsupportedExtensionsArea.setEditable(false);
         certStatusArea.setEditable(false);
 
 		
-		okButton.addActionListener(this);
-		cancelButton.addActionListener(this);
-		deleteButton.addActionListener(this);
-		checkValidity.addActionListener(this);
-		exceptionBox.addActionListener(this);
+		okButton.addActionListener(e -> acceptCertificate());
+		cancelButton.addActionListener(e -> cancel());
+		deleteButton.addActionListener(e -> deleteCertificate());
+		checkValidity.addActionListener(e -> checkValidity());
+		exceptionBox.addActionListener(e -> certControll.addOrRemoveFromExceptionList(exceptionBox.isSelected()));
 		
 		ResourceUtils.resLabel(versionLabel, versionField, Res.getString("label.certificate.version"));
 		ResourceUtils.resLabel(serialNumberLabel, serialNumberField, Res.getString("label.certificate.serial.number"));
@@ -191,9 +178,6 @@ public class CertificateDialog extends JDialog implements ActionListener {
 		ResourceUtils.resLabel(subjectLabel, subjectField, Res.getString("label.certificate.subject"));
 		ResourceUtils.resLabel(notBeforeLabel, notBeforeField, Res.getString("label.certificate.not.before"));
 		ResourceUtils.resLabel(notAfterLabel, notAfterField, Res.getString("label.certificate.not.after"));
-		ResourceUtils.resLabel(publicKeyLabel, publicKeyField, Res.getString("label.certificate.public.key"));
-		ResourceUtils.resLabel(publicKeyAlgorithmLabel, publicKeyAlgorithmField,
-				Res.getString("label.certificate.public.key.algorithm"));
 		ResourceUtils.resLabel(issuerUniqueIDLabel, issuerUniqueIDField,
 				Res.getString("label.certificate.issuer.unique.id"));
 		ResourceUtils.resLabel(subjectUniqueIDLabel, subjectUniqueIDField,
@@ -227,9 +211,6 @@ public class CertificateDialog extends JDialog implements ActionListener {
 		panel.add(subjectLabel, new GridBagConstraints(0, 5, 1, 1, 1.0, 0.0, WEST, HORIZONTAL, DEFAULT_INSETS, 0, 0));
 		panel.add(notBeforeLabel, new GridBagConstraints(0, 6, 1, 1, 1.0, 0.0, WEST, HORIZONTAL, DEFAULT_INSETS, 0, 0));
 		panel.add(notAfterLabel, new GridBagConstraints(0, 7, 1, 1, 1.0, 0.0, WEST, HORIZONTAL, DEFAULT_INSETS, 0, 0));
-		panel.add(publicKeyLabel, new GridBagConstraints(0, 8, 1, 1, 1.0, 0.0, WEST, HORIZONTAL, DEFAULT_INSETS, 0, 0));
-		panel.add(publicKeyAlgorithmLabel,
-				new GridBagConstraints(0, 9, 1, 1, 1.0, 0.0, WEST, HORIZONTAL, DEFAULT_INSETS, 0, 0));
 		panel.add(issuerUniqueIDLabel,
 				new GridBagConstraints(0, 10, 1, 1, 1.0, 0.0, WEST, HORIZONTAL, DEFAULT_INSETS, 0, 0));
 		panel.add(subjectUniqueIDLabel,
@@ -248,9 +229,6 @@ public class CertificateDialog extends JDialog implements ActionListener {
 		panel.add(subjectField, new GridBagConstraints(2, 5, 6, 1, 1.0, 0.0, WEST, HORIZONTAL, DEFAULT_INSETS, 0, 0));
 		panel.add(notBeforeField, new GridBagConstraints(2, 6, 6, 1, 1.0, 0.0, WEST, HORIZONTAL, DEFAULT_INSETS, 0, 0));
 		panel.add(notAfterField, new GridBagConstraints(2, 7, 6, 1, 1.0, 0.0, WEST, HORIZONTAL, DEFAULT_INSETS, 0, 0));
-		panel.add(publicKeyField, new GridBagConstraints(2, 8, 6, 1, 1.0, 0.0, WEST, HORIZONTAL, DEFAULT_INSETS, 0, 0));
-		panel.add(publicKeyAlgorithmField,
-				new GridBagConstraints(2, 9, 6, 1, 1.0, 0.0, WEST, HORIZONTAL, DEFAULT_INSETS, 0, 0));
 		panel.add(issuerUniqueIDField,
 				new GridBagConstraints(2, 10, 6, 1, 1.0, 0.0, WEST, HORIZONTAL, DEFAULT_INSETS, 0, 0));
 		panel.add(subjectUniqueIDField,
@@ -343,43 +321,36 @@ public class CertificateDialog extends JDialog implements ActionListener {
         });
 		
 		setVisible(true);
-		
 	}
 	
-	@Override
-	public void actionPerformed(ActionEvent e) {
-		if(e.getSource() == okButton){
-			//controller should be passed to this class only if there is need to modification content of Keystore.
-			if (certControll != null) {
-				addCert= true;
-				if (certControll instanceof CertificateController && !certControll.isOnExceptionList(certModel) && exceptionBox.isSelected()) {
-				    
-				    CertificateController crtCtrl = (CertificateController)certControll;
-				    try {
-                        crtCtrl.addCertificateAsExempted(certModel);
-                    } catch (HeadlessException | InvalidNameException | KeyStoreException e1) {
-                        Log.error(e1);
-                    }
-				}
-			}
-			this.dispose();
-		}else if(e.getSource() == cancelButton){
-			if (certControll != null) {
-				certControll.setAddToKeystore(false);
-			}
-			this.dispose();
-		}else if(e.getSource() == deleteButton){
-			try {
-				certControll.deleteEntry(certModel.getAlias());
-				this.dispose();
-			} catch (KeyStoreException ex) {
-				Log.error("Couldn't delete the certificate", ex);
+    private void acceptCertificate() {
+        if (certControll != null) {
+            addCert = true;
+            if (certControll instanceof CertificateController && !certControll.isOnExceptionList(certModel) && exceptionBox.isSelected()) {
+                CertificateController crtCtrl = (CertificateController) certControll;
+                try {
+                    crtCtrl.addCertificateAsExempted(certModel);
+                } catch (HeadlessException | InvalidNameException | KeyStoreException ex) {
+                    Log.error(ex);
+                }
             }
+        }
+        dispose();
+    }
 
-        } else if (e.getSource() == exceptionBox) {
-            certControll.addOrRemoveFromExceptionList(exceptionBox.isSelected());
-        } else if (e.getSource() == checkValidity) {
-            checkValidity();
+    private void cancel() {
+        if (certControll != null) {
+            certControll.setAddToKeystore(false);
+        }
+        dispose();
+    }
+
+    private void deleteCertificate() {
+        try {
+            certControll.deleteEntry(certModel.getAlias());
+            dispose();
+        } catch (KeyStoreException ex) {
+            Log.error("Couldn't delete the certificate", ex);
         }
     }
 

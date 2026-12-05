@@ -8,26 +8,18 @@ import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.HeadlessException;
 import java.awt.Insets;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
 import java.io.File;
-import java.io.IOException;
 import java.security.KeyPair;
 import java.security.KeyStoreException;
-import java.security.NoSuchAlgorithmException;
-import java.security.NoSuchProviderException;
 import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
-import java.security.spec.InvalidKeySpecException;
-
 import javax.naming.InvalidNameException;
 import javax.swing.BorderFactory;
 import javax.swing.ButtonGroup;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
-import javax.swing.JDialog;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
@@ -39,7 +31,6 @@ import javax.swing.JTextField;
 import javax.swing.ScrollPaneConstants;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
-import org.bouncycastle.operator.OperatorCreationException;
 import org.bouncycastle.pkcs.PKCS10CertificationRequest;
 import org.jivesoftware.resource.Res;
 import org.jivesoftware.spark.util.ResourceUtils;
@@ -48,7 +39,7 @@ import org.jivesoftware.sparkimpl.certificates.IdentityController;
 import org.jivesoftware.sparkimpl.certificates.PemHelper;
 import org.jivesoftware.sparkimpl.certificates.PemHelper.PemBuilder;
 
-public class MutualAuthenticationSettingsPanel extends JPanel implements ActionListener, MouseListener {
+public class MutualAuthenticationSettingsPanel extends JPanel implements MouseListener {
     private final static Insets DEFAULT_INSETS = new Insets(5, 5, 5, 5);
 
     private final IdentityController idControll;
@@ -85,7 +76,7 @@ public class MutualAuthenticationSettingsPanel extends JPanel implements ActionL
         "cer", "crt", "der", "pem", "p12", "pfx"
     );
 
-    public MutualAuthenticationSettingsPanel(JDialog optionsDialog) {
+    public MutualAuthenticationSettingsPanel() {
         setLayout(new GridBagLayout());
 
         idControll = new IdentityController();
@@ -120,11 +111,11 @@ public class MutualAuthenticationSettingsPanel extends JPanel implements ActionL
         radioGroup.add(selfSignedCertificate);
         radioGroup.add(certificateSigningRequest);
         
-        selfSignedCertificate.addActionListener(this);
-        certificateSigningRequest.addActionListener(this);
+        selfSignedCertificate.addActionListener(e -> onSelfSignedCertificateClick());
+        certificateSigningRequest.addActionListener(e -> onCertificateSigningRequestClick());
         
         certificateSigningRequest.setSelected(true);
-        saveCertToFile.setEnabled(false);
+        onCertificateSigningRequestClick();
 
         creationPanel.setLayout(new GridBagLayout());
 
@@ -152,34 +143,24 @@ public class MutualAuthenticationSettingsPanel extends JPanel implements ActionL
         add(creationPanel,          new GridBagConstraints(0, 3, 1, 6, 1.0, 0.5, WEST, GridBagConstraints.BOTH, DEFAULT_INSETS, 0, 0));
 
         showCert.setEnabled(false);
-        showCert.addActionListener(this);
-        addCertButton.addActionListener(this);
-        createButton.addActionListener(this);
+        showCert.addActionListener(e -> idControll.showCertificate());
+        addCertButton.addActionListener(e -> addCertificateByChoosingFile());
+        createButton.addActionListener(e -> onCreateButtonClick());
     }
 
-    @Override
-    public void actionPerformed(ActionEvent e) {
-        if(e.getSource() == addCertButton){
-           addCertificateByChoosingFile();
-        }
-        if(e.getSource() == idTable){
-            showCert.setEnabled(true);    
-        }
-        if(e.getSource() == showCert){
-            idControll.showCertificate();
-        }
-        if (e.getSource() == certificateSigningRequest) {
-            saveCertToFile.setEnabled(false);
-        }
-        if (e.getSource() == selfSignedCertificate) {
-            saveCertToFile.setEnabled(true);
-        }
-        if (e.getSource() == createButton) {
-            if (certificateSigningRequest.isSelected()) {
-                createCertificateSignRequest();
-            } else if (selfSignedCertificate.isSelected()) {
-                createSelfSignedCertificate();
-            }
+    private void onSelfSignedCertificateClick() {
+        saveCertToFile.setEnabled(true);
+    }
+
+    private void onCertificateSigningRequestClick() {
+        saveCertToFile.setEnabled(false);
+    }
+
+    private void onCreateButtonClick() {
+        if (certificateSigningRequest.isSelected()) {
+            createCertificateSignRequest();
+        } else if (selfSignedCertificate.isSelected()) {
+            createSelfSignedCertificate();
         }
     }
 
@@ -200,14 +181,19 @@ public class MutualAuthenticationSettingsPanel extends JPanel implements ActionL
             JOptionPane.showMessageDialog(null,
                     Res.getString("dialog.certificate.request.has.been.created") + "\n" +
                         IdentityController.SECURITY_DIRECTORY);
-        } catch (OperatorCreationException | NoSuchAlgorithmException | IOException | NoSuchProviderException e1) {
+        } catch (Exception e1) {
             Log.error("Couldn't create Certificate Signing Request", e1);
         }
     }
 
     private void createSelfSignedCertificate() {
-	idControll.setUpData(commonNameField.getText(), organizationUnitField.getText(), organizationField.getText(), countryField.getText(),
-		cityField.getText());
+        idControll.setUpData(
+            commonNameField.getText(),
+            organizationUnitField.getText(),
+            organizationField.getText(),
+            countryField.getText(),
+            cityField.getText()
+        );
 	try {
 	    KeyPair keyPair = idControll.createKeyPair();
 
@@ -227,7 +213,7 @@ public class MutualAuthenticationSettingsPanel extends JPanel implements ActionL
                         Log.error("Couldn't save entry to IdentityStore", e);
                 }
             }
-	} catch (NoSuchAlgorithmException | NoSuchProviderException | IOException | OperatorCreationException | CertificateException e1) {
+    } catch (Exception e1) {
 	    Log.error("Couldn't create Self Signed Certificate", e1);
 	}
     }
@@ -277,11 +263,10 @@ public class MutualAuthenticationSettingsPanel extends JPanel implements ActionL
                 idControll.addEntryFileToKeyStore(file);
             } catch (CertificateException e) {
                 JOptionPane.showMessageDialog(null, Res.getString("dialog.cannot.upload.certificate.might.be.ill.formatted"));
-                Log.error("Cannot upload certificate file", e);
-            } catch (InvalidKeySpecException | NoSuchAlgorithmException | KeyStoreException | InvalidNameException
-                    | IOException e) {
+                Log.error("Cannot load certificate file", e);
+            } catch (Exception e) {
                 JOptionPane.showMessageDialog(null, Res.getString("dialog.cannot.upload.certificate"));
-                Log.error("Cannot upload certificate file", e);
+                Log.error("Cannot load certificate file", e);
             }
         }
     }

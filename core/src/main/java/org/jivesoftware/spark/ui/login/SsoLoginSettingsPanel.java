@@ -15,8 +15,6 @@ import javax.security.auth.login.LoginContext;
 import javax.security.auth.login.LoginException;
 import javax.swing.*;
 import java.awt.*;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
 import java.security.Principal;
 
 import static java.awt.GridBagConstraints.*;
@@ -24,10 +22,15 @@ import static java.awt.GridBagConstraints.*;
 /**
  * Internal class to set SSO settings
  */
-class SsoLoginSettingsPanel extends JPanel implements ActionListener
+class SsoLoginSettingsPanel extends JPanel
 {
     private final static Insets DEFAULT_INSETS = new Insets( 5, 5, 5, 5 );
     private final LocalPreferences localPreferences = SettingsManager.getLocalPreferences();
+    private final JLabel methodFileLabel = new JLabel();
+    private final JLabel methodDNSLabel = new JLabel();
+    private final JLabel methodManualLabel = new JLabel();
+    private final JLabel realmLabel = new JLabel();
+    private final JLabel kdcLabel = new JLabel();
     private final JCheckBox useSSOBox = new JCheckBox();
     private final JTextField realmField = new JTextField();
     private final JTextField kdcField = new JTextField();
@@ -35,25 +38,18 @@ class SsoLoginSettingsPanel extends JPanel implements ActionListener
     private final JRadioButton methodDNSRadio = new JRadioButton();
     private final JRadioButton methodManualRadio = new JRadioButton();
     private final JCheckBox useSaslGssapiSmack3compatBox = new JCheckBox();
-    private final JDialog optionsDialog;
 
-    public SsoLoginSettingsPanel(JDialog optionsDialog) {
-        this.optionsDialog = optionsDialog;
-
+    public SsoLoginSettingsPanel() {
         ResourceUtils.resButton( useSSOBox, Res.getString( "title.advanced.connection.usesso" ) );
-        useSSOBox.addActionListener( this );
+        useSSOBox.addActionListener(e -> setFormEnabled(useSSOBox.isSelected()));
         ResourceUtils.resButton( useSaslGssapiSmack3compatBox, Res.getString( "title.advanced.connection.sso.smack3compat" ) );
-        useSaslGssapiSmack3compatBox.addActionListener( this );
 
         final WrappedLabel wrappedLabel = new WrappedLabel();
         String principalName = null;
         try
         {
             principalName = getPrincipalName();
-        }
-        catch ( Exception e )
-        {
-            // Ignore
+        } catch (Exception ignored) {
         }
 
         if ( ModelUtil.hasLength( principalName ) )
@@ -90,12 +86,6 @@ class SsoLoginSettingsPanel extends JPanel implements ActionListener
         {
             kdcField.setText( localPreferences.getSSOKDC() );
         }
-
-        final JLabel methodFileLabel = new JLabel();
-        final JLabel methodDNSLabel = new JLabel();
-        final JLabel methodManualLabel = new JLabel();
-        final JLabel realmLabel = new JLabel();
-        final JLabel kdcLabel = new JLabel();
 
         ResourceUtils.resLabel( methodFileLabel,   methodFileRadio,   Res.getString( "checkbox.use.krbconf" ) );
         ResourceUtils.resLabel( methodDNSLabel,    methodDNSRadio,    Res.getString( "checkbox.use.krb.dns" ) );
@@ -164,15 +154,6 @@ class SsoLoginSettingsPanel extends JPanel implements ActionListener
         return null;
     }
 
-    @Override
-	public void actionPerformed( ActionEvent e )
-    {
-        if ( e.getSource() == useSSOBox )
-        {
-            setFormEnabled( useSSOBox.isSelected() );
-        }
-    }
-
     private void setFormEnabled( boolean enabled )
     {
         methodFileRadio.setEnabled( enabled );
@@ -192,7 +173,7 @@ class SsoLoginSettingsPanel extends JPanel implements ActionListener
             {
                 if ( !ModelUtil.hasLength( realmField.getText() ) )
                 {
-                    JOptionPane.showMessageDialog( optionsDialog,
+                    JOptionPane.showMessageDialog( this,
                             "You must specify a realm",
                             Res.getString( "title.error" ),
                             JOptionPane.ERROR_MESSAGE );
@@ -201,7 +182,7 @@ class SsoLoginSettingsPanel extends JPanel implements ActionListener
                 }
                 if ( !ModelUtil.hasLength( kdcField.getText() ) )
                 {
-                    JOptionPane.showMessageDialog( optionsDialog,
+                    JOptionPane.showMessageDialog( this,
                             "You must specify a KDC",
                             Res.getString( "title.error" ),
                             JOptionPane.ERROR_MESSAGE );

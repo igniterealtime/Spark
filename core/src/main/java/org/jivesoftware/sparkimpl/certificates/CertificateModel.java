@@ -30,7 +30,6 @@ import org.jivesoftware.spark.util.log.Log;
  * CertificateManagerSettingsPanel classes this apply MVC pattern.
  */
 public class CertificateModel {
-
 	private final X509Certificate certificate;
 	private String alias;
 	private String subjectCommonName;
@@ -43,8 +42,6 @@ public class CertificateModel {
 	private final String subject;
 	private final String notBefore;
 	private final String notAfter;
-	private final String publicKey;
-	private final String publicKeyAlgorithm;
 	private String issuerUniqueID;
 	private String subjectUniqueID;
 
@@ -72,8 +69,6 @@ public class CertificateModel {
 		this.subject = certificate.getSubjectX500Principal().getName();
 		this.notBefore = certificate.getNotBefore().toString();
 		this.notAfter = certificate.getNotAfter().toString();
-		this.publicKey = certificate.getPublicKey().toString();
-        this.publicKeyAlgorithm = certificate.getPublicKey().getAlgorithm();
         // rfc5280 in section 4.1.2.8. Unique Identifiers
         // "CAs conforming to this profile MUST NOT generate certificates with unique identifiers."
         // "These fields MUST NOT appear if the version is 1."
@@ -104,11 +99,9 @@ public class CertificateModel {
 		this.valid = checkValidity();
 
 		setupExtensions(certificate);
-
 	}
 
 	private void setupExtensions(X509Certificate cert) {
-
 		criticalExtensionSet = cert.getCriticalExtensionOIDs();
 		nonCriticalExtensionSet = cert.getNonCriticalExtensionOIDs();
 		if (criticalExtensionSet != null) {
@@ -125,9 +118,6 @@ public class CertificateModel {
 
 	/**
 	 * Get values of the extension and format them into readable Strings.
-	 * 
-	 * @param cert
-	 * @param oid
 	 */
 	private void extensionExtractHandler(X509Certificate cert, String oid, boolean critical) {
 		try {
@@ -178,7 +168,7 @@ public class CertificateModel {
 			if (isSupported) {
 				extensions.put(oid, value);
 			}
-		} catch (NullPointerException | IOException | CertificateParsingException e) {
+		} catch (Exception e) {
 			Log.error("Couldn't extract " + oid + ": " + OIDTranslator.getDescription(oid) + "extension.", e);
 			addToUnsupported(critical, oid);
 		}
@@ -190,7 +180,7 @@ public class CertificateModel {
 	}
 
 	private String extendedKeyUsageExtractor(X509Certificate cert) throws CertificateParsingException {
-		StringBuilder value = new StringBuilder();
+		StringBuilder value = new StringBuilder(256);
 		List<String> extKeyUsage = cert.getExtendedKeyUsage();
 		for (String use : extKeyUsage) {
 			value.append(use).append(": ").append(OIDTranslator.getDescription(use)).append("\n");
@@ -412,14 +402,6 @@ public class CertificateModel {
 
 	public String getNotAfter() {
 		return notAfter;
-	}
-
-	public String getPublicKey() {
-		return publicKey;
-	}
-
-	public String getPublicKeyAlgorithm() {
-		return publicKeyAlgorithm;
 	}
 
 	public String getIssuerUniqueID() {

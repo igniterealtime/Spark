@@ -90,9 +90,6 @@ public abstract class CertManager {
      */
     protected abstract boolean checkForSameAlias(String alias) throws HeadlessException, KeyStoreException;
 
-    /**
-     * Save the KeyStores.
-     */
     public abstract void loadKeyStores();
 
     public abstract void overWriteKeyStores();

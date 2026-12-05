@@ -8,21 +8,14 @@ import java.awt.Component;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
 import java.io.File;
-import java.io.IOException;
-import java.security.KeyStoreException;
 import java.security.cert.CertificateException;
-
-import javax.naming.InvalidNameException;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComponent;
-import javax.swing.JDialog;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
@@ -51,7 +44,7 @@ import org.jivesoftware.sparkimpl.settings.local.SettingsManager;
  *
  * @author Paweł Ścibiorski
  */
-public class CertificatesManagerSettingsPanel extends JPanel implements ActionListener, MouseListener, TableModelListener {
+public class CertificatesManagerSettingsPanel extends JPanel implements MouseListener, TableModelListener {
     private final static Insets DEFAULT_INSETS = new Insets(5, 5, 5, 5);
     private final LocalPreferences localPreferences = SettingsManager.getLocalPreferences();
 
@@ -79,7 +72,7 @@ public class CertificatesManagerSettingsPanel extends JPanel implements ActionLi
     private final JCheckBox allowSoftFail = new JCheckBox();
     private final JCheckBox acceptNotValidYet = new JCheckBox();
 
-    public CertificatesManagerSettingsPanel(JDialog optionsDialog) {
+    public CertificatesManagerSettingsPanel() {
         certControll = new CertificateController();
         setLayout(new GridBagLayout());
 
@@ -106,11 +99,10 @@ public class CertificatesManagerSettingsPanel extends JPanel implements ActionLi
         certTable.addMouseListener(this);
         certTable.getModel().addTableModelListener(this);
         showCert.setEnabled(false);
-        showCert.addActionListener(this);
-        fileButton.addActionListener(this);
-        checkCRL.addActionListener(this);
-        checkOCSP.addActionListener(this);
-        acceptRevoked.addActionListener(this);
+        showCert.addActionListener(e -> certControll.showCertificate());
+        fileButton.addActionListener(e -> addCertificate());
+        checkCRL.addActionListener(e -> updateCRL());
+        acceptRevoked.addActionListener(e -> updateAcceptRevoked());
 
         checkCRL.setEnabled(!acceptRevoked.isSelected());
         checkOCSP.setEnabled(checkCRL.isSelected());
@@ -178,34 +170,29 @@ public class CertificatesManagerSettingsPanel extends JPanel implements ActionLi
         certTable.setAutoResizeMode(JTable.AUTO_RESIZE_SUBSEQUENT_COLUMNS);
     }
 
-    @Override
-    public void actionPerformed(ActionEvent e) {
-        if (e.getSource() == showCert) {
-            certControll.showCertificate();
-        } else if (e.getSource() == fileButton) {
-            addCertificate();
-        } else if (e.getSource() == checkCRL) {
-            if (checkCRL.isSelected()) {
-                checkOCSP.setEnabled(true);
-                allowSoftFail.setEnabled(true);
-            } else {
-                checkOCSP.setSelected(false);
-                checkOCSP.setEnabled(false);
-                allowSoftFail.setEnabled(false);
-                allowSoftFail.setSelected(false);
-            }
-        } else if (e.getSource() == acceptRevoked) {
-            if (acceptRevoked.isSelected()) {
-                checkCRL.setSelected(false);
-                checkOCSP.setSelected(false);
-                allowSoftFail.setSelected(false);
+    private void updateCRL() {
+        if (checkCRL.isSelected()) {
+            checkOCSP.setEnabled(true);
+            allowSoftFail.setEnabled(true);
+        } else {
+            checkOCSP.setSelected(false);
+            checkOCSP.setEnabled(false);
+            allowSoftFail.setEnabled(false);
+            allowSoftFail.setSelected(false);
+        }
+    }
 
-                checkCRL.setEnabled(false);
-                checkOCSP.setEnabled(false);
-                allowSoftFail.setEnabled(false);
-            } else {
-                checkCRL.setEnabled(true);
-            }
+    private void updateAcceptRevoked() {
+        if (acceptRevoked.isSelected()) {
+            checkCRL.setSelected(false);
+            checkOCSP.setSelected(false);
+            allowSoftFail.setSelected(false);
+
+            checkCRL.setEnabled(false);
+            checkOCSP.setEnabled(false);
+            allowSoftFail.setEnabled(false);
+        } else {
+            checkCRL.setEnabled(true);
         }
     }
 
@@ -257,10 +244,10 @@ public class CertificatesManagerSettingsPanel extends JPanel implements ActionLi
                 certControll.addEntryFileToKeyStore(file);
             } catch (CertificateException e) {
                 JOptionPane.showMessageDialog(null, Res.getString("dialog.cannot.upload.certificate.might.be.ill.formatted"));
-                Log.error("Cannot upload certificate file", e);
-            } catch (KeyStoreException | InvalidNameException | IOException e) {
-                JOptionPane.showMessageDialog(null, "dialog.cannot.upload.certificate");
-                Log.error("Cannot upload certificate file", e);
+                Log.error("Cannot load certificate file", e);
+            } catch (Exception e) {
+                JOptionPane.showMessageDialog(null, Res.getString("dialog.cannot.upload.certificate"));
+                Log.error("Cannot load certificate file", e);
             }
         }
     }

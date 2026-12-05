@@ -52,9 +52,9 @@ public class IdentityController extends CertManager {
     private static String commonName, organizationUnit, organization, city, country;
 
     public final static File IDENTITY = new File(SECURITY_DIRECTORY, "identitystore");
-    public static File CSR_FILE = new File(SECURITY_DIRECTORY, commonName + "_csr.pem");
-    public static File KEY_FILE = new File(SECURITY_DIRECTORY, commonName + "_key.pem");
-    public static File CERT_FILE = new File(SECURITY_DIRECTORY, commonName + "_cert.pem");
+    public static File CSR_FILE;
+    public static File KEY_FILE;
+    public static File CERT_FILE;
 
     private KeyStore idStore;
 
@@ -206,13 +206,12 @@ public class IdentityController extends CertManager {
      * @param file with a certificate that is added and private key entry
      */
     @Override
-    public void addEntryFileToKeyStore(File file) throws IOException, CertificateException, InvalidKeySpecException,
-        NoSuchAlgorithmException, KeyStoreException, InvalidNameException {
+    public void addEntryFileToKeyStore(File file) throws IOException, CertificateException, InvalidNameException, KeyStoreException {
         PemHelper.PemIdentity identity = PemHelper.parseIdentity(file);
         addEntryToKeyStore(identity.getCertificate(), identity.getPrivateKey());
     }
 
-    public void addEntryToKeyStore(X509Certificate addedCert, PrivateKey key) throws HeadlessException, InvalidNameException, KeyStoreException {
+    public void addEntryToKeyStore(X509Certificate addedCert, PrivateKey key) throws InvalidNameException, KeyStoreException {
         CertificateModel certModel = new CertificateModel(addedCert);
         CertificateDialog certDialog = null;
         if (!checkForSameCertificate(addedCert)) {

@@ -37,7 +37,6 @@ public class SecurityLoginSettingsPanel extends JPanel
 {
     private final static Insets DEFAULT_INSETS = new Insets( 5, 5, 5, 5 );
 
-    private final JDialog optionsDialog;
     protected final LocalPreferences localPreferences = SettingsManager.getLocalPreferences();
 
     // Radio buttons that configure the 'mode' of encryption.
@@ -53,9 +52,7 @@ public class SecurityLoginSettingsPanel extends JPanel
 
     private final JButton deleteSavedPasswords;
 
-    public SecurityLoginSettingsPanel(JDialog optionsDialog) {
-        this.optionsDialog = optionsDialog;
-
+    public SecurityLoginSettingsPanel() {
         setLayout( new GridBagLayout() );
 
         // The titled-border panel labeled 'encryption mode'

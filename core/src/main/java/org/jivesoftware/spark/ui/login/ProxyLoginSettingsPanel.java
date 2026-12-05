@@ -2,7 +2,6 @@ package org.jivesoftware.spark.ui.login;
 
 import org.jivesoftware.resource.Default;
 import org.jivesoftware.resource.Res;
-import org.jivesoftware.spark.util.ModelUtil;
 import org.jivesoftware.spark.util.ResourceUtils;
 import org.jivesoftware.sparkimpl.settings.local.LocalPreferences;
 import org.jivesoftware.sparkimpl.settings.local.SettingsManager;
@@ -12,6 +11,7 @@ import java.awt.*;
 import java.util.Properties;
 
 import static java.awt.GridBagConstraints.*;
+import static org.apache.commons.lang3.StringUtils.isBlank;
 
 /**
  * Internal class to allow setting of proxies within Spark.
@@ -19,77 +19,64 @@ import static java.awt.GridBagConstraints.*;
 class ProxyLoginSettingsPanel extends JPanel
 {
     private final static Insets DEFAULT_INSETS = new Insets( 5, 5, 5, 5 );
-    protected final LocalPreferences localPreferences = SettingsManager.getLocalPreferences();
+    private final LocalPreferences localPreferences = SettingsManager.getLocalPreferences();
+    private final JLabel protocolLabel = new JLabel();
+    private final JLabel hostLabel = new JLabel();
+    private final JLabel portLabel = new JLabel();
+    private final JLabel usernameLabel = new JLabel();
+    private final JLabel passwordLabel = new JLabel();
     private final JCheckBox useProxyBox = new JCheckBox();
     private final JComboBox<String> protocolBox = new JComboBox<>();
     private final JTextField hostField = new JTextField();
-    private final JTextField portField = new JTextField();
+    private final JSpinner portField = new JSpinner(new SpinnerNumberModel(1080, 9, 65535, 1));
     private final JTextField usernameField = new JTextField();
     private final JPasswordField passwordField = new JPasswordField();
-    private final JDialog optionsDialog;
+    private boolean defaultPortConfigured;
 
-    public ProxyLoginSettingsPanel(JDialog optionsDialog) {
-        this.optionsDialog = optionsDialog;
-        final JLabel protocolLabel = new JLabel();
-        final JLabel hostLabel = new JLabel();
-        final JLabel portLabel = new JLabel();
-        final JLabel usernameLabel = new JLabel();
-        final JLabel passwordLabel = new JLabel();
+    public ProxyLoginSettingsPanel() {
+        protocolBox.addItem("SOCKS");
+        protocolBox.addItem("HTTP");
 
-        protocolBox.addItem( "SOCKS" );
-        protocolBox.addItem( "HTTP" );
+        ResourceUtils.resButton(useProxyBox, Res.getString("checkbox.use.proxy.server"));
+        ResourceUtils.resLabel(protocolLabel, protocolBox, Res.getString("label.protocol"));
+        ResourceUtils.resLabel(hostLabel, hostField, Res.getString("label.host"));
+        ResourceUtils.resLabel(portLabel, portField, Res.getString("label.port"));
+        ResourceUtils.resLabel(usernameLabel, usernameField, Res.getString("label.username"));
+        ResourceUtils.resLabel(passwordLabel, passwordField, Res.getString("label.password"));
 
-        ResourceUtils.resButton( useProxyBox, Res.getString( "checkbox.use.proxy.server" ) );
-        ResourceUtils.resLabel( protocolLabel, protocolBox, Res.getString( "label.protocol" ) );
-        ResourceUtils.resLabel( hostLabel, hostField, Res.getString( "label.host" ) );
-        ResourceUtils.resLabel( portLabel, portField, Res.getString( "label.port" ) );
-        ResourceUtils.resLabel( usernameLabel, usernameField, Res.getString( "label.username" ) );
-        ResourceUtils.resLabel( passwordLabel, passwordField, Res.getString( "label.password" ) );
+        setLayout(new GridBagLayout());
+        add(useProxyBox, new GridBagConstraints(0, 0, 2, 1, 1, 0, NORTHWEST, NONE, DEFAULT_INSETS, 0, 0));
+        add(protocolLabel, new GridBagConstraints(0, 1, 1, 1, 0, 0, NORTHWEST, NONE, DEFAULT_INSETS, 0, 0));
+        add(protocolBox, new GridBagConstraints(1, 1, 1, 1, 1, 0, NORTHWEST, HORIZONTAL, DEFAULT_INSETS, 0, 0));
+        add(hostLabel, new GridBagConstraints(0, 2, 1, 1, 0, 0, NORTHWEST, NONE, DEFAULT_INSETS, 0, 0));
+        add(hostField, new GridBagConstraints(1, 2, 1, 1, 1, 0, NORTHWEST, HORIZONTAL, DEFAULT_INSETS, 0, 0));
+        add(portLabel, new GridBagConstraints(0, 3, 1, 1, 0, 0, NORTHWEST, NONE, DEFAULT_INSETS, 0, 0));
+        add(portField, new GridBagConstraints(1, 3, 1, 1, 1, 0, NORTHWEST, HORIZONTAL, DEFAULT_INSETS, 0, 0));
+        add(usernameLabel, new GridBagConstraints(0, 4, 1, 1, 0, 0, NORTHWEST, NONE, DEFAULT_INSETS, 0, 0));
+        add(usernameField, new GridBagConstraints(1, 4, 1, 1, 1, 0, NORTHWEST, HORIZONTAL, DEFAULT_INSETS, 0, 0));
+        add(passwordLabel, new GridBagConstraints(0, 5, 1, 1, 0, 0, NORTHWEST, NONE, DEFAULT_INSETS, 0, 0));
+        add(passwordField, new GridBagConstraints(1, 5, 1, 1, 1, 1, NORTHWEST, HORIZONTAL, DEFAULT_INSETS, 0, 0));
 
-        setLayout( new GridBagLayout() );
-        add( useProxyBox,   new GridBagConstraints( 0, 0, 2, 1, 1.0, 0.0, NORTHWEST, NONE,       DEFAULT_INSETS, 0, 0 ) );
-        add( protocolLabel, new GridBagConstraints( 0, 1, 1, 1, 0.0, 0.0, NORTHWEST, NONE,       DEFAULT_INSETS, 0, 0 ) );
-        add( protocolBox,   new GridBagConstraints( 1, 1, 1, 1, 1.0, 0.0, NORTHWEST, HORIZONTAL, DEFAULT_INSETS, 0, 0 ) );
-        add( hostLabel,     new GridBagConstraints( 0, 2, 1, 1, 0.0, 0.0, NORTHWEST, NONE,       DEFAULT_INSETS, 0, 0 ) );
-        add( hostField,     new GridBagConstraints( 1, 2, 1, 1, 1.0, 0.0, NORTHWEST, HORIZONTAL, DEFAULT_INSETS, 0, 0 ) );
-        add( portLabel,     new GridBagConstraints( 0, 3, 1, 1, 0.0, 0.0, NORTHWEST, NONE,       DEFAULT_INSETS, 0, 0 ) );
-        add( portField,     new GridBagConstraints( 1, 3, 1, 1, 1.0, 0.0, NORTHWEST, HORIZONTAL, DEFAULT_INSETS, 0, 0 ) );
-        add( usernameLabel, new GridBagConstraints( 0, 4, 1, 1, 0.0, 0.0, NORTHWEST, NONE,       DEFAULT_INSETS, 0, 0 ) );
-        add( usernameField, new GridBagConstraints( 1, 4, 1, 1, 1.0, 0.0, NORTHWEST, HORIZONTAL, DEFAULT_INSETS, 0, 0 ) );
-        add( passwordLabel, new GridBagConstraints( 0, 5, 1, 1, 0.0, 0.0, NORTHWEST, NONE,       DEFAULT_INSETS, 0, 0 ) );
-        add( passwordField, new GridBagConstraints( 1, 5, 1, 1, 1.0, 1.0, NORTHWEST, HORIZONTAL, DEFAULT_INSETS, 0, 0 ) );
-
-        useProxyBox.addActionListener( e -> enableFields( useProxyBox.isSelected() ) );
+        useProxyBox.addActionListener(e -> enableFields(useProxyBox.isSelected()));
 
         // Check localSettings
-        if ( localPreferences.isProxyEnabled() )
-        {
+        if (localPreferences.isProxyEnabled()) {
             useProxyBox.setSelected( true );
         }
 
         enableFields( useProxyBox.isSelected() );
 
-        if ( ModelUtil.hasLength( localPreferences.getHost() ) )
-        {
+        if (!isBlank(localPreferences.getHost())) {
             hostField.setText( localPreferences.getHost() );
         }
-
-        if (localPreferences.getPort() != 0) {
-            portField.setText(String.valueOf(localPreferences.getPort()));
-        }
-
-        if ( ModelUtil.hasLength( localPreferences.getProxyPassword() ) )
-        {
+        portField.setValue(localPreferences.getPort());
+        if (!isBlank(localPreferences.getProxyPassword())) {
             passwordField.setText( localPreferences.getProxyPassword() );
         }
-
-        if ( ModelUtil.hasLength( localPreferences.getProxyUsername() ) )
-        {
+        if (!isBlank(localPreferences.getProxyUsername())) {
             usernameField.setText( localPreferences.getProxyUsername() );
         }
-
-        if ( ModelUtil.hasLength( localPreferences.getProtocol() ) )
-        {
+        if (!isBlank(localPreferences.getProtocol())) {
             protocolBox.setSelectedItem( localPreferences.getProtocol() );
         }
 
@@ -107,10 +94,11 @@ class ProxyLoginSettingsPanel extends JPanel
             useProxyBox.setSelected( true );
             useProxyBox.setVisible( false );
         }
-        if (!Default.getString(Default.PROXY_PORT).isEmpty())
-        {
-            portField.setText( Default.getString( Default.PROXY_PORT ) );
-            portField.setEnabled( false );
+        String defaultPort = Default.getString(Default.PROXY_PORT);
+        if (!isBlank(defaultPort)) {
+            portField.setValue(Integer.parseInt(defaultPort));
+            defaultPortConfigured = true;
+            portField.setEnabled(false);
         }
     }
 
@@ -121,21 +109,16 @@ class ProxyLoginSettingsPanel extends JPanel
      */
     private void enableFields( boolean enable )
     {
-        Component[] comps = getComponents();
-        for ( Component comp1 : comps )
-        {
-            if ( comp1 instanceof JTextField || comp1 instanceof JComboBox )
-            {
-                JComponent comp = (JComponent) comp1;
-                comp.setEnabled( enable );
+        for (Component comp : getComponents()) {
+            if (comp instanceof JTextField || comp instanceof JComboBox || comp instanceof JSpinner) {
+                comp.setEnabled(enable);
             }
         }
+        portField.setEnabled(enable && !defaultPortConfigured);
     }
 
     /**
      * Returns the protocol to use for this proxy.
-     *
-     * @return the protocol.
      */
     public String getProtocol()
     {
@@ -144,12 +127,10 @@ class ProxyLoginSettingsPanel extends JPanel
 
     /**
      * Returns the host to use for this proxy.
-     *
-     * @return the host.
      */
     public String getHost()
     {
-        return hostField.getText();
+        return hostField.getText().trim();
     }
 
     /**
@@ -157,106 +138,54 @@ class ProxyLoginSettingsPanel extends JPanel
      */
     public int getPort()
     {
-        return !portField.getText().isBlank() ? Integer.parseInt(portField.getText().trim()) : 0;
+        return ((Number) portField.getValue()).intValue();
     }
 
     /**
      * Returns the username to use with this proxy.
-     *
-     * @return the username.
      */
     public String getUsername()
     {
-        return usernameField.getText();
+        return usernameField.getText().trim();
     }
 
     /**
      * Returns the password to use with this proxy.
-     *
-     * @return the password.
      */
     public String getPassword()
     {
-        return new String( passwordField.getPassword() );
+        return new String(passwordField.getPassword()).trim();
     }
 
     public boolean validate_settings()
     {
-        boolean valid = true;
-        if ( useProxyBox.isSelected() )
-        {
-            try
-            {
-                Integer.valueOf( portField.getText() );
-            }
-            catch ( NumberFormatException numberFormatException )
-            {
-                JOptionPane.showMessageDialog( optionsDialog,
-                        Res.getString( "message.supply.valid.port" ),
-                        Res.getString( "title.error" ),
-                        JOptionPane.ERROR_MESSAGE );
-                portField.requestFocus();
-                valid = false;
-            }
-
-            if ( !ModelUtil.hasLength( hostField.getText() ) )
-            {
-                JOptionPane.showMessageDialog( optionsDialog,
-                        Res.getString( "message.supply.valid.host" ),
-                        Res.getString( "title.error" ),
-                        JOptionPane.ERROR_MESSAGE );
-                hostField.requestFocus();
-                valid = false;
-            }
+        if (useProxyBox.isSelected() && isBlank(hostField.getText())) {
+            JOptionPane.showMessageDialog(this,
+                Res.getString("message.supply.valid.host"),
+                Res.getString("title.error"),
+                JOptionPane.ERROR_MESSAGE);
+            hostField.requestFocus();
+            return false;
         }
-        return valid;
+        return true;
     }
 
     public void useDefault() {
         useProxyBox.setSelected(Default.getBoolean(Default.PROXY_ENABLED));
         enableFields(useProxyBox.isSelected());
     }
-    
+
     /**
      * Persist the proxy settings to local preferences.
      */
     public void saveSettings()
     {
         localPreferences.setProxyEnabled( useProxyBox.isSelected() );
-
-        if ( ModelUtil.hasLength( getProtocol() ) )
-        {
-            localPreferences.setProtocol( getProtocol() );
-        }
-
-        if ( ModelUtil.hasLength( getHost() ) )
-        {
-            localPreferences.setHost( getHost() );
-        }
-
-        if (getPort() != 0) {
-            localPreferences.setPort(getPort());
-        }
-
-        if (getUsername().isEmpty() || getUsername() == null )
-        {
-            localPreferences.setProxyUsername( "" );
-        }
-
-        if ( ModelUtil.hasLength( getUsername() ) )
-        {
-            localPreferences.setProxyUsername( getUsername() );
-        }
-
-        if (getPassword().isEmpty() || getPassword() == null )
-        {
-            localPreferences.setProxyPassword( "" );
-        }
-
-        if ( ModelUtil.hasLength( getPassword() ) )
-        {
-            localPreferences.setProxyPassword( getPassword() );
-        }
+        localPreferences.setProtocol(getProtocol());
+        localPreferences.setHost(getHost());
+        localPreferences.setPort(getPort());
+        localPreferences.setProxyUsername(getUsername());
+        localPreferences.setProxyPassword(getPassword());
 
         if ( !localPreferences.isProxyEnabled() )
         {
@@ -272,7 +201,7 @@ class ProxyLoginSettingsPanel extends JPanel
             String host = localPreferences.getHost();
             int port = localPreferences.getPort();
             String protocol = localPreferences.getProtocol();
-            boolean isValid = ModelUtil.hasLength( host ) && port != 0;
+            boolean isValid = !isBlank(host) && port != 0;
             if ( isValid )
             {
                 if ( protocol.equals( "SOCKS" ) )
