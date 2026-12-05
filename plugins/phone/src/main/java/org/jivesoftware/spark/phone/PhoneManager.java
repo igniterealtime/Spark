@@ -217,14 +217,18 @@ public class PhoneManager implements ChatRoomListener, ContextMenuListener {
                         public Object construct() {
                             try {
                                 Thread.sleep(50);
-                            } catch (InterruptedException e1) {
-                                e1.printStackTrace();
+                            } catch (InterruptedException ie) {
+                                Thread.currentThread().interrupt();
+                                return false;
                             }
                             return true;
                         }
 
                         @Override
                         public void finished() {
+                            if (!Boolean.TRUE.equals(get())) {
+                                return;
+                            }
                             // Handle actions.
                             if (!actions.isEmpty()) {
                                 // Display PopupMenu

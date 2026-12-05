@@ -156,9 +156,10 @@ public class GamePanel extends JPanel {
 		try
 		{
 			_connection.sendStanza(message);
-		}
-		catch ( SmackException.NotConnectedException | InterruptedException e )
-		{
+		} catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (SmackException.NotConnectedException e) {
 			Log.warning( "Unable to send move to " + message.getTo(), e );
 		}
 

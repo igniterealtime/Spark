@@ -162,7 +162,10 @@ public class BookmarkPlugin implements Plugin {
                         conferenceAction.putValue(Action.SMALL_ICON, SparkRes.getImageIcon(SparkRes.Icon.CONFERENCE_IMAGE_16x16));
                         bookmarkMenu.add(conferenceAction);
                     }
-                } catch (XMPPException | SmackException | InterruptedException ex) {
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    return;
+                } catch (XMPPException | SmackException ex) {
                     Log.error(ex);
                 }
             }

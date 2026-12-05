@@ -53,8 +53,10 @@ public class InvitationManager {
             	// TODO : CHECK FASHPATH
                 FastpathPlugin.getAgentSession().sendRoomTransfer(RoomTransfer.Type.user, jid.toString(), sessionID, msg);
             }
-        }
-        catch (XMPPException | SmackException | InterruptedException e) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (XMPPException | SmackException e) {
             Log.error(e);
         }
 
@@ -89,7 +91,11 @@ public class InvitationManager {
                 FastpathPlugin.getAgentSession().sendRoomTransfer(RoomTransfer.Type.queue, jid.toString(), sessionID, msg);
             }
         }
-        catch (XMPPException | SmackException | InterruptedException e) {
+        catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        }
+        catch (XMPPException | SmackException e) {
             Log.error(e);
         }
 
@@ -123,7 +129,11 @@ public class InvitationManager {
                 FastpathPlugin.getAgentSession().sendRoomTransfer(RoomTransfer.Type.workgroup, jid.toString(), sessionID, msg);
             }
         }
-        catch (XMPPException | SmackException | InterruptedException e) {
+        catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        }
+        catch (XMPPException | SmackException e) {
             Log.error(e);
         }
 

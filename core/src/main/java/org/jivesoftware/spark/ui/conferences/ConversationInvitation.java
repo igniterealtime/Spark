@@ -150,7 +150,10 @@ public class ConversationInvitation extends JPanel implements ContainerComponent
             try {
                 MultiUserChatManager mucManager = SparkManager.getMucManager();
                 mucManager.decline(roomName, inviter, "No thank you");
-            } catch (SmackException.NotConnectedException | InterruptedException e) {
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                return;
+            } catch (SmackException.NotConnectedException e) {
                 Log.warning("unable to decline invitation from " + inviter + " to join room " + roomName, e);
             }
         }

@@ -72,8 +72,10 @@ public class Spawn {
         try {
             latch.await();
             // Thread.sleep(300); // just wait for input to gobble in
-        } catch (final InterruptedException e) {
-            throw new RuntimeException(e);
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            process.destory();
+            return null;
         }
 
         if (!exceptions.isEmpty()) {

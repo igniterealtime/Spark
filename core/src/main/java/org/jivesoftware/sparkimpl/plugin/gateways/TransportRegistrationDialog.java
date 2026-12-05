@@ -184,16 +184,23 @@ public class TransportRegistrationDialog extends JPanel implements ActionListene
                         presence.setTo(transport.getXMPPServiceDomain());
                         try {
                             SparkManager.getConnection().sendStanza(presence);
-                        } catch (NotConnectedException | InterruptedException e1) {
+                        } catch (InterruptedException ie) {
+                            Thread.currentThread().interrupt();
+                            return;
+                        } catch (NotConnectedException e1) {
                             // TODO: handle this.
                         }
                     },
                     exception -> 
-                        JOptionPane.showMessageDialog(TransportRegistrationDialog.this, Res.getString("message.registration.transport.failed"), Res.getString("title.registration.error"), JOptionPane.ERROR_MESSAGE)
+                        JOptionPane.showMessageDialog(this, Res.getString("message.registration.transport.failed"), Res.getString("title.registration.error"), JOptionPane.ERROR_MESSAGE)
              );
         }
-        catch (SmackException | InterruptedException e1) {
-            JOptionPane.showMessageDialog(TransportRegistrationDialog.this, Res.getString("message.registration.transport.failed"), Res.getString("title.registration.error"), JOptionPane.ERROR_MESSAGE);
+        catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        }
+        catch (SmackException e1) {
+            JOptionPane.showMessageDialog(this, Res.getString("message.registration.transport.failed"), Res.getString("title.registration.error"), JOptionPane.ERROR_MESSAGE);
         }
 
         dialog.dispose();

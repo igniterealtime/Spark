@@ -66,8 +66,9 @@ public class DialSoundManager {
             play(playQueue.remove(0));
             Thread.sleep(40);
           }
-          catch (InterruptedException ex) {
+          catch (InterruptedException ie) {
             if (running == false) {
+              Thread.currentThread().interrupt();
               break;
             }
           }

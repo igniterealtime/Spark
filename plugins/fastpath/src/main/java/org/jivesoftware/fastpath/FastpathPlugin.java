@@ -100,7 +100,11 @@ public class FastpathPlugin implements Plugin, ConnectionListener {
                             try {
                                 return Agent.getWorkgroups(workgroupService, jid, SparkManager.getConnection());
                             }
-                            catch (XMPPException | SmackException | InterruptedException e1) {
+                            catch (InterruptedException ie) {
+                                Thread.currentThread().interrupt();
+                                return Collections.emptyList();
+                            }
+                            catch (XMPPException | SmackException e1) {
                                 return Collections.emptyList();
                             }
                         }
@@ -258,14 +262,19 @@ public class FastpathPlugin implements Plugin, ConnectionListener {
                 try {
                     Thread.sleep(50);
                 }
-                catch (InterruptedException e) {
-                    Log.error(e);
+                catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    return false;
                 }
-                return null;
+                return true;
             }
 
             @Override
             public void finished() {
+                if (Boolean.FALSE.equals(get())) {
+                    joinButton.setEnabled(true);
+                    return;
+                }
                 XMPPConnection con = SparkManager.getConnection();
                 String selectedWorkgroup = (String) comboBox.getSelectedItem();
                 String workgroupName = makeFirstWordCapital(selectedWorkgroup);
@@ -279,7 +288,16 @@ public class FastpathPlugin implements Plugin, ConnectionListener {
                         agentSession.setOnline(false);
                         agentSession.setOnline(true);
                     }
-                    catch (XMPPException | SmackException | InterruptedException e) {
+                    catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        workgroupLabel.setText(FpRes.getString("workgroup") + ":");
+                        logoutButton.setVisible(false);
+                        joinButton.setVisible(true);
+                        comboBox.setVisible(true);
+                        joinButton.setEnabled(true);
+                        return;
+                    }
+                    catch (XMPPException | SmackException e) {
                         Log.error(e);
                         leaveWorkgroup();
                         joinButton.setEnabled(true);
@@ -291,7 +309,16 @@ public class FastpathPlugin implements Plugin, ConnectionListener {
                     try {
                         agentSession.setOnline(true);
                     }
-                    catch (XMPPException | SmackException | InterruptedException e1) {
+                    catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        workgroupLabel.setText(FpRes.getString("workgroup") + ":");
+                        logoutButton.setVisible(false);
+                        joinButton.setVisible(true);
+                        comboBox.setVisible(true);
+                        joinButton.setEnabled(true);
+                        return;
+                    }
+                    catch (XMPPException | SmackException e1) {
                         Log.error(e1);
                         leaveWorkgroup();
                         joinButton.setEnabled(true);
@@ -307,6 +334,15 @@ public class FastpathPlugin implements Plugin, ConnectionListener {
                 try {
                     con.sendStanza(toWorkgroupPresence);
                     wgroup = new Workgroup(workgroup, con);
+                }
+                catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    workgroupLabel.setText(FpRes.getString("workgroup") + ":");
+                    logoutButton.setVisible(false);
+                    joinButton.setVisible(true);
+                    comboBox.setVisible(true);
+                    joinButton.setEnabled(true);
+                    return;
                 }
                 catch (Exception e) {
                     Log.error(e);
@@ -343,7 +379,11 @@ public class FastpathPlugin implements Plugin, ConnectionListener {
                 comboBox.addItem(XmppStringUtils.parseLocalpart(workgroup));
             }
         }
-        catch (XMPPException | SmackException | InterruptedException ee) {
+        catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        }
+        catch (XMPPException | SmackException ee) {
             // If the user does not belong to a workgroup, then don't initialize the rest of the plugin.
             return;
         }
@@ -351,7 +391,11 @@ public class FastpathPlugin implements Plugin, ConnectionListener {
         try {
             agentSession.setOnline(false);
         }
-        catch (XMPPException | SmackException | InterruptedException e1) {
+        catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        }
+        catch (XMPPException | SmackException e1) {
             Log.error(e1);
         }
         litWorkspace.unload();

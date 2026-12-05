@@ -18,7 +18,6 @@ package com.jivesoftware.spark.plugin.apple;
 import org.jivesoftware.spark.SparkManager;
 
 import com.apple.eawt.Application;
-import org.jivesoftware.spark.util.log.Log;
 
 /**
  * Utilities for dealing with the apple dock icon
@@ -42,21 +41,24 @@ public final class AppleBounce {
                     setDockBadge(_app, getMessageCount());
                     try {
                         Thread.sleep(100);
-                    } catch (InterruptedException e) {
-                        Log.error(e);
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        return;
                     }
                 } else {
                     setDockBadge(_app, getMessageCount());
                     try {
                         Thread.sleep(500);
-                    } catch (InterruptedException e) {
-                        Log.error(e);
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        return;
                     }
                     setDockBadge(_app, getMessageCount());
                     try {
                         Thread.sleep(500);
-                    } catch (InterruptedException e) {
-                        Log.error(e);
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        return;
                     }
                 }
             }

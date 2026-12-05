@@ -169,9 +169,14 @@ public final class AgentConversations extends JPanel implements ChangeListener {
                     {
                         agentRoster = FastpathPlugin.getAgentSession().getAgentRoster();
                     }
-                    catch ( SmackException.NotConnectedException | InterruptedException e1 )
+                    catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        return null;
+                    }
+                    catch ( SmackException.NotConnectedException e1 )
                     {
                         Log.warning( "Unable to get agent roster.", e1 );
+                        return null;
                     }
                     agentSet = agentRoster.getAgents();
                     return agentSet;
@@ -179,6 +184,9 @@ public final class AgentConversations extends JPanel implements ChangeListener {
 
                 @Override
                 public void finished() {
+                    if (getValue() == null) {
+                        return;
+                    }
                     agentRoster.addListener(new AgentRosterListener() {
                         @Override
                         public void agentAdded(EntityBareJid jid) {
@@ -316,6 +324,10 @@ public final class AgentConversations extends JPanel implements ChangeListener {
                                     }
                                 }
                             }
+                            catch (InterruptedException ie) {
+                                Thread.currentThread().interrupt();
+                                return;
+                            }
                             catch (Exception e1) {
                                 Log.error(e1);
                             }
@@ -339,7 +351,11 @@ public final class AgentConversations extends JPanel implements ChangeListener {
                                 EntityBareJid roomName = JidCreate.entityBareFrom(Localpart.formUnescapedOrNull(sessionID), serviceName);
                                 ConferenceUtils.enterRoomOnSameThread(roomName, roomName, null);
                             }
-                            catch (XMPPException | SmackException | InterruptedException e1) {
+                            catch (InterruptedException ie) {
+                                Thread.currentThread().interrupt();
+                                return;
+                            }
+                            catch (XMPPException | SmackException e1) {
                                 Log.error(e1);
                             }
                         }
@@ -350,7 +366,11 @@ public final class AgentConversations extends JPanel implements ChangeListener {
                     menu.show(list, e.getX(), e.getY());
                 }
             }
-            catch (XMPPException | SmackException | InterruptedException e1) {
+            catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+            catch (XMPPException | SmackException e1) {
                 Log.error(e1);
             }
         }

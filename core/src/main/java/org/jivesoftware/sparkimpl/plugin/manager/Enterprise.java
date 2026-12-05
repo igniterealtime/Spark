@@ -153,13 +153,21 @@ public class Enterprise {
                                 final DiscoverItems nodeItems = discoManager.discoverItems(discoveredItem.getEntityID(), node);
                                 nodeInfo.put(node, nodeItems);
                             }
-                            catch (XMPPException | SmackException | InterruptedException e) {
+                            catch (InterruptedException ie) {
+                                Thread.currentThread().interrupt();
+                                return;
+                            }
+                            catch (XMPPException | SmackException e) {
                                 Log.error("Error while retrieving node items for SparkManager, node " + node, e);
                             }
                         }
                     }
                 }
-                catch (XMPPException | SmackException | InterruptedException e) {
+                catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    return;
+                }
+                catch (XMPPException | SmackException e) {
                     Log.error("Error while retrieving feature list for SparkManager.", e);
                 }
     }

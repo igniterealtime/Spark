@@ -123,8 +123,8 @@ public class Engine {
                 //System.out.println("processes finished with "+returnValue);
 
                 listener.onProcessQuit(returnValue);
-            } catch (final InterruptedException e) {
-                listener.onError(e);
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
             }
         }).start();
 
@@ -146,8 +146,8 @@ public class Engine {
 				process.destroy();
 				try {
 					process.waitFor();
-				} catch (final InterruptedException e) {
-					throw new RuntimeException(e);
+    } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
 				}
 
 				try {

@@ -1016,7 +1016,10 @@ public class LoginUIPanel extends JPanel implements KeyListener, FocusListener {
                 setComponentsAvailable(false);
                 setProgressBarVisible(true);
             });
-        } catch (InterruptedException | InvocationTargetException e) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (InvocationTargetException e) {
             Log.error("Exception while modifying UI components during login.", e);
             return;
         }

@@ -142,6 +142,9 @@ public class SubscriptionDialog {
                 .build();
             try {
                 SparkManager.getConnection().sendStanza(response);
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                return;
             } catch (Exception e) {
                 Log.error("Unable to process subscription request from: " + jid, e);
             }
@@ -175,7 +178,10 @@ public class SubscriptionDialog {
                     .build();
                 try {
                     SparkManager.getConnection().sendStanza(response);
-                } catch (SmackException.NotConnectedException | InterruptedException e1) {
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    return;
+                } catch (SmackException.NotConnectedException e1) {
                     Log.warning("Unable to send stanza accepting subscription from " + jid, e1);
                 }
                 dialog.dispose();
@@ -183,6 +189,9 @@ public class SubscriptionDialog {
             }
 
             boolean addEntry = addEntry();
+            if (Thread.currentThread().isInterrupted()) {
+                return;
+            }
             if (addEntry) {
                 Presence response = StanzaBuilder.buildPresence()
                     .ofType(Presence.Type.subscribed)
@@ -190,7 +199,10 @@ public class SubscriptionDialog {
                     .build();
                 try {
                     SparkManager.getConnection().sendStanza(response);
-                } catch (SmackException.NotConnectedException | InterruptedException e1) {
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    return;
+                } catch (SmackException.NotConnectedException e1) {
                     Log.warning("Unable to send stanza accepting subscription from " + jid, e1);
                 }
             } else {
@@ -252,7 +264,10 @@ public class SubscriptionDialog {
             .build();
         try {
             SparkManager.getConnection().sendStanza(response);
-        } catch (SmackException.NotConnectedException | InterruptedException e) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (SmackException.NotConnectedException e) {
             Log.error("Unable to send stanza unsubscribing from " + jid, e);
         }
 
@@ -276,6 +291,9 @@ public class SubscriptionDialog {
         } else {
             try {
                 addEntry(jid, nickname, group);
+                if (Thread.currentThread().isInterrupted()) {
+                    return false;
+                }
             } catch (XMPPException | SmackException e) {
                 errorMessage = Res.getString("title.error") + ": " + e.getMessage();
             }
@@ -303,7 +321,10 @@ public class SubscriptionDialog {
         if (isSubscribed) {
             try {
                 roster.preApproveAndCreateEntry(jid, displayName, groups);
-            } catch (XMPPException | SmackException | InterruptedException e) {
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                return;
+            } catch (XMPPException | SmackException e) {
                 Log.error("Unable to add new entry " + jid, e);
             }
             roster.getEntry(jid);

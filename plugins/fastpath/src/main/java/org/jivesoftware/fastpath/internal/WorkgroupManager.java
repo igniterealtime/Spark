@@ -140,7 +140,11 @@ public class WorkgroupManager {
                 settings = workgroup.getChatSettings();
                 chatSettings.put(workgroupName, settings);
             }
-            catch (XMPPException | SmackException | InterruptedException e) {
+            catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                return null;
+            }
+            catch (XMPPException | SmackException e) {
                 Log.error("Error retrieving chat setting using key=" + key + " and workgroup=" + workgroupName, e);
             }
         }
@@ -264,7 +268,12 @@ public class WorkgroupManager {
         try {
             workgroup.joinQueue(form);
         }
-        catch (XMPPException | SmackException | InterruptedException e) {
+        catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            workgroupDialog.dispose();
+            return;
+        }
+        catch (XMPPException | SmackException e) {
             Log.error(e);
         }
 
@@ -299,7 +308,11 @@ public class WorkgroupManager {
                     invites.add(workgroup.getWorkgroupJID());
                     workgroup.departQueue();
                 }
-                catch (XMPPException | SmackException | InterruptedException e1) {
+                catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    return;
+                }
+                catch (XMPPException | SmackException e1) {
                     Log.error(e1);
                 }
             }
@@ -321,7 +334,11 @@ public class WorkgroupManager {
                     try {
                         workgroup.departQueue();
                     }
-                    catch (XMPPException | SmackException | InterruptedException e1) {
+                    catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        return;
+                    }
+                    catch (XMPPException | SmackException e1) {
                         Log.error(e1);
                     }
                 }
@@ -343,8 +360,9 @@ public class WorkgroupManager {
                     try {
                         Thread.sleep(1000);
                     }
-                    catch (InterruptedException e) {
-                        Log.error(e);
+                    catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        return false;
                     }
 
                 }
@@ -353,6 +371,9 @@ public class WorkgroupManager {
             @Override
             public void finished() {
                 workgroupDialog.setVisible(false);
+                if (Boolean.FALSE.equals(get())) {
+                    return;
+                }
 
                 if (invites.contains(workgroup.getWorkgroupJID())) {
                     invites.remove(workgroup.getWorkgroupJID());

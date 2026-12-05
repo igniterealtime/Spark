@@ -161,7 +161,10 @@ public class GroupChatInvitationUI extends JPanel implements ActionListener {
         try {
             MultiUserChatManager mucManager = SparkManager.getMucManager();
             mucManager.decline(room, inviter, "No thank you");
-        } catch (SmackException.NotConnectedException | InterruptedException e) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (SmackException.NotConnectedException e) {
             Log.warning("Unable to decline invitation from " + inviter + " to join room " + room, e);
         }
     }

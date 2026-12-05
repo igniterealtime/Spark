@@ -48,7 +48,10 @@ public class ChatRoomOpeningListener extends ChatRoomListenerAdapter {
                 Color.BLUE);
             try {
                 SparkManager.getConnection().sendStanza(offer);
-            } catch (SmackException.NotConnectedException | InterruptedException e1) {
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                return;
+            } catch (SmackException.NotConnectedException e1) {
                 Log.warning("Unable to send offer to " + opponentJID, e1);
             }
 

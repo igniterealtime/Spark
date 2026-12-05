@@ -239,6 +239,9 @@ public class ContactInfoWindow extends JPanel {
                 catch (Exception e) {
                     Log.warning("Unable to update avatar in contact info window", e);
                 }
+                if (Thread.currentThread().isInterrupted()) {
+                    return null;
+                }
 
                 if (avatar == null) {
                     avatar = GraphicUtils.scaleImageIcon(SparkRes.getImageIcon(SparkRes.Icon.DEFAULT_AVATAR_64x64_IMAGE), Sizes.Avatar.PROFILE, Sizes.Avatar.PROFILE);
@@ -255,17 +258,22 @@ public class ContactInfoWindow extends JPanel {
                 catch (Exception e) {
                     Log.warning("Unable to load VCard", e);
                 }
+                if (Thread.currentThread().isInterrupted()) {
+                    return null;
+                }
 
                 // Idle time
                 if (isOnLeave || isAway) {
                     idleText = retrieveIdleTimeText(currentItem, isOnLeave);
                 }
-
-                return null;
+                return Thread.currentThread().isInterrupted() ? null : Boolean.TRUE;
             }
 
             @Override
             public void finished() {
+                if (getValue() == null) {
+                    return;
+                }
                 // if mouse hovered to another contactItem, ignore
                 if (contactItem != currentItem) {
                     return;
@@ -310,6 +318,9 @@ public class ContactInfoWindow extends JPanel {
             if (idleTimeSec > 0) {
                 return formatIdleTime(isOnLeave, idleTimeSec);
             }
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return null;
         } catch (XMPPException.XMPPErrorException e) {
             Condition condition = e.getStanzaError().getCondition();
             if (condition == Condition.feature_not_implemented || condition == Condition.service_unavailable || condition == Condition.subscription_required || condition == Condition.forbidden) {

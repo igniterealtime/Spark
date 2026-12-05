@@ -210,30 +210,18 @@ public class AudioChannel {
 
             try {
                 Thread.sleep(5000);
-            } catch (InterruptedException e) {
-                e.printStackTrace();
-            }
-
-            audioChannel0.setTrasmit(false);
-            audioChannel1.setTrasmit(false);
-
-            try {
+                audioChannel0.setTrasmit(false);
+                audioChannel1.setTrasmit(false);
                 Thread.sleep(5000);
-            } catch (InterruptedException e) {
-                e.printStackTrace();
-            }
-
-            audioChannel0.setTrasmit(true);
-            audioChannel1.setTrasmit(true);
-
-            try {
+                audioChannel0.setTrasmit(true);
+                audioChannel1.setTrasmit(true);
                 Thread.sleep(5000);
-            } catch (InterruptedException e) {
-                e.printStackTrace();
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+            } finally {
+                audioChannel0.stop();
+                audioChannel1.stop();
             }
-
-            audioChannel0.stop();
-            audioChannel1.stop();
 
         } catch (UnknownHostException e) {
             e.printStackTrace();

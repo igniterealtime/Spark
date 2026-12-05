@@ -148,7 +148,11 @@ public class ChatViewer extends JPanel {
             ChatNotes note = agentSession.getNote(transcript.getSessionID());
             pane.setText(note.getNotes());
         }
-        catch (XMPPException | SmackException | InterruptedException e) {
+        catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        }
+        catch (XMPPException | SmackException e) {
             pane.setText("");
             // Log.error(e);
         }

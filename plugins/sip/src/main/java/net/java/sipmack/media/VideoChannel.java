@@ -329,30 +329,18 @@ public class VideoChannel {
 
             try {
                 Thread.sleep(50000);
-            } catch (InterruptedException e) {
-                e.printStackTrace();
-            }
-
-            videoChannel0.setTrasmit(false);
-            videoChannel1.setTrasmit(false);
-
-            try {
+                videoChannel0.setTrasmit(false);
+                videoChannel1.setTrasmit(false);
                 Thread.sleep(5000);
-            } catch (InterruptedException e) {
-                e.printStackTrace();
-            }
-
-            videoChannel0.setTrasmit(true);
-            videoChannel1.setTrasmit(true);
-
-            try {
+                videoChannel0.setTrasmit(true);
+                videoChannel1.setTrasmit(true);
                 Thread.sleep(5000);
-            } catch (InterruptedException e) {
-                e.printStackTrace();
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+            } finally {
+                videoChannel0.stop();
+                videoChannel1.stop();
             }
-
-            videoChannel0.stop();
-            videoChannel1.stop();
 
         } catch (UnknownHostException e) {
             e.printStackTrace();

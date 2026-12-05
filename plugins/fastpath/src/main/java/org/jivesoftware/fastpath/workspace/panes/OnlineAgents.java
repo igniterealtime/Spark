@@ -113,7 +113,6 @@ public final class OnlineAgents extends JPanel {
             }
         });
 
-
         init();
     }
 
@@ -130,7 +129,11 @@ public final class OnlineAgents extends JPanel {
                     agentRoster = FastpathPlugin.getAgentSession().getAgentRoster();
                     return agentRoster.getAgents();
                 }
-                catch ( SmackException.NotConnectedException | InterruptedException e )
+                catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    return null;
+                }
+                catch ( SmackException.NotConnectedException e )
                 {
                     Log.error( "Unable to load agent roster.", e);
                     return null;
@@ -245,13 +248,12 @@ public final class OnlineAgents extends JPanel {
             public Object construct() {
                 try {
                     Thread.sleep(50);
-                }
-                catch (InterruptedException e) {
-                    Log.error("Error in activate chat.", e);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    return null;
                 }
 
                 ChatContainer chatRooms = chatManager.getChatContainer();
-
                 try {
                     chatRoom = chatRooms.getChatRoom(userJID);
                 }
@@ -272,7 +274,6 @@ public final class OnlineAgents extends JPanel {
         };
 
         worker.start();
-
     }
 
     public class OnlineAgentListener implements AgentRosterListener {

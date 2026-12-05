@@ -81,6 +81,9 @@ public class PrivacyManager {
     private boolean checkIfPrivacyIsSupported() {
         try {
             return privacyManager.isSupported();
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return false;
         } catch (Exception e) {
             Log.error(e);
             return false;
@@ -98,7 +101,10 @@ public class PrivacyManager {
                if (!isListHidden(sparkList))
                    _privacyLists.add(sparkList);
             }  
-        } catch (XMPPException | SmackException | InterruptedException e) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (XMPPException | SmackException e) {
             Log.error("Could not load PrivacyLists", e);
         }
         if(hasDefaultList())
@@ -111,7 +117,10 @@ public class PrivacyManager {
         try {
             privacyManager.deletePrivacyList(listName);
             _privacyLists.remove(getPrivacyList(listName));
-        } catch (XMPPException | SmackException | InterruptedException e) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (XMPPException | SmackException e) {
             Log.warning("Could not remove PrivacyList " + listName, e);
         }
     }
@@ -198,7 +207,10 @@ public class PrivacyManager {
             sparklist = new SparkPrivacyList(privacyManager.getPrivacyList(listName));
             _privacyLists.add(sparklist);
             sparklist.addSparkPrivacyListener(_presenceHandler);
-        } catch (XMPPException | SmackException | InterruptedException e) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return null;
+        } catch (XMPPException | SmackException e) {
             Log.warning("Could not create PrivacyList "+listName, e);
         }
         return sparklist;
@@ -229,7 +241,10 @@ public class PrivacyManager {
                     plist.setListAsActive(false);
             }
             _presenceHandler.setIconsForList(getActiveList());
-        } catch (XMPPException | SmackException | InterruptedException e) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (XMPPException | SmackException e) {
             Log.warning("Could not activate PrivacyList " + listname, e);
         }
     }
@@ -243,7 +258,10 @@ public class PrivacyManager {
                 if (!plist.getListName().equals(listname))
                     plist.setListIsDefault(false);
             }
-        } catch (XMPPException | SmackException | InterruptedException e) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (XMPPException | SmackException e) {
             Log.warning("Could not set PrivacyList " + listname+" as default", e);
         }
     }
@@ -260,7 +278,10 @@ public class PrivacyManager {
             for (SparkPrivacyList plist : _privacyLists) {
                 plist.setListAsActive(false);
             }
-        } catch (XMPPException | SmackException | InterruptedException e) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (XMPPException | SmackException e) {
             Log.warning("Could not decline active privacy list", e);
         }    
     }
@@ -276,7 +297,10 @@ public class PrivacyManager {
                     plist.setListIsDefault(false);
                 }
             }
-        } catch (XMPPException | SmackException | InterruptedException e) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (XMPPException | SmackException e) {
             Log.warning("Could not decline default privacy list", e);
         }    
     }
@@ -356,12 +380,14 @@ public class PrivacyManager {
         }
     }
     
-    public void goToInvisible() 
-    {
-    	if (!_active)
-    		return;
+    public void goToInvisible() {
+        if (!_active) {
+            return;
+        }
         ensureGloballyInvisibleListExists();
-        // make it active
+        if (Thread.currentThread().isInterrupted()) {
+            return;
+        }
         activateGloballyInvisibleList();
     }
     
@@ -378,8 +404,14 @@ public class PrivacyManager {
             Log.debug("List \"" + INVISIBLE_LIST_NAME + "\" has been disabled ");
             if (previousActiveList != null) {
                 setListAsActive(previousActiveList.getListName());
+                if (Thread.currentThread().isInterrupted()) {
+                    return;
+                }
                 Log.debug("List \"" + previousActiveList.getListName() + "\" has been activated instead. ");
             }
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
         } catch (Exception e) {
         	Log.error("PrivacyManager#goToVisible: ", e);
         }
@@ -389,7 +421,7 @@ public class PrivacyManager {
     	if (!_active)
     		return;
     	
-        if (!SparkManager.getConnection().isConnected() || isGloballyInvisibleListActive()) 
+        if (!SparkManager.getConnection().isConnected() || isGloballyInvisibleListActive() || Thread.currentThread().isInterrupted())
             return;
         
         try {
@@ -397,6 +429,9 @@ public class PrivacyManager {
             privacyManager.setActiveListName(INVISIBLE_LIST_NAME);
             SparkManager.getConnection().sendStanza(PresenceManager.getAvailablePresence());
             Log.debug("List \"" + INVISIBLE_LIST_NAME + "\" has been activated ");
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
         } catch (Exception e) {
         	Log.error("PrivacyManager#activateGloballyInvisibleList: ", e);
         }
@@ -407,17 +442,19 @@ public class PrivacyManager {
     }
     
     public boolean isGloballyInvisibleListActive() {
-    	if (!_active)
-    		return false; 
-    	try {
-    		String pl = privacyManager.getActiveListName();
-    		return INVISIBLE_LIST_NAME.equalsIgnoreCase(pl);
-    	} catch (Exception e){
-           // it can return item-not-found if there is no active list.
-           // so it is fine to fall here.
-    		Log.error("PrivacyManager#isGloballyInvisibleListActive: ", e);
-       }
-       return false;
+        if (!_active) {
+            return false;
+        }
+        try {
+            String listName = privacyManager.getActiveListName();
+            return INVISIBLE_LIST_NAME.equalsIgnoreCase(listName);
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return false;
+        } catch (Exception e) {
+            Log.error("PrivacyManager#isGloballyInvisibleListActive: ", e);
+            return false;
+        }
     }
     
     private PrivacyList ensureGloballyInvisibleListExists() {
@@ -428,7 +465,10 @@ public class PrivacyManager {
         {
             list = privacyManager.getPrivacyList(INVISIBLE_LIST_NAME);
                 return list;
-        } catch (XMPPException | SmackException | InterruptedException e1) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return null;
+        } catch (XMPPException | SmackException e1) {
             Log.debug("PrivacyManager#ensureGloballyInvisibleListExists: Could not find globally invisible list. We need to create one");
         }
 
@@ -441,8 +481,10 @@ public class PrivacyManager {
             list = privacyManager.getPrivacyList(INVISIBLE_LIST_NAME);
             Log.debug("List \"" + INVISIBLE_LIST_NAME + "\" has been created ");
         } 
-        catch (XMPPException | SmackException | InterruptedException e)
-        {
+        catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return null;
+        } catch (XMPPException | SmackException e) {
             Log.warning("PrivacyManager#ensureGloballyInvisibleListExists: Could not create PrivacyList " + INVISIBLE_LIST_NAME, e);
         }
         return list;

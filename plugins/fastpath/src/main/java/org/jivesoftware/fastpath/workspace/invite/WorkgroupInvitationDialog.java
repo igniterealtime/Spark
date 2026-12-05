@@ -118,7 +118,11 @@ public class WorkgroupInvitationDialog implements PropertyChangeListener {
         {
             agents = getAvailableAgents( FastpathPlugin.getAgentSession().getAgentRoster(), room);
         }
-        catch ( SmackException.NotConnectedException | InterruptedException e )
+        catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
+        catch ( SmackException.NotConnectedException e )
         {
             Log.warning( "Unable to get agent roster.", e );
         }
@@ -214,7 +218,11 @@ public class WorkgroupInvitationDialog implements PropertyChangeListener {
         try {
             workgroupAgents = Agent.getWorkgroups(workgroupService, jid, SparkManager.getConnection());
         }
-        catch (XMPPException | SmackException | InterruptedException e) {
+        catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
+        catch (XMPPException | SmackException e) {
             Log.error(e);
             workgroupAgents = Collections.EMPTY_LIST;
         }

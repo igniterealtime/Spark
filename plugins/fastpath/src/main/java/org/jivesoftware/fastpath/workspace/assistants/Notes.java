@@ -186,21 +186,27 @@ public class Notes extends JPanel {
                 public Object construct() {
                     try {
                         Thread.sleep(3000);
-                    }
-                    catch (InterruptedException e1) {
-                        Log.error(e1);
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        return null;
                     }
                     return true;
                 }
 
                 @Override
                 public void finished() {
-                    statusLabel.setText("");
+                    if (getValue() != null) {
+                        statusLabel.setText("");
+                    }
                 }
             };
             worker.start();
         }
-        catch (XMPPException | SmackException | InterruptedException e1) {
+        catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        }
+        catch (XMPPException | SmackException e1) {
             showError(FpRes.getString("message.unable.to.update.notes"));
             Log.error("Could not commit note.", e1);
         }

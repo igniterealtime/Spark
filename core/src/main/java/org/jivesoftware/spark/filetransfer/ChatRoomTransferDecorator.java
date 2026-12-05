@@ -126,14 +126,18 @@ public class ChatRoomTransferDecorator implements KeyListener, FileDropListener,
                 try {
                     Thread.sleep(10);
                 }
-                catch (InterruptedException e1) {
-                    Log.error(e1);
+                catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    return null;
                 }
                 return true;
             }
 
             @Override
 			public void finished() {
+                if (getValue() == null) {
+                    return;
+                }
                 FileDialog fileChooser = SparkManager.getTransferManager().getFileChooser(SparkManager.getChatManager().getChatContainer().getChatFrame(), Res.getString("title.select.file.to.send"));
                 if (SparkManager.getTransferManager().getDefaultDirectory() != null)
                 {

@@ -337,7 +337,10 @@ public class VCardEditor {
             }
             // Notify listeners
             SparkManager.getVCardManager().notifyVCardListeners();
-        } catch (XMPPException | SmackException | InterruptedException e) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (XMPPException | SmackException e) {
             Log.error(e);
             JOptionPane.showMessageDialog(SparkManager.getMainWindow(),
                 Res.getString("message.vcard.not.supported"),

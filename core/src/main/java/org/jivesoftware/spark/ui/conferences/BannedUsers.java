@@ -88,7 +88,10 @@ public class BannedUsers extends JPanel {
             try {
                 BareJid jid = JidCreate.fromUnescaped(jidString).asBareJid();
                 chat.grantMembership(jid);
-            } catch (XMPPException | SmackException | XmppStringprepException | InterruptedException memEx) {
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                return;
+            } catch (XMPPException | SmackException | XmppStringprepException memEx) {
                 Log.error("Error granting membership", memEx);
             }
             listModel.removeElementAt(index);
@@ -116,7 +119,10 @@ public class BannedUsers extends JPanel {
         List<Affiliate> bannedUsers = List.of();
         try {
             bannedUsers = chat.getOutcasts();
-        } catch (XMPPException | SmackException | InterruptedException e) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (XMPPException | SmackException e) {
             Log.error("Error loading all banned users", e);
         }
         for (Affiliate bannedUser : bannedUsers) {

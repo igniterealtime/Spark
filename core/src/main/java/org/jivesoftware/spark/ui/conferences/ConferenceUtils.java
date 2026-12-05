@@ -147,9 +147,8 @@ public class ConferenceUtils {
      * @param roomName    the name of the room to create.
      * @param jids        a collection of the user JIDs to invite.
      * @throws SmackException thrown if an error occurs during room creation.
-     * @throws InterruptedException 
      */
-    public static void createPrivateConference(DomainBareJid serviceName, String message, String roomName, Collection<EntityBareJid> jids) throws SmackException, InterruptedException
+    public static void createPrivateConference(DomainBareJid serviceName, String message, String roomName, Collection<EntityBareJid> jids) throws SmackException
     {
         Localpart roomNamePart = Localpart.fromUnescapedOrThrowUnchecked(roomName);
         EntityBareJid roomJID = JidCreate.entityBareFrom(roomNamePart, serviceName);
@@ -159,8 +158,9 @@ public class ConferenceUtils {
         try {
             // Attempt to create room.
             multiUserChat.create(pref.getNickname());
-        }
-        catch (XMPPException e) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+        } catch (XMPPException e) {
             // TODO: Simply let this method throw XMPPException, instead of wrapping it here.
             throw new SmackException.SmackWrappedException(e);
         }
@@ -172,8 +172,9 @@ public class ConferenceUtils {
             submitForm.setAnswer(MUC_ROOMCONFIG_ROOMNAME, roomName);
 
             multiUserChat.sendConfigurationForm(submitForm);
-        }
-        catch (XMPPException | SmackException e1) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+        } catch (XMPPException | SmackException e1) {
             Log.error("Unable to send conference room chat configuration form.", e1);
         }
 
@@ -188,7 +189,12 @@ public class ConferenceUtils {
         }
 
         for (EntityBareJid jid : jids) {
-            multiUserChat.invite(jid, message);
+            try {
+                multiUserChat.invite(jid, message);
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                break;
+            }
             room.getTranscriptWindow().insertNotificationMessage(Res.getString("message.waiting.for.user.to.join",jid), ChatManager.NOTIFICATION_COLOR);
         }
     }

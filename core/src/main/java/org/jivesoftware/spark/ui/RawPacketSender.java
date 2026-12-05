@@ -130,6 +130,9 @@ public class RawPacketSender {
         try {
             SparkManager.getConnection().sendStanza(packetToSend);
             _textAreaLog.append("\n" + XmlUtil.prettyFormatXml(rawXml));
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
         } catch (Exception exc) {
             MessageDialog.showErrorDialog(_mainFrame, exc);
         }

@@ -96,7 +96,11 @@ public class ChatSearch implements Searchable {
                     results.add(result);
                 }
             }
-            catch (XMPPException | SmackException | InterruptedException e) {
+            catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+            catch (XMPPException | SmackException e) {
                 Log.error(e);
             }
 
@@ -126,7 +130,11 @@ public class ChatSearch implements Searchable {
                         try {
                             transcript = FastpathPlugin.getAgentSession().getTranscript(item.getSessionID());
                         }
-                        catch (XMPPException | SmackException | InterruptedException ee) {
+                        catch (InterruptedException ie) {
+                            Thread.currentThread().interrupt();
+                            return;
+                        }
+                        catch (XMPPException | SmackException ee) {
                             Log.error("Error showing transcripts.", ee);
                         }
 
@@ -135,6 +143,9 @@ public class ChatSearch implements Searchable {
                         }
 
                         ChatViewer chatViewer = new ChatViewer(transcript);
+                        if (Thread.currentThread().isInterrupted()) {
+                            return;
+                        }
                         final JFrame frame = new JFrame(FpRes.getString("title.chat.transcript"));
                         frame.setIconImage(SparkManager.getMainWindow().getIconImage());
                         frame.getContentPane().setLayout(new BorderLayout());
@@ -191,7 +202,11 @@ public class ChatSearch implements Searchable {
             GraphicUtils.centerWindowOnScreen(frame);
             frame.setVisible(true);
         }
-        catch (XMPPException | SmackException | InterruptedException e) {
+        catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        }
+        catch (XMPPException | SmackException e) {
             Log.error(e);
         }
 

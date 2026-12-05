@@ -140,13 +140,13 @@ public class OTREngineHost implements OtrEngineHost {
             .addExtension(NoPermanentStoreHint.INSTANCE)
             .addExtension(CarbonExtension.Private.INSTANCE)
             .build();
-        try
-        {
+        try {
             SparkManager.getConnection().sendStanza(injection);
-        }
-        catch (SmackException.NotConnectedException | InterruptedException e )
-        {
-            Log.warning( "Unable to send injection to " + injection.getTo(), e );
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (SmackException.NotConnectedException e) {
+            Log.warning("Unable to send injection to " + injection.getTo(), e);
         }
     }
 

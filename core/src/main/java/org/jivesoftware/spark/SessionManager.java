@@ -107,6 +107,9 @@ public final class SessionManager implements ConnectionListener {
         try {
             DiscoverInfo info = discoManager.discoverInfo(xmppServiceDomain);
             discoverInfos.put(xmppServiceDomain, info);
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
         } catch (Exception e) {
             Log.error("Unable to discover info for root", e);
         }
@@ -117,7 +120,10 @@ public final class SessionManager implements ConnectionListener {
                 Jid serviceJid = item.getEntityID();
                 discoverItems.put(serviceJid, item);
             }
-        } catch (XMPPException | SmackException | InterruptedException e) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (XMPPException | SmackException e) {
             Log.error(e);
             throw new RuntimeException("Unable to discover root services");
         }
@@ -127,6 +133,9 @@ public final class SessionManager implements ConnectionListener {
             try {
                 DiscoverInfo info = discoManager.discoverInfo(serviceJid);
                 discoverInfos.put(serviceJid, info);
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                return;
             } catch (Exception e) {
                 Log.error("Unable to discover root services info " + serviceJid, e);
             }
@@ -230,7 +239,11 @@ public final class SessionManager implements ConnectionListener {
             {
                 connection.sendStanza(presence);
             }
-            catch ( SmackException.NotConnectedException | InterruptedException e )
+            catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+            catch ( SmackException.NotConnectedException e )
             {
                 Log.error( "Unable to send presence to " + presence.getTo(), e );
             }

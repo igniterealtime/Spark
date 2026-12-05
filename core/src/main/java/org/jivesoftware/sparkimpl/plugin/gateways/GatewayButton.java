@@ -84,8 +84,10 @@ public class GatewayButton extends JPanel implements GatewayItem {
                     {
                         SparkManager.getConnection().sendStanza(presence);
                     }
-                    catch ( SmackException.NotConnectedException | InterruptedException e )
-                    {
+                    catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        return;
+                    } catch (SmackException.NotConnectedException e) {
                         Log.error( "Unable to register.", e );
                     }
                 }
@@ -112,8 +114,10 @@ public class GatewayButton extends JPanel implements GatewayItem {
             {
                 SparkManager.getConnection().sendStanza(offlinePresence);
             }
-            catch ( SmackException.NotConnectedException | InterruptedException e )
-            {
+            catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                return;
+            } catch (SmackException.NotConnectedException e) {
                 Log.warning( "Unable to send sign-off.", e );
             }
         } );
@@ -129,8 +133,10 @@ public class GatewayButton extends JPanel implements GatewayItem {
             {
                 SparkManager.getConnection().sendStanza(onlinePresence);
             }
-            catch ( SmackException.NotConnectedException | InterruptedException e )
-            {
+            catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                return;
+            } catch (SmackException.NotConnectedException e) {
                 Log.error( "Unable sign-in.", e );
             }
         } );
@@ -154,7 +160,10 @@ public class GatewayButton extends JPanel implements GatewayItem {
                 try {
                     TransportUtils.unregister(transport.getXMPPServiceDomain());
                 }
-                catch (SmackException | InterruptedException e1) {
+                catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    return;
+                } catch (SmackException e1) {
                     Log.error(e1);
                 }
             }

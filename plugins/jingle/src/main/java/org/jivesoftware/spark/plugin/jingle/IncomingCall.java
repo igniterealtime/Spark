@@ -66,6 +66,10 @@ public class IncomingCall implements JingleSessionListener, ChatRoomClosingListe
         // Accept the request
         try {
             session = request.accept();
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            PhoneManager.setUsingMediaLocator(false);
+            return;
         } catch (Exception e) {
             Log.error(e);
             return;
@@ -145,6 +149,8 @@ public class IncomingCall implements JingleSessionListener, ChatRoomClosingListe
             try {
                 session.terminate();
                 session = null;
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
             } catch (Exception e) {
                 Log.error(e);
             }
@@ -243,6 +249,10 @@ public class IncomingCall implements JingleSessionListener, ChatRoomClosingListe
                     if (session != null) {
                         try {
                             session.terminate("No Media Received. This may be caused by firewall configuration problems.");
+                        } catch (InterruptedException ie) {
+                            Thread.currentThread().interrupt();
+                            cancel();
+                            return;
                         } catch (Exception e) {
                             Log.error(e);
                         }
@@ -288,6 +298,8 @@ public class IncomingCall implements JingleSessionListener, ChatRoomClosingListe
         if (session != null) {
             try {
                 session.terminate();
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
             } catch (Exception e) {
                 Log.error(e);
             }

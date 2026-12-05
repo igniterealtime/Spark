@@ -346,7 +346,10 @@ public class BookmarksUI extends JPanel {
             }
             manager.addBookmarkedConference(roomName, roomJID, autoJoin, null, null);
             fireBookmarksAdded(roomJID);  //fire bookmark event
-        } catch (XMPPException | SmackException | InterruptedException e) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (XMPPException | SmackException e) {
             Log.error(e);
         }
     }
@@ -356,7 +359,10 @@ public class BookmarksUI extends JPanel {
             autoJoinRooms.remove(roomJID);
             manager.removeBookmarkedConference(roomJID);
             fireBookmarksRemoved(roomJID); // fire bookmark remove event
-        } catch (XMPPException | SmackException | InterruptedException e) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (XMPPException | SmackException e) {
             Log.error(e);
         }
     }
@@ -411,12 +417,18 @@ public class BookmarksUI extends JPanel {
                                         try {
                                             Collection<DomainBareJid> services = getConferenceServices(conferenceServiceJid);
                                             serviceList.addAll(services);
+                                        } catch (InterruptedException ie) {
+                                            Thread.currentThread().interrupt();
+                                            return null;
                                         } catch (Exception e1) {
                                             Log.error("Unable to load conference services in server.", e1);
                                         }
                                     }
                                 }
-                            } catch (XMPPException | SmackException | XmppStringprepException | InterruptedException e1) {
+                            } catch (InterruptedException ie) {
+                                Thread.currentThread().interrupt();
+                                return null;
+                            } catch (XMPPException | SmackException | XmppStringprepException e1) {
                                 Log.error("Error in conferences discovery.", e1);
                             }
                             return true;
@@ -424,6 +436,12 @@ public class BookmarksUI extends JPanel {
 
                         @Override
                         public void finished() {
+                            if (getValue() == null) {
+                                serviceField.setText("");
+                                serviceField.setEnabled(true);
+                                addButton.setEnabled(true);
+                                return;
+                            }
                             if (discoInfo != null) {
                                 for (DomainBareJid aServiceList : serviceList) {
                                     if (!hasService(aServiceList)) {
@@ -488,7 +506,10 @@ public class BookmarksUI extends JPanel {
         try {
             List<BookmarkedConference> bc = manager.getBookmarkedConferences();
             setBookmarks(bc);
-        } catch (XMPPException | SmackException | InterruptedException error) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (XMPPException | SmackException error) {
             Log.error(error);
         }
     }
@@ -591,7 +612,10 @@ public class BookmarksUI extends JPanel {
     public List<BookmarkedConference> getBookmarks() {
         try {
             return manager.getBookmarkedConferences();
-        } catch (XMPPException | SmackException | InterruptedException e) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return Collections.emptyList();
+        } catch (XMPPException | SmackException e) {
             Log.error(e);
         }
         return List.of();

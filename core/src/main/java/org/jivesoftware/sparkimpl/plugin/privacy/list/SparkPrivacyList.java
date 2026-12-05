@@ -216,14 +216,18 @@ public class SparkPrivacyList {
      * Store PrivacyList on server
      */
     public void save() {
+        PrivacyItem item = new PrivacyItem(true, 999999);
         try {
-            PrivacyItem item = new PrivacyItem(true,999999);
-           _privacyItems.add(item);
+            _privacyItems.add(item);
             PrivacyManager.getInstance().getPrivacyListManager().updatePrivacyList(getListName(), _privacyItems);
             PrivacyManager.getInstance().getPrivacyListManager().getPrivacyList(_listName).getItems().remove(item);
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (XMPPException | SmackException e) {
+            Log.error("Could not save PrivacyList " + _listName, e);
+        } finally {
             _privacyItems.remove(item);
-        } catch (XMPPException | SmackException | InterruptedException e) {
-            Log.error("Could not save PrivacyList "+_listName, e);
         }
     }
 

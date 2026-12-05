@@ -110,8 +110,10 @@ public class GatewayTabItem extends CollapsiblePane implements GatewayItem {
             {
                 SparkManager.getConnection().sendStanza(presence);
             }
-            catch ( SmackException.NotConnectedException | InterruptedException e )
-            {
+            catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                return;
+            } catch (SmackException.NotConnectedException e) {
                 Log.error( "Unable to send presence.", e );
             }
         }
@@ -134,8 +136,10 @@ public class GatewayTabItem extends CollapsiblePane implements GatewayItem {
             SparkManager.getConnection().sendStanza(offlinePresence);
             _statusIcon.setIcon(SparkRes.getImageIcon(SparkRes.Icon.YELLOW_BALL));
         }
-        catch ( SmackException.NotConnectedException | InterruptedException e1 )
-        {
+        catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (SmackException.NotConnectedException e1) {
             Log.error( "Unable to send presence.", e1 );
         }
 
@@ -149,8 +153,10 @@ public class GatewayTabItem extends CollapsiblePane implements GatewayItem {
             SparkManager.getConnection().sendStanza(onlinePresence);
             _statusIcon.setIcon(SparkRes.getImageIcon(SparkRes.Icon.YELLOW_BALL));
         }
-        catch ( SmackException.NotConnectedException | InterruptedException e1 )
-        {
+        catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (SmackException.NotConnectedException e1) {
             Log.error( "Unable to send presence.", e1 );
         }
     }
@@ -190,7 +196,10 @@ public class GatewayTabItem extends CollapsiblePane implements GatewayItem {
         try {
             TransportUtils.unregister(_transport.getXMPPServiceDomain());
             setNotRegistered();
-        } catch (SmackException | InterruptedException e1) {
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (SmackException e1) {
             Log.error(e1);
         }
         }

@@ -146,7 +146,8 @@ public class InvitationPane {
                     try {
                         Thread.sleep(50);
                     }
-                    catch (InterruptedException e) {
+                    catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
                         return false;
                     }
                     return true;
@@ -154,6 +155,9 @@ public class InvitationPane {
 
                 @Override
                 public void finished() {
+                    if (!Boolean.TRUE.equals(getValue())) {
+                        return;
+                    }
                     String roomName = request.getUsername();
                     chatRoom.getSplitPane().getRightComponent().setVisible(true);
                     chatRoom.getBottomPanel().setVisible(true);
@@ -186,6 +190,9 @@ public class InvitationPane {
 
                     ConferenceUtils.enterRoomOnSameThread(roomName, room, password);
                     removeOwner(chatRoom.getMultiUserChat());
+                    if (Thread.currentThread().isInterrupted()) {
+                        return;
+                    }
 
                     FastpathPlugin.getLitWorkspace().checkForDecoration(chatRoom, request.getSessionID());
                 }
@@ -225,7 +232,11 @@ public class InvitationPane {
                 MultiUserChatManager mucManager = SparkManager.getMucManager();
                 mucManager.decline( room, inviter, "No thank you" );
             }
-            catch ( SmackException.NotConnectedException | InterruptedException e )
+            catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+            catch ( SmackException.NotConnectedException e )
             {
                 Log.warning( "Unable to decline invitation from " + inviter + " to join room " + room, e );
             }
@@ -242,7 +253,11 @@ public class InvitationPane {
             try {
                 owners = muc.getOwners();
             }
-            catch (XMPPException | SmackException | InterruptedException e1) {
+            catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+            catch (XMPPException | SmackException e1) {
                 return;
             }
 
@@ -263,7 +278,11 @@ public class InvitationPane {
                     // new DataFormDialog(groupChat, form);
                     muc.sendConfigurationForm(form);
                 }
-                catch (XMPPException | SmackException | InterruptedException e) {
+                catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    return;
+                }
+                catch (XMPPException | SmackException e) {
                     Log.error(e);
                 }
             }

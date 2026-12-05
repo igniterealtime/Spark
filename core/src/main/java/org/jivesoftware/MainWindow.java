@@ -609,14 +609,18 @@ public final class MainWindow extends ChatFrame {
                     try {
                         Thread.sleep(50);
                     }
-                    catch (InterruptedException e) {
-                        Log.error(e);
+                    catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        return null;
                     }
                     return "ok";
                 }
 
                 @Override
 				public void finished() {
+                    if (getValue() == null) {
+                        return;
+                    }
                     try {
                         updater.checkForUpdate(forced);
                     }

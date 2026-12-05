@@ -83,6 +83,10 @@ public class GatewayPlugin implements Plugin, ContactItemHandler {
                     Thread.sleep(5000);
                     populateTransports();
                 }
+                catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    return false;
+                }
                 catch (Exception e) {
                     Log.error(e);
                     return false;
@@ -299,7 +303,11 @@ public class GatewayPlugin implements Plugin, ContactItemHandler {
                     {
                         SparkManager.getConnection().sendStanza(p);
                     }
-                    catch ( SmackException.NotConnectedException | InterruptedException e )
+                    catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        return;
+                    }
+                    catch ( SmackException.NotConnectedException e )
                     {
                         Log.warning( "Unable to forward presence change to transport.", e );
                     }

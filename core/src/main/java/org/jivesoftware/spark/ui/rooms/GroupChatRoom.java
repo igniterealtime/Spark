@@ -175,7 +175,10 @@ public class GroupChatRoom extends ChatRoom {
                         if (ModelUtil.hasLength(newSubject)) {
                             try {
                                 chat.changeSubject(newSubject);
-                            } catch (XMPPException | SmackException | InterruptedException e) {
+                            } catch (InterruptedException ie) {
+                                Thread.currentThread().interrupt();
+                                return;
+                            } catch (XMPPException | SmackException e) {
                                 Log.error(e);
                             }
                         }
@@ -209,7 +212,10 @@ public class GroupChatRoom extends ChatRoom {
                             try {
                                 chat.destroy(reason, null);
                                 getChatRoom().leaveChatRoom();
-                            } catch (XMPPException | SmackException | InterruptedException e1) {
+                            } catch (InterruptedException ie) {
+                                Thread.currentThread().interrupt();
+                                return;
+                            } catch (XMPPException | SmackException e1) {
                                 Log.warning("Unable to destroy room", e1);
                             }
                         }
@@ -258,7 +264,10 @@ public class GroupChatRoom extends ChatRoom {
                 if (ModelUtil.hasLength(newSubject)) {
                     try {
                         chat.changeSubject(newSubject);
-                    } catch (XMPPException | SmackException | InterruptedException xmpee) {
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        return;
+                    } catch (XMPPException | SmackException xmpee) {
                         getTranscriptWindow().insertNotificationMessage(xmpee.getMessage(), ERROR_COLOR);
                         scrollToBottom();
                     }
@@ -275,7 +284,10 @@ public class GroupChatRoom extends ChatRoom {
                 } else {
                     getTranscriptWindow().insertNotificationMessage(Res.getString("message.registration_not_needed"), ERROR_COLOR);
                 }
-            } catch (XMPPException | SmackException | InterruptedException xmpe) {
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                return;
+            } catch (XMPPException | SmackException xmpe) {
                 getTranscriptWindow().insertNotificationMessage(xmpe.getMessage(), ERROR_COLOR);
                 scrollToBottom();
             }
@@ -347,6 +359,9 @@ public class GroupChatRoom extends ChatRoom {
             SparkManager.getChatManager().fireGlobalMessageSentListeners(this, message);
 
             chat.sendMessage(messageBuilder);
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
         } catch (Exception ex) {
             Log.error("Unable to send message in conference chat.", ex);
         }
@@ -881,7 +896,10 @@ public class GroupChatRoom extends ChatRoom {
         try {
             getMultiUserChat().invite(jid, message);
             roomInfo.addInvitee(jid, message);
-        } catch (SmackException.NotConnectedException | InterruptedException e) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (SmackException.NotConnectedException e) {
             Log.warning("Unable to invite " + jid + " to room " + getBareJid(), e);
         }
     }

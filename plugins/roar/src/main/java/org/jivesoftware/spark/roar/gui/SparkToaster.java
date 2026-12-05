@@ -31,7 +31,7 @@ import java.awt.Window;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.AffineTransform;
-
+import java.lang.reflect.InvocationTargetException;
 import javax.swing.*;
 import javax.swing.border.Border;
 
@@ -247,66 +247,71 @@ public class SparkToaster {
 	    toaster.repaint();
 	}
 
-	@Override
-    public void run() {
-	    try {
-		boolean animateFromBottom = true;
-		GraphicsEnvironment ge = GraphicsEnvironment
-			.getLocalGraphicsEnvironment();
-		Rectangle screenRect = ge.getMaximumWindowBounds();
-		int screenHeight = screenRect.height;
-		int startYPosition;
-		int stopYPosition;
-		if (screenRect.y > 0) {
-		    animateFromBottom = false; // Animate from top!
-		}
+        @Override
+        public void run() {
+            boolean counted = false;
+            try {
+                animateToaster();
+                counted = true;
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+            } catch (Exception e) {
+                Log.error(e);
+            } finally {
+                if (counted) {
+                    currentNumberOfToaster--;
+                }
+                EventQueue.invokeLater(() -> {
+                    toaster.setVisible(false);
+                    toaster.dispose();
+                });
+            }
+        }
 
-		int maxToasterInSceen = screenHeight / toasterHeight;
-		int posx = screenRect.width - toasterWidth - 1;
-		toaster.setLocation(posx, screenHeight);
-		try {
-		    EventQueue.invokeAndWait( () -> toaster.setVisible(true) );
-		} catch (Exception e) {
-		    Log.error(e);
-		}
-		if (useAlwaysOnTop) {
-		    toaster.setAlwaysOnTop(true);
-		}
+        private void animateToaster() throws InterruptedException, InvocationTargetException {
+            boolean animateFromBottom = true;
+            GraphicsEnvironment ge = GraphicsEnvironment.getLocalGraphicsEnvironment();
+            Rectangle screenRect = ge.getMaximumWindowBounds();
+            int screenHeight = screenRect.height;
+            int startYPosition;
+            int stopYPosition;
+            if (screenRect.y > 0) {
+                animateFromBottom = false; // Animate from top!
+            }
 
-		if (animateFromBottom) {
-		    startYPosition = screenHeight;
-		    stopYPosition = startYPosition - toasterHeight - 1;
-		    if (currentNumberOfToaster > 0) {
-			stopYPosition = stopYPosition
-				- (maxToaster % maxToasterInSceen * toasterHeight);
-		    } else {
-			maxToaster = 0;
-		    }
-		} else {
-		    startYPosition = screenRect.y - toasterHeight;
-		    stopYPosition = screenRect.y;
-		    if (currentNumberOfToaster > 0) {
-			stopYPosition = stopYPosition
-				+ (maxToaster % maxToasterInSceen * toasterHeight);
-		    } else {
-			maxToaster = 0;
-		    }
-		}
+            int maxToasterInScreen = screenHeight / toasterHeight;
+            int posX = screenRect.width - toasterWidth - 1;
+            toaster.setLocation(posX, screenHeight);
+            EventQueue.invokeAndWait(() -> toaster.setVisible(true));
+            if (useAlwaysOnTop) {
+                toaster.setAlwaysOnTop(true);
+            }
 
-		currentNumberOfToaster++;
-		maxToaster++;
+            if (animateFromBottom) {
+                startYPosition = screenHeight;
+                stopYPosition = startYPosition - toasterHeight - 1;
+                if (currentNumberOfToaster > 0) {
+                    stopYPosition -= (maxToaster % maxToasterInScreen * toasterHeight);
+                } else {
+                    maxToaster = 0;
+                }
+            } else {
+                startYPosition = screenRect.y - toasterHeight;
+                stopYPosition = screenRect.y;
+                if (currentNumberOfToaster > 0) {
+                    stopYPosition += (maxToaster % maxToasterInScreen * toasterHeight);
+                } else {
+                    maxToaster = 0;
+                }
+            }
 
-		animateVertically(posx, startYPosition, stopYPosition);
-		Thread.sleep(displayTime);
-		animateVertically(posx, stopYPosition, startYPosition);
+            currentNumberOfToaster++;
+            maxToaster++;
 
-		currentNumberOfToaster--;
-		toaster.setVisible(false);
-		toaster.dispose();
-	    } catch (Exception e) {
-		Log.error(e);
-	    }
-	}
+            animateVertically(posX, startYPosition, stopYPosition);
+            Thread.sleep(displayTime);
+            animateVertically(posX, stopYPosition, startYPosition);
+        }
     }
 
     /**

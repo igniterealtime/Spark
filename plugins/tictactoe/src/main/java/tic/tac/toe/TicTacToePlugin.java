@@ -126,7 +126,10 @@ public class TicTacToePlugin implements Plugin {
                     (TTTRes.getString("ttt.request.sent"), false, false, Color.BLUE);
                 try {
                     SparkManager.getConnection().sendStanza(offer);
-                } catch (SmackException.NotConnectedException | InterruptedException e1) {
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    return;
+                } catch (SmackException.NotConnectedException e1) {
                     Log.warning("Unable to send offer to " + opponentJID, e1);
                 }
 
@@ -223,7 +226,10 @@ public class TicTacToePlugin implements Plugin {
         accept.addActionListener(e -> {
             try {
                 SparkManager.getConnection().sendStanza(invitation);
-            } catch (SmackException.NotConnectedException | InterruptedException e1) {
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                return;
+            } catch (SmackException.NotConnectedException e1) {
                 Log.warning("Unable to send invitation accept to " + invitation.getTo(), e1);
             }
             invitation.setStartingPlayer(!invitation.isStartingPlayer());
@@ -239,7 +245,10 @@ public class TicTacToePlugin implements Plugin {
             invitation.setError(StanzaError.getBuilder().setCondition(StanzaError.Condition.undefined_condition).setDescriptiveEnText("User declined your request.").build());
             try {
                 SparkManager.getConnection().sendStanza(invitation);
-            } catch (SmackException.NotConnectedException | InterruptedException e1) {
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                return;
+            } catch (SmackException.NotConnectedException e1) {
                 Log.warning("Unable to send invitation decline to " + invitation.getTo(), e1);
             }
             panel.remove(3);

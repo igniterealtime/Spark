@@ -158,14 +158,18 @@ public class JabberVersion implements Plugin {
                     try {
                         Thread.sleep(10);
                     }
-                    catch (InterruptedException e1) {
-                        // Nothing to do
+                    catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        return null;
                     }
                     return allFullJids;
                 }
 
                 @Override
 				public void finished() {
+                    if (getValue() == null) {
+                        return;
+                    }
                     VersionViewer.viewVersion(allFullJids);
                 }
             };

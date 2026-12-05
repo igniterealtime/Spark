@@ -56,7 +56,10 @@ public class FileTransferSettingsPlugin implements Plugin {
                     SparkManager.getConnection().sendStanza(message);
                 }
                 return true;
-            } catch (SmackException | InterruptedException ex) {
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                return true;
+            } catch (SmackException ex) {
                 Log.warning("Unable to handle file transfer.", ex);
                 return false;
             }

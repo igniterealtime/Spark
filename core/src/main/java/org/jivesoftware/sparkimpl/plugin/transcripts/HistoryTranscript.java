@@ -128,14 +128,17 @@ public class HistoryTranscript extends SwingWorker {
     private synchronized void handlePeriodChange(String change) {
         try {
             token.acquire();
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        }
+        try {
             if (!Objects.equals(change, searchPeriod) && isInitialized.get()) {
                 searchPeriod = change;
                 pref.setSearchPeriod(searchPeriod);
                 isHistoryLoaded.set(false);
                 TaskEngine.getInstance().schedule(transcriptTask, 10);
             }
-        } catch (InterruptedException ignored) {
-            return;
         } finally {
             token.release();
         }
@@ -157,7 +160,8 @@ public class HistoryTranscript extends SwingWorker {
             if (changed.get()) {
                 display();
             }
-        } catch (InterruptedException ignored) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
             return;
         }
     }
@@ -179,7 +183,8 @@ public class HistoryTranscript extends SwingWorker {
             if (changed.get()) {
                 display();
             }
-        } catch (InterruptedException ignored) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
             return;
         }
     }
@@ -316,7 +321,8 @@ public class HistoryTranscript extends SwingWorker {
             }
             pageCounter.setText(pageIndex + " / " + maxPages);
             token.release();
-        } catch (InterruptedException ignored) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
             return;
         }
     }
@@ -472,8 +478,8 @@ public class HistoryTranscript extends SwingWorker {
                     // confirm that the history is loaded
                     isHistoryLoaded.set(true);
                     token.release();
-                } catch (InterruptedException e) {
-                    Log.error(e);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
                     return;
                 }
             }
@@ -503,7 +509,8 @@ public class HistoryTranscript extends SwingWorker {
                 pageIndex = (!searchFilteredList.isEmpty()) ? 1 : 0;
                 maxPages = searchFilteredList.size();
                 token.release();
-            } catch (InterruptedException ignored) {
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
                 return;
             }
             display();

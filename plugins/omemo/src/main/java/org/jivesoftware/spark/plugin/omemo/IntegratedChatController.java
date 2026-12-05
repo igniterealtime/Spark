@@ -133,6 +133,7 @@ public final class IntegratedChatController implements MessageEventListener {
         updateVisualState();
         new SwingWorker<Void, Void>() {
             private Throwable failure;
+            private boolean interrupted;
 
             @Override
             protected Void doInBackground() {
@@ -151,6 +152,10 @@ public final class IntegratedChatController implements MessageEventListener {
                      */
                     plugin.ensureRuntime();
                     enabled = true;
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    interrupted = true;
+                    enabled = false;
                 } catch (Throwable error) {
                     failure = error;
                     enabled = false;
@@ -162,6 +167,9 @@ public final class IntegratedChatController implements MessageEventListener {
             protected void done() {
                 operationInProgress = false;
                 updateVisualState();
+                if (interrupted) {
+                    return;
+                }
                 if (failure != null) {
                     plugin.reportError("Activation OMEMO impossible", failure);
                     JOptionPane.showMessageDialog(room,
@@ -192,12 +200,16 @@ public final class IntegratedChatController implements MessageEventListener {
 
         new SwingWorker<Void, Void>() {
             private Throwable failure;
+            private boolean interrupted;
 
             @Override
             protected Void doInBackground() {
                 try {
                     plugin.ensureRuntime();
                     plugin.getRuntime().sendEncrypted(room.getBareJid(), body);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    interrupted = true;
                 } catch (Throwable error) {
                     failure = error;
                 }
@@ -208,6 +220,10 @@ public final class IntegratedChatController implements MessageEventListener {
             protected void done() {
                 operationInProgress = false;
                 setInputEnabled(true);
+                if (interrupted) {
+                    updateVisualState();
+                    return;
+                }
                 if (failure == null) {
                     editor.setText("");
 //FIXME                    room.addToTranscript("Moi 🔒", body, "#167D2D", new Date());

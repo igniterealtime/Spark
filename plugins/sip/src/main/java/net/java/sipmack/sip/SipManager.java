@@ -325,7 +325,9 @@ public class SipManager implements SipListener {
                         try {
                             Thread.sleep(1000);
                         }
-                        catch (Exception e) {
+                        catch (InterruptedException ie) {
+                            Thread.currentThread().interrupt();
+                            return;
 
                         }
 
@@ -406,7 +408,7 @@ public class SipManager implements SipListener {
                 return;
 
             sleep(500);
-            
+
             sipProvider.removeSipListener(this);
 
             // Delete SipProvider
@@ -416,8 +418,10 @@ public class SipManager implements SipListener {
                     sipStack.deleteSipProvider(sipProvider);
                 }
                 catch (ObjectInUseException ex) {
-
                     sleep(RETRY_OBJECT_DELETES_AFTER);
+                    if (Thread.currentThread().isInterrupted()) {
+                        break;
+                    }
                     continue;
                 }
                 break;
@@ -441,6 +445,9 @@ public class SipManager implements SipListener {
                 catch (ObjectInUseException ex) {
                     // Log.debug("Retrying delete of riListeningPoint!");
                     sleep(RETRY_OBJECT_DELETES_AFTER);
+                    if (Thread.currentThread().isInterrupted()) {
+                        break;
+                    }
                     continue;
                 }
                 break;
@@ -483,8 +490,7 @@ public class SipManager implements SipListener {
     }
 
     /**
-     * Waits during _no_less_ than sleepFor milliseconds. Had to implement it on
-     * top of Thread.sleep() to guarantee minimum sleep time.
+     * Waits for at least sleepFor milliseconds unless interrupted.
      *
      * @param sleepFor the number of miliseconds to wait
      */
@@ -495,8 +501,9 @@ public class SipManager implements SipListener {
             try {
                 Thread.sleep(sleepFor - haveBeenSleeping);
             }
-            catch (InterruptedException ex) {
-                // we-ll have to wait again!
+            catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                return;
             }
             haveBeenSleeping = (System.currentTimeMillis() - startTime);
         }

@@ -155,8 +155,9 @@ public class ReversiPanel extends JPanel {
 
         try {
             connection.sendStanza(message);
-        } catch (InterruptedException e) {
-            throw new IllegalStateException(e);
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
         } finally {
             connection.removeAsyncStanzaListener(gameMoveListener);
         }
@@ -344,7 +345,10 @@ public class ReversiPanel extends JPanel {
                     .build();
                 try {
                     connection.sendStanza(message);
-                } catch (SmackException.NotConnectedException | InterruptedException e1) {
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    return;
+                } catch (SmackException.NotConnectedException e1) {
                     Log.warning("Unable to send move to " + message.getTo(), e1);
                 }
                 // Repaint board.

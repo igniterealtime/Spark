@@ -54,8 +54,9 @@ public class StreamReader {
 		private void waitForInput() {
 			try {
 				Thread.sleep(this.timeout);
-			} catch (final InterruptedException e) {
-				throw new RuntimeException();
+			} catch (InterruptedException ie) {
+				Thread.currentThread().interrupt();
+				return;
 			}
 
 			if (this.timeout < 2000) {

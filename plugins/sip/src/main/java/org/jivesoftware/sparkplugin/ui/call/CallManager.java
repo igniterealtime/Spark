@@ -348,13 +348,17 @@ public class CallManager implements InterlocutorListener {
                 try {
                     Thread.sleep(2000);
                 }
-                catch (InterruptedException e) {
-                    e.printStackTrace();
+                catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    return false;
                 }
                 return true;
             }
 
             public void finished() {
+                if (!Boolean.TRUE.equals(get())) {
+                    return;
+                }
                 String phoneNumber = interlocutorUI.getCall().getNumber();
                 phoneNumber = getNumbersFromPhone(phoneNumber);
 

@@ -101,7 +101,10 @@ public class RoomBrowser extends JPanel {
                     roomInfo = mucManager.getRoomInfo(roomJID);
                     ServiceDiscoveryManager discoManager = SparkManager.getDiscoManager();
                     items = discoManager.discoverItems(roomJID);
-                } catch (XMPPException | SmackException | InterruptedException e) {
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    return null;
+                } catch (XMPPException | SmackException e) {
                     Log.error(e);
                 }
                 return "ok";
@@ -109,6 +112,9 @@ public class RoomBrowser extends JPanel {
 
             @Override
             public void finished() {
+                if (getValue() == null) {
+                    return;
+                }
                 setupRoomInformationUI(roomJID, roomInfo, items);
             }
         };

@@ -61,6 +61,7 @@ public class JoinRoomSwingWorker extends SwingWorker
     private final String tabTitle;
     private MultiUserChat groupChat;
     private SwingWorker followUp;
+    private volatile boolean interrupted;
     private final LocalPreferences pref = SettingsManager.getLocalPreferences();
 
     public JoinRoomSwingWorker( EntityBareJid roomJID, Resourcepart nickname, String password, String tabTitle )
@@ -142,12 +143,22 @@ public class JoinRoomSwingWorker extends SwingWorker
             }
             if ( !groupChat.isJoined() ) {
                 Log.debug("Start server-sided join of chat room " + roomJID);
-                groupChat.join(getMucEnterConfiguration(groupChat, nickname, password));
+                MucEnterConfiguration configuration = getMucEnterConfiguration(groupChat, nickname, password);
+                if (Thread.currentThread().isInterrupted()) {
+                    interrupted = true;
+                    return null;
+                }
+                groupChat.join(configuration);
                 Log.debug("Joined chat room " + roomJID + " on the server.");
             }
             return roomUIObject.get();
         }
-        catch ( XMPPException | SmackException | InterruptedException | InvocationTargetException ex )
+        catch (InterruptedException ie) {
+            interrupted = true;
+            Thread.currentThread().interrupt();
+            return null;
+        }
+        catch ( XMPPException | SmackException | InvocationTargetException ex )
         {
             Log.error( "An exception occurred while trying to join room '" + roomJID + "'.", ex );
             StanzaError error = null;
@@ -176,7 +187,11 @@ public class JoinRoomSwingWorker extends SwingWorker
                                 retryAttemptResult.set(construct());
                             }
                         });
-                    } catch (InterruptedException | InvocationTargetException e) {
+                    } catch (InterruptedException ie) {
+                        interrupted = true;
+                        Thread.currentThread().interrupt();
+                        return null;
+                    } catch (InvocationTargetException e) {
                         Log.error( "An exception occurred while trying to join room '" + roomJID + "' in the retry attempt. Giving up.", ex );
                     }
                     return retryAttemptResult;
@@ -218,6 +233,9 @@ public class JoinRoomSwingWorker extends SwingWorker
     @Override
     public void finished()
     {
+        if (interrupted) {
+            return;
+        }
         if (!errors.isEmpty())
         {
             String error = errors.get( 0 );

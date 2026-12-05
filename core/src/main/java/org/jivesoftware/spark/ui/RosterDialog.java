@@ -131,7 +131,10 @@ public class RosterDialog {
             public void mouseClicked(MouseEvent e) {
                 try {
                     searchForContact(jidField.getText(), e);
-                } catch (XMPPException | SmackException | InterruptedException e1) {
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    return;
+                } catch (XMPPException | SmackException e1) {
                     Log.error("search contact", e1);
                 }
             }
@@ -463,7 +466,10 @@ public class RosterDialog {
             try {
                 addContactToRoster(jid, nickname, new String[]{group}, roster);
                 return true;
-            } catch (XMPPException | SmackException | InterruptedException e) {
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                return false;
+            } catch (XMPPException | SmackException e) {
                 Log.error("Unable to add contact to contact list " + jid, e);
                 return false;
             }
@@ -474,7 +480,10 @@ public class RosterDialog {
             RosterGroup rosterGroup = roster.createGroup(group);
             rosterGroup.addEntry(userEntry);
             return true;
-        } catch (XMPPException | SmackException | InterruptedException ex) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return false;
+        } catch (XMPPException | SmackException ex) {
             Log.error("Unable to update contact nickname and group" + jid, ex);
             return false;
         }
@@ -545,7 +554,10 @@ public class RosterDialog {
                 VCardManager vCardManager = VCardManager.getInstanceFor(SparkManager.getConnection());
                 VCard vcard = vCardManager.loadVCard(contactJid);
                 nickname = vcard.getNickName();
-            } catch (XMPPException | SmackException | XmppStringprepException | InterruptedException e1) {
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                return;
+            } catch (XMPPException | SmackException | XmppStringprepException e1) {
                 Log.error(e1);
             }
             // If no nickname, use first name.

@@ -174,7 +174,10 @@ public class RoomCreationDialog extends JPanel {
                         dlg.setVisible(false);
                         ConferenceUtils.joinConferenceRoom(roomInfo, newRoomJid);
                         return;
-                    } catch (XMPPException | SmackException | InterruptedException ignored) {
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        return;
+                    } catch (XMPPException | SmackException ignored) {
                     }
 
                     // Create a group chat with valid information

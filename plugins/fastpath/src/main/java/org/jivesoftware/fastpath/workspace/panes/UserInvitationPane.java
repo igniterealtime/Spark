@@ -91,7 +91,11 @@ public class UserInvitationPane {
                 return;
             }
         }
-        catch ( SmackException.NotConnectedException | ChatNotFoundException | InterruptedException e)
+        catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        }
+        catch ( SmackException.NotConnectedException | ChatNotFoundException e)
         {
             Log.warning( "Unable to reject offer " + offer, e );
         }
@@ -184,7 +188,11 @@ public class UserInvitationPane {
                     {
                         offer.accept();
                     }
-                    catch ( SmackException.NotConnectedException | InterruptedException e1 )
+                    catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        return;
+                    }
+                    catch ( SmackException.NotConnectedException e1 )
                     {
                         Log.warning( "Unable to accept offer " + offer, e1 );
                     }
@@ -216,8 +224,9 @@ public class UserInvitationPane {
                     try {
                         Thread.sleep(1000);
                     }
-                    catch (InterruptedException e) {
-                        Log.error(e);
+                    catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        return null;
                     }
                     progressBar.setValue(progressBar.getValue() - 1);
                     progressBar.setStringPainted(true);
@@ -259,7 +268,11 @@ public class UserInvitationPane {
         {
             offer.reject();
         }
-        catch ( SmackException.NotConnectedException | InterruptedException e )
+        catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        }
+        catch ( SmackException.NotConnectedException e )
         {
             Log.warning( "Unable to reject offer " + offer, e );
         }
@@ -293,7 +306,11 @@ public class UserInvitationPane {
             try {
                 owners = muc.getOwners();
             }
-            catch (XMPPException | SmackException | InterruptedException e1) {
+            catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+            catch (XMPPException | SmackException e1) {
                 return;
             }
 
@@ -318,7 +335,11 @@ public class UserInvitationPane {
                     // new DataFormDialog(groupChat, form);
                     muc.sendConfigurationForm(form);
                 }
-                catch (XMPPException | SmackException | InterruptedException e) {
+                catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    return;
+                }
+                catch (XMPPException | SmackException e) {
                     Log.error(e);
                 }
             }
@@ -372,7 +393,11 @@ public class UserInvitationPane {
                 {
                     offer.reject();
                 }
-                catch ( SmackException.NotConnectedException | InterruptedException e )
+                catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    return;
+                }
+                catch ( SmackException.NotConnectedException e )
                 {
                     Log.warning( "Unable to reject offer " + offer, e );
                 }
@@ -420,6 +445,9 @@ public class UserInvitationPane {
 
         ConferenceUtils.enterRoomOnSameThread(roomName, fullRoomJID, null);
         removeOwner(chatRoom.getMultiUserChat());
+        if (Thread.currentThread().isInterrupted()) {
+            return;
+        }
 
         FastpathPlugin.getLitWorkspace().checkForDecoration(chatRoom, offer.getSessionID());
         if (listener != null) {

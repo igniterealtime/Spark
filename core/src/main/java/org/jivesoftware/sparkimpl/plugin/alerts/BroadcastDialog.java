@@ -346,9 +346,9 @@ public class BroadcastDialog extends JPanel {
 
             try {
                 SparkManager.getConnection().sendStanza(message);
-            } catch (InterruptedException e) {
-                Log.error("Error sending broadcast message to " + jid, e);
-                break;
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                return false;
             }
             String nickname = SparkManager.getUserManager().getUserNicknameFromJID(jid);
             recipients.add(nickname);

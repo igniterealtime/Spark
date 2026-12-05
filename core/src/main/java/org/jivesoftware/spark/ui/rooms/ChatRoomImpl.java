@@ -282,6 +282,10 @@ public class ChatRoomImpl extends ChatRoom {
             Message msgToSend = messageBuilder.build();
             SparkManager.getConnection().sendStanza(msgToSend);
         }
+        catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        }
         catch (Exception ex) {
             Log.error("Error sending message", ex);
         }
@@ -557,7 +561,11 @@ public class ChatRoomImpl extends ChatRoom {
             {
                 SparkManager.getConnection().sendStanza(msg);
             }
-            catch ( SmackException.NotConnectedException | InterruptedException e )
+            catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+            catch ( SmackException.NotConnectedException e )
             {
                 Log.warning( "Unable to send message to " + msg.getTo(), e );
             }

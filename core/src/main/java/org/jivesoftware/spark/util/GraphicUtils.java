@@ -155,21 +155,21 @@ public final class GraphicUtils {
      * @return {@link ImageIcon}
      */
     public static ImageIcon createImageIcon(Image image) {
-	if (image == null) {
-	    return null;
-	}
-
-	synchronized (tracker) {
-	    tracker.addImage(image, 0);
-	    try {
-		tracker.waitForID(0, 0);
-	    } catch (InterruptedException e) {
-		Log.error("INTERRUPTED while loading Image",e);
-	    }
-	    tracker.removeImage(image, 0);
-	}
-
-	return new ImageIcon(image);
+        if (image == null) {
+            return null;
+        }
+        synchronized (tracker) {
+            tracker.addImage(image, 0);
+            try {
+                tracker.waitForID(0, 0);
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                return null;
+            } finally {
+                tracker.removeImage(image, 0);
+            }
+        }
+        return new ImageIcon(image);
     }
 
     /**

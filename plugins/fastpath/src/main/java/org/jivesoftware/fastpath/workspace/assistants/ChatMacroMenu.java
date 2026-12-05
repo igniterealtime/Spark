@@ -41,7 +41,7 @@ public class ChatMacroMenu {
     private final JPopupMenu popup = new JPopupMenu();
     private final ChatRoom chatRoom;
 
-    private final JMenuItem editMacros;
+    private final JMenuItem editMacros = new JMenuItem();
 
     /**
      * Create a new ChatMacroMenu to use in the specified ChatRoom.
@@ -57,7 +57,11 @@ public class ChatMacroMenu {
         try {
             globalMacros = FastpathPlugin.getAgentSession().getMacros(true);
         }
-        catch (XMPPException | SmackException | InterruptedException e) {
+        catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        }
+        catch (XMPPException | SmackException e) {
             // Not Global Macros Set
             Log.error("No global macros have been set.");
         }
@@ -82,7 +86,11 @@ public class ChatMacroMenu {
         try {
             personalGroup = FastpathPlugin.getAgentSession().getMacros(false);
         }
-        catch (XMPPException | SmackException | InterruptedException e) {
+        catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        }
+        catch (XMPPException | SmackException e) {
             Log.error("No personal macros set.");
         }
 
@@ -110,7 +118,6 @@ public class ChatMacroMenu {
             }
         }
 
-        editMacros = new JMenuItem();
         ResourceUtils.resButton(editMacros, FpRes.getString("button.edit.canned.responses"));
         popup.addSeparator();
         popup.add(editMacros);

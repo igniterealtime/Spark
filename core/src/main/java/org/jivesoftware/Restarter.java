@@ -46,9 +46,9 @@ public class Restarter {
 
         try {
             Thread.sleep(2000);
-        }
-        catch (InterruptedException e) {
-           return;
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
         }
 
         try {

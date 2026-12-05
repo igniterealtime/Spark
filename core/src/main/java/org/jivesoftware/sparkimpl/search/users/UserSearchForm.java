@@ -118,6 +118,7 @@ public class UserSearchForm extends JPanel {
 
                 SwingWorker findServiceThread = new SwingWorker() {
                     DataForm newForm;
+                    boolean interrupted;
 
                     @Override
 					public Object construct() {
@@ -126,7 +127,12 @@ public class UserSearchForm extends JPanel {
                             newForm = searchManager.getSearchForm(serviceJid).getDataForm();
                             return newForm;
                         }
-                        catch (XMPPException | SmackException | XmppStringprepException | InterruptedException e) {
+                        catch (InterruptedException ie) {
+                            interrupted = true;
+                            Thread.currentThread().interrupt();
+                            return null;
+                        }
+                        catch (XMPPException | SmackException | XmppStringprepException e) {
                            Log.error("Unable to get search form", e);
                            return null;
                         }
@@ -134,6 +140,9 @@ public class UserSearchForm extends JPanel {
 
                     @Override
 					public void finished() {
+                        if (interrupted) {
+                            return;
+                        }
                         if (newForm == null) {
                             JOptionPane.showMessageDialog(getGUI(), Res.getString("message.search.service.not.available"), Res.getString("title.notification"), JOptionPane.ERROR_MESSAGE);
                         }
@@ -156,14 +165,18 @@ public class UserSearchForm extends JPanel {
                     try {
                         Thread.sleep(50);
                     }
-                    catch (Exception e) {
-                        Log.error("Problem sleeping thread.", e);
+                    catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        return null;
                     }
                     return "ok";
                 }
 
                 @Override
 				public void finished() {
+                    if (getValue() == null) {
+                        return;
+                    }
                     showService(getSearchService());
                 }
             };

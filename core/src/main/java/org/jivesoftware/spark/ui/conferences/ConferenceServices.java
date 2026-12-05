@@ -93,7 +93,10 @@ public class ConferenceServices implements InvitationListener {
                         .build();
                     try {
                         SparkManager.getConnection().sendStanza(p);
-                    } catch (SmackException.NotConnectedException | InterruptedException e) {
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        return;
+                    } catch (SmackException.NotConnectedException e) {
                         Log.warning("Unable to send stanza to " + p.getTo(), e);
                     }
                 }
@@ -262,7 +265,10 @@ public class ConferenceServices implements InvitationListener {
                 }
             }
             return bookmarkedConference;
-        } catch (XMPPException | SmackException | InterruptedException ex) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return null;
+        } catch (XMPPException | SmackException ex) {
             Log.warning("No default bookmark can be retrieved");
         }
         return null;
@@ -314,16 +320,23 @@ public class ConferenceServices implements InvitationListener {
                 public Object construct() {
                     try {
                         Thread.sleep(25);
-                    } catch (InterruptedException e1) {
-                        Log.error(e1);
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        return null;
                     }
                     return "ok";
                 }
 
                 @Override
                 public void finished() {
+                    if (getValue() == null) {
+                        return;
+                    }
                     try {
                         BookmarkedConference selectedBookmarkedConf = pref.isUseAdHocRoom() ? null : getDefaultBookmark();
+                        if (Thread.currentThread().isInterrupted()) {
+                            return;
+                        }
                         if (selectedBookmarkedConf == null) {
                             ConferenceUtils.createPrivateConference(serviceName,
                                 Res.getString("message.please.join.in.conference"), roomName, jids);
@@ -332,7 +345,7 @@ public class ConferenceServices implements InvitationListener {
                                 selectedBookmarkedConf.getJid(), selectedBookmarkedConf.getNickname(), selectedBookmarkedConf.getPassword(),
                                 Res.getString("message.please.join.in.conference"), jids);
                         }
-                    } catch (SmackException | InterruptedException ex) {
+                    } catch (SmackException ex) {
                         JOptionPane.showMessageDialog(chatRoom, "An error occurred.", Res.getString("title.error"), JOptionPane.ERROR_MESSAGE);
                     }
                 }

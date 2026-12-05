@@ -394,8 +394,10 @@ public class CoBrowser extends JPanel implements ActionListener, BrowserListener
 
 
             groupChatRoom.getMultiUserChat().sendMessage(messageBuilder);
-        }
-        catch (SmackException | InterruptedException ex) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (SmackException ex) {
             Log.error("Unable to send message in conference chat.", ex);
         }
 

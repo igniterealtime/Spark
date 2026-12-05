@@ -223,8 +223,9 @@ public class SendFileTransfer extends JPanel {
                         long byteDiff = endByte - startByte;
 
                         updateBar(transfer, nickname, TransferUtils.calculateSpeed(byteDiff, timeDiff));
-                    } catch (InterruptedException e) {
-                        Log.error("Unable to sleep thread.", e);
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        return null;
                     }
                 }
                 return "";
@@ -232,6 +233,9 @@ public class SendFileTransfer extends JPanel {
 
             @Override
             public void finished() {
+                if (getValue() == null) {
+                    return;
+                }
                 updateBar(transfer, nickname, "??MB/s");
             }
         };

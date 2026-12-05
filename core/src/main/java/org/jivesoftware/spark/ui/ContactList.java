@@ -1017,6 +1017,9 @@ public class ContactList extends JPanel implements
                     ci.setAlias(newAlias);
                 }
             }
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
         } catch (Exception e1) {
             Log.warning("Unable to set new alias '" + newAlias + "' for roster entry " + address, e1);
         }
@@ -1043,6 +1046,9 @@ public class ContactList extends JPanel implements
             }
             contactGroup.removeContactItem(contactGroup.getContactItemByJID(item.getJid()));
             checkGroup(contactGroup);
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
         } catch (Exception e) {
             Log.error("Error removing user from contact list.", e);
         }
@@ -1056,7 +1062,10 @@ public class ContactList extends JPanel implements
         }
         try {
             roster.removeEntry(entry);
-        } catch (XMPPException | SmackException | InterruptedException e) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (XMPPException | SmackException e) {
             Log.warning("Unable to remove roster entry.", e);
         }
     }
@@ -1141,7 +1150,10 @@ public class ContactList extends JPanel implements
                     for (RosterEntry entry : rosterGroup.getEntries()) {
                         try {
                             rosterGroup.removeEntry(entry);
-                        } catch (XMPPException | SmackException | InterruptedException ex) {
+                        } catch (InterruptedException ie) {
+                            Thread.currentThread().interrupt();
+                            return;
+                        } catch (XMPPException | SmackException ex) {
                             Log.error("Error removing entry", ex);
                         }
                     }
@@ -1169,6 +1181,9 @@ public class ContactList extends JPanel implements
                     addContactGroup(newName);
                     toggleGroupVisibility(newName, true);
                     getContactGroup(newName).setCollapsed(group.isCollapsed());
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    return;
                 } catch (Exception ex) {
                     Log.warning("Unable to set new name '" + newName + "' for roster group" + groupName, ex);
                 }
@@ -1316,7 +1331,10 @@ public class ContactList extends JPanel implements
                     .build();
                 try {
                     SparkManager.getConnection().sendStanza(response);
-                } catch (SmackException.NotConnectedException | InterruptedException e1) {
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    return;
+                } catch (SmackException.NotConnectedException e1) {
                     Log.warning("Unable to send subscribe to " + jid, e1);
                 }
             }
@@ -1415,7 +1433,10 @@ public class ContactList extends JPanel implements
         for (Message message : broadcastMessages.values()) {
             try {
                 SparkManager.getConnection().sendStanza(message);
-            } catch (SmackException.NotConnectedException | InterruptedException e) {
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                return;
+            } catch (SmackException.NotConnectedException e) {
                 Log.warning("Unable to send broadcast to " + message.getTo(), e);
             }
         }
@@ -1459,7 +1480,10 @@ public class ContactList extends JPanel implements
                 return;
             }
             Log.error("Unable to contact shared group info.", e);
-        } catch (SmackException | InterruptedException e) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (SmackException e) {
             Log.error("Unable to contact shared group info.", e);
         }
     }

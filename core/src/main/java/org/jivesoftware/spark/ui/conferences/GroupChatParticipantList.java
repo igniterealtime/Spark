@@ -196,7 +196,10 @@ public class GroupChatParticipantList extends JPanel {
         ServiceDiscoveryManager discoManager = SparkManager.getDiscoManager();
         try {
             roomInformation = discoManager.discoverInfo(chat.getRoom());
-        } catch (XMPPException | SmackException | InterruptedException e) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (XMPPException | SmackException e) {
             Log.debug("Unable to retrieve room information for " + chat.getRoom());
         }
     }
@@ -380,7 +383,10 @@ public class GroupChatParticipantList extends JPanel {
     protected void kickUser(Resourcepart nickname) {
         try {
             chat.kickParticipant(nickname, Res.getString("message.you.have.been.kicked"));
-        } catch (XMPPException | SmackException | InterruptedException e) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (XMPPException | SmackException e) {
             groupChatRoom.insertText(Res.getString("message.kicked.error", nickname));
         }
     }
@@ -393,7 +399,10 @@ public class GroupChatParticipantList extends JPanel {
                 EntityBareJid bareJID = occupant.getJid().asEntityBareJidOrThrow();
                 chat.banUser(bareJID, Res.getString("message.you.have.been.banned"));
             }
-        } catch (XMPPException | SmackException | InterruptedException | IllegalStateException e) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (XMPPException | SmackException | IllegalStateException e) {
             groupChatRoom.getTranscriptWindow().
                 insertNotificationMessage("No can do " + e.getMessage(), ERROR_COLOR);
         }
@@ -403,7 +412,10 @@ public class GroupChatParticipantList extends JPanel {
         try {
             BareJid jid = JidCreate.bareFrom(jidString);
             chat.grantMembership(jid);
-        } catch (XMPPException | SmackException | XmppStringprepException | InterruptedException e) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (XMPPException | SmackException | XmppStringprepException e) {
             groupChatRoom.getTranscriptWindow().
                 insertNotificationMessage("No can do " + e.getMessage(), ERROR_COLOR);
         }
@@ -412,7 +424,10 @@ public class GroupChatParticipantList extends JPanel {
     protected void grantVoice(Resourcepart nickname) {
         try {
             chat.grantVoice(nickname);
-        } catch (XMPPException | SmackException | InterruptedException e) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (XMPPException | SmackException e) {
             groupChatRoom.getTranscriptWindow().
                 insertNotificationMessage("No can do " + e.getMessage(), ERROR_COLOR);
         }
@@ -421,7 +436,10 @@ public class GroupChatParticipantList extends JPanel {
     protected void revokeVoice(Resourcepart nickname) {
         try {
             chat.revokeVoice(nickname);
-        } catch (XMPPException | SmackException | InterruptedException e) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (XMPPException | SmackException e) {
             groupChatRoom.getTranscriptWindow().
                 insertNotificationMessage("No can do " + e.getMessage(), ERROR_COLOR);
         }
@@ -430,7 +448,10 @@ public class GroupChatParticipantList extends JPanel {
     protected void grantModerator(Resourcepart nickname) {
         try {
             chat.grantModerator(nickname);
-        } catch (XMPPException | SmackException | InterruptedException e) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (XMPPException | SmackException e) {
             groupChatRoom.getTranscriptWindow().insertNotificationMessage(
                 "No can do " + e.getMessage(), ERROR_COLOR);
         }
@@ -439,7 +460,10 @@ public class GroupChatParticipantList extends JPanel {
     protected void revokeModerator(Resourcepart nickname) {
         try {
             chat.revokeModerator(nickname);
-        } catch (XMPPException | SmackException | InterruptedException e) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (XMPPException | SmackException e) {
             groupChatRoom.getTranscriptWindow().insertNotificationMessage(
                 "No can do " + e.getMessage(), ERROR_COLOR);
         }
@@ -450,7 +474,10 @@ public class GroupChatParticipantList extends JPanel {
             Occupant o = userManager.getOccupant(groupChatRoom, nickname);
             BareJid bareJid = o.getJid().asBareJid();
             chat.grantMembership(bareJid);
-        } catch (XMPPException | SmackException | InterruptedException e) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (XMPPException | SmackException e) {
             groupChatRoom.getTranscriptWindow().insertNotificationMessage(
                 "No can do " + e.getMessage(), ERROR_COLOR);
         }
@@ -461,7 +488,10 @@ public class GroupChatParticipantList extends JPanel {
             Occupant o = userManager.getOccupant(groupChatRoom, nickname);
             BareJid bareJid = o.getJid().asBareJid();
             chat.revokeMembership(bareJid);
-        } catch (XMPPException | SmackException | InterruptedException e) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (XMPPException | SmackException e) {
             groupChatRoom.getTranscriptWindow().insertNotificationMessage(
                 "No can do " + e.getMessage(), ERROR_COLOR);
         }
@@ -472,7 +502,10 @@ public class GroupChatParticipantList extends JPanel {
             Occupant o = userManager.getOccupant(groupChatRoom, nickname);
             BareJid bareJid = o.getJid().asBareJid();
             chat.grantAdmin(bareJid);
-        } catch (XMPPException | SmackException | InterruptedException e) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (XMPPException | SmackException e) {
             groupChatRoom.getTranscriptWindow().insertNotificationMessage(
                 "No can do " + e.getMessage(), ERROR_COLOR);
         }
@@ -483,7 +516,10 @@ public class GroupChatParticipantList extends JPanel {
             Occupant o = userManager.getOccupant(groupChatRoom, nickname);
             BareJid bareJid = o.getJid().asBareJid();
             chat.revokeAdmin(bareJid);
-        } catch (XMPPException | SmackException | InterruptedException e) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (XMPPException | SmackException e) {
             groupChatRoom.getTranscriptWindow().insertNotificationMessage(
                 "No can do " + e.getMessage(), ERROR_COLOR);
         }
@@ -494,7 +530,10 @@ public class GroupChatParticipantList extends JPanel {
             Occupant o = userManager.getOccupant(groupChatRoom, nickname);
             BareJid bareJid = o.getJid().asBareJid();
             chat.grantOwnership(bareJid);
-        } catch (XMPPException | SmackException | InterruptedException e) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (XMPPException | SmackException e) {
             groupChatRoom.getTranscriptWindow().insertNotificationMessage(
                 "No can do " + e.getMessage(), ERROR_COLOR);
         }
@@ -505,7 +544,10 @@ public class GroupChatParticipantList extends JPanel {
             Occupant o = userManager.getOccupant(groupChatRoom, nickname);
             BareJid bareJid = o.getJid().asBareJid();
             chat.revokeOwnership(bareJid);
-        } catch (XMPPException | SmackException | InterruptedException e) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (XMPPException | SmackException e) {
             groupChatRoom.getTranscriptWindow().insertNotificationMessage(
                 "No can do " + e.getMessage(), ERROR_COLOR);
         }
@@ -542,7 +584,10 @@ public class GroupChatParticipantList extends JPanel {
                         EntityFullJid jid = userManager.getJIDFromDisplayName(selectedUser);
                         try {
                             chat.invite(jid.asEntityBareJid(), message);
-                        } catch (SmackException.NotConnectedException | InterruptedException e) {
+                        } catch (InterruptedException ie) {
+                            Thread.currentThread().interrupt();
+                            return;
+                        } catch (SmackException.NotConnectedException e) {
                             Log.warning("Unable to send stanza to " + jid, e);
                         }
                     }
@@ -775,7 +820,10 @@ public class GroupChatParticipantList extends JPanel {
                 List<Affiliate> bannedUsers = List.of();
                 try {
                     bannedUsers = chat.getOutcasts();
-                } catch (XMPPException | SmackException | InterruptedException e) {
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    return;
+                } catch (XMPPException | SmackException e) {
                     Log.error("Error loading all banned users", e);
                 }
 
@@ -1063,6 +1111,9 @@ public class GroupChatParticipantList extends JPanel {
                 try {
                     chat.changeNickname(newNicknameResourcepart);
                     return;
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    return;
                 } catch (XMPPException.XMPPErrorException xmppError) {
                     switch (xmppError.getStanzaError().getCondition()) {
                         case not_acceptable:
@@ -1082,7 +1133,7 @@ public class GroupChatParticipantList extends JPanel {
                             Log.error("Error changing nickname", xmppError);
                             return;
                     }
-                } catch (SmackException | InterruptedException e1) {
+                } catch (SmackException e1) {
                     Log.error("Error changing nickname", e1);
                     return;
                 }

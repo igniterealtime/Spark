@@ -99,7 +99,10 @@ public class AnswerFormDialog {
             chat.sendRegistrationForm(filledForm);
             String reg = Res.getString("message.groupchat.registered.member", chat.getRoom());
             room.getTranscriptWindow().insertNotificationMessage(reg, NOTIFICATION_COLOR);
-        } catch (XMPPException | SmackException | InterruptedException e) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (XMPPException | SmackException e) {
             room.getTranscriptWindow().insertNotificationMessage(e.getMessage(), ERROR_COLOR);
         }
     }

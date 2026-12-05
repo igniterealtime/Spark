@@ -271,13 +271,17 @@ public class NonRosterPanel extends PhonePanel {
                             try {
                                 Thread.sleep(2000);
                             }
-                            catch (InterruptedException e) {
-                                e.printStackTrace();
+                            catch (InterruptedException ie) {
+                                Thread.currentThread().interrupt();
+                                return false;
                             }
                             return true;
                         }
 
                         public void finished() {
+                            if (!Boolean.TRUE.equals(get())) {
+                                return;
+                            }
                             setStatus(PhoneRes.getIString("phone.transfered"), blueColor);
                             historyPanel.transfer(number);
                             callWasTransferred = true;

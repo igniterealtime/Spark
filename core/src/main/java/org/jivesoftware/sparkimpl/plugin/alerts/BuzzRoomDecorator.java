@@ -86,7 +86,10 @@ public class BuzzRoomDecorator {
                 }
             };
             TaskEngine.getInstance().schedule(enableTask, 30_000);
-        } catch (SmackException.NotConnectedException | InterruptedException e1) {
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (SmackException.NotConnectedException e1) {
             Log.warning("Unable to send stanza to " + jid, e1);
         }
     }

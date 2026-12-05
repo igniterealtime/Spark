@@ -98,7 +98,11 @@ public class MacrosEditor extends JPanel {
         try {
             personalGroup = FastpathPlugin.getAgentSession().getMacros(false);
         }
-        catch (XMPPException | SmackException | InterruptedException e) {
+        catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        }
+        catch (XMPPException | SmackException e) {
             Log.error("No personal macros set.");
             personalGroup = new MacroGroup();
         }
@@ -164,6 +168,10 @@ public class MacrosEditor extends JPanel {
 
         try {
             FastpathPlugin.getAgentSession().saveMacros(macroGroup);
+        }
+        catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
         }
         catch (Exception ex) {
             JOptionPane.showMessageDialog(dialog, FpRes.getString("message.macros.not.saved"), Res.getString("title.error"), ERROR_MESSAGE);

@@ -341,13 +341,18 @@ final class InvitationDialog extends JPanel {
                 public Object construct() {
                     try {
                         Thread.sleep(15);
-                    } catch (InterruptedException ignored) {
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        return null;
                     }
                     return "ok";
                 }
 
                 @Override
                 public void finished() {
+                    if (getValue() == null) {
+                        return;
+                    }
                     try {
                         if (selectedBookmarkedConf == null) {
                             ConferenceUtils.createPrivateConference(adHocRoomName.asDomainBareJid(), message, roomTitle, invitedJids);
@@ -378,6 +383,7 @@ final class InvitationDialog extends JPanel {
                 chatRoom.getTranscriptWindow().insertNotificationMessage(Res.getString("message.invited", nickname), NOTIFICATION_COLOR);
             } catch (InterruptedException ie) {
                 Thread.currentThread().interrupt();
+                return;
             } catch (SmackException.NotConnectedException ex) {
                 Log.warning("Unable to send stanza to " + jid, ex);
             }

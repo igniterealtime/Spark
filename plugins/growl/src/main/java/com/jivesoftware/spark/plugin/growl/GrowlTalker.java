@@ -66,7 +66,8 @@ public class GrowlTalker implements GntpListener
             }
             catch ( InterruptedException e )
             {
-                Log.warning( "An interruption occurred while shutting down.", e );
+                Thread.currentThread().interrupt();
+                return;
             }
             client = null;
         }

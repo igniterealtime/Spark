@@ -112,6 +112,9 @@ public class BuzzPlugin implements Plugin {
                 if (hasAttentionSupport) {
                     return true;
                 }
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                return false;
             } catch (Exception e) {
                 Log.warning(e.getMessage());
             }

@@ -139,8 +139,8 @@ public class FileUploadChatComponent extends JPanel {
                         long byteDiff = endByte - startByte;
 
                         updateBar(transfer, nickname, TransferUtils.calculateSpeed(byteDiff, timeDiff));
-                    } catch (InterruptedException e) {
-                        Log.error("Unable to sleep thread.", e);
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
                         return null;
                     }
                 }

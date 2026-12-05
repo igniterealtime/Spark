@@ -266,13 +266,17 @@ public class RosterMemberPanel extends PhonePanel {
                             try {
                                 Thread.sleep(2000);
                             }
-                            catch (InterruptedException e) {
-                                e.printStackTrace();
+                            catch (InterruptedException ie) {
+                                Thread.currentThread().interrupt();
+                                return false;
                             }
                             return true;
                         }
 
                         public void finished() {
+                            if (!Boolean.TRUE.equals(get())) {
+                                return;
+                            }
                             setStatus("Transferred", blueColor);
                             historyPanel.transfer(number);
                             callWasTransferred = true;

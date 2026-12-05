@@ -51,7 +51,12 @@ public class InviteSwingWorker extends SwingWorker
                     groupChat.invite(jid, invitation);
                 }
             }
-            catch ( SmackException.NotConnectedException | InterruptedException e )
+            catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                invitedJIDs.remove(jid);
+                return invitedJIDs;
+            }
+            catch ( SmackException.NotConnectedException e )
             {
                 Log.warning( "Unable to invite " + jid + " to " + roomJID, e );
             }

@@ -114,7 +114,7 @@ public abstract class SwingWorker {
             try {
                 t.join();
             }
-            catch (InterruptedException e) {
+            catch (InterruptedException ie) {
                 Thread.currentThread().interrupt(); // propagate
                 return null;
             }

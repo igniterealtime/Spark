@@ -214,7 +214,11 @@ public class ContactGroupTransferHandler extends TransferHandler {
                             groupFound = group;
                             group.addEntry(entry);
                         }
-                        catch (XMPPException | SmackException | InterruptedException e1) {
+                        catch (InterruptedException ie) {
+                            Thread.currentThread().interrupt();
+                            return false;
+                        }
+                        catch (XMPPException | SmackException e1) {
                             Log.error(e1);
                             return false;
                         }
@@ -226,7 +230,11 @@ public class ContactGroupTransferHandler extends TransferHandler {
                     try {
                         groupFound.addEntry(entry);
                     }
-                    catch (XMPPException | SmackException | InterruptedException e) {
+                    catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        return false;
+                    }
+                    catch (XMPPException | SmackException e) {
                         Log.error(e);
                     }
                 }
@@ -264,7 +272,11 @@ public class ContactGroupTransferHandler extends TransferHandler {
                     rosterGroup = group;
                     group.removeEntry(entry);
                 }
-                catch (XMPPException | SmackException | InterruptedException e1) {
+                catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    return false;
+                }
+                catch (XMPPException | SmackException e1) {
                     return false;
                 }
             }

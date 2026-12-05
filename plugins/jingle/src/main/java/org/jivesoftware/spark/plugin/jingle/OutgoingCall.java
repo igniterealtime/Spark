@@ -116,8 +116,13 @@ public class OutgoingCall extends JPanel implements JingleSessionListener, ChatR
         // Start the call
         try {
             this.session.startOutgoing();
-        } catch (InterruptedException e) {
-            throw new RuntimeException(e);
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            // TODO check the following removings
+            chatRoom.removeClosingListener(this);
+            JingleStateManager.getInstance().removeJingleSession(chatRoom);
+            PhoneManager.setUsingMediaLocator(false);
+            return;
         }
         fileLabel.setText(jid.toString());
 
@@ -250,6 +255,8 @@ public class OutgoingCall extends JPanel implements JingleSessionListener, ChatR
             try {
                 session.terminate();
                 session = null;
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
             } catch (Exception e) {
                 Log.error(e);
             }
@@ -263,6 +270,8 @@ public class OutgoingCall extends JPanel implements JingleSessionListener, ChatR
         if (session != null) {
             try {
                 session.terminate();
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
             } catch (Exception e) {
                 Log.error(e);
             }
@@ -289,6 +298,10 @@ public class OutgoingCall extends JPanel implements JingleSessionListener, ChatR
                 if (session != null) {
                     try {
                         session.terminate("No Media Received. This may be caused by firewall configuration problems.");
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        cancel();
+                        return;
                     } catch (Exception e) {
                         Log.error(e);
                     }

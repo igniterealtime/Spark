@@ -220,7 +220,11 @@ public class ChatManager {
             Resourcepart nickname = pref.getNickname();
             chatRoom.create(nickname).makeInstant();
         }
-        catch (XMPPException | SmackException | InterruptedException e1) {
+        catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return null;
+        }
+        catch (XMPPException | SmackException e1) {
             Log.error("Unable to send conference room chat configuration form.", e1);
             return null;
         }

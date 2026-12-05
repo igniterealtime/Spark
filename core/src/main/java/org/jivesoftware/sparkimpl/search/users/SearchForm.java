@@ -65,7 +65,11 @@ public class SearchForm extends JPanel {
         try {
             searchForm = searchManager.getSearchForm(serviceName).getDataForm();
         }
-        catch (XMPPException | SmackException | InterruptedException e) {
+        catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        }
+        catch (XMPPException | SmackException e) {
             Log.error("Unable to load search services.", e);
             JOptionPane.showMessageDialog(SparkManager.getMainWindow(), Res.getString("message.search.service.not.available"), Res.getString("title.notification"), JOptionPane.ERROR_MESSAGE);
             return;
@@ -114,6 +118,7 @@ public class SearchForm extends JPanel {
 
         SwingWorker worker = new SwingWorker() {
             ReportedData data;
+            boolean interrupted;
 
             @Override
 			public Object construct() {
@@ -121,7 +126,12 @@ public class SearchForm extends JPanel {
                     FillableForm filledForm = questionForm.getFilledForm();
                     data = searchManager.search(filledForm, serviceName);
                 }
-                catch (XMPPException | SmackException | InterruptedException e) {
+                catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    interrupted = true;
+                    return null;
+                }
+                catch (XMPPException | SmackException e) {
                     Log.error("Unable to load search service.", e);
                 }
 
@@ -130,6 +140,9 @@ public class SearchForm extends JPanel {
 
             @Override
 			public void finished() {
+                if (interrupted) {
+                    return;
+                }
                 if (data != null && !data.getRows().isEmpty() ) {
                     searchResults.showUsersFound(data);
                     searchResults.invalidate();

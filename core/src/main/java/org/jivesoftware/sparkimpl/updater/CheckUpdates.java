@@ -94,6 +94,9 @@ public class CheckUpdates {
         SparkVersion serverVersion = null;
         if (sparkPluginInstalled) {
             serverVersion = getLatestVersion();
+            if (Thread.currentThread().isInterrupted()) {
+                return null;
+            }
         }
         if (serverVersion == null && !Spark.disableUpdatesOnCustom()) {
             serverVersion = isNewBuildAvailableFromSite();
@@ -392,14 +395,19 @@ public class CheckUpdates {
                             try {
                                 Thread.sleep(50);
                             }
-                            catch (InterruptedException e) {
-                                Log.error(e);
+                            catch (InterruptedException ie) {
+                                Thread.currentThread().interrupt();
+                                return null;
                             }
                             return "ok";
                         }
 
                         @Override
 						public void finished() {
+                            if (getValue() == null) {
+                                UPDATING = false;
+                                return;
+                            }
                             if (Spark.isWindows() || Spark.isMac()) {
                                 downloadUpdate(fileToDownload, serverVersion);
                             }
@@ -490,7 +498,10 @@ public class CheckUpdates {
             }
             Log.warning("Unable the check for new build.", e);
             return null;
-        }  catch (Exception e) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return null;
+        } catch (Exception e) {
             Log.error("Unable the check for new build.", e);
             return null;
         }

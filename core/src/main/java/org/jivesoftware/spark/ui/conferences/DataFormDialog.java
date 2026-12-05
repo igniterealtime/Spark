@@ -55,7 +55,10 @@ public class DataFormDialog extends JPanel {
         // Create the room
         try {
             form = chat.getConfigurationForm();
-        } catch (XMPPException | SmackException | InterruptedException e) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (XMPPException | SmackException e) {
             Log.error(e);
             MessageDialog.showErrorDialog(Res.getString("group.send_config.error"), e);
             return;
@@ -117,7 +120,10 @@ public class DataFormDialog extends JPanel {
                 BookmarkManager.getBookmarkManager(SparkManager.getConnection()).removeBookmarkedConference(info.getRoom());
             }
             //TODO update bookmark password if it was set
-        } catch (XMPPException | SmackException | InterruptedException e) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (XMPPException | SmackException e) {
             Log.error(e);
             MessageDialog.showErrorDialog(Res.getString("group.send_config.error"), e);
         }

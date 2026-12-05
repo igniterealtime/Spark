@@ -66,7 +66,10 @@ public class BattleshipPlugin implements Plugin {
         accept.addActionListener(e -> {
             try {
                 SparkManager.getConnection().sendStanza(invitation);
-            } catch (SmackException.NotConnectedException | InterruptedException e1) {
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                return;
+            } catch (SmackException.NotConnectedException e1) {
                 Log.warning("Unable to send invitation accept to " + invitation.getTo(), e1);
             }
             invitation.setStartingPlayer(!invitation.isStartingPlayer());
@@ -81,7 +84,10 @@ public class BattleshipPlugin implements Plugin {
             invitation.setType(IQ.Type.error);
             try {
                 SparkManager.getConnection().sendStanza(invitation);
-            } catch (SmackException.NotConnectedException | InterruptedException e1) {
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                return;
+            } catch (SmackException.NotConnectedException e1) {
                 Log.warning("Unable to send invitation decline to " + invitation.getTo(), e1);
             }
             panel.remove(3);

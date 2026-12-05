@@ -57,7 +57,10 @@ public class TransportUtils {
                 try {
                     gatewayPreferences = (GatewayPrivateData)pdm.getPrivateData(GatewayPrivateData.ELEMENT, GatewayPrivateData.NAMESPACE);
                 }
-                catch (XMPPException | SmackException | InterruptedException e) {
+                catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    return;
+                } catch (XMPPException | SmackException e) {
                     Log.error("Unable to load private data for Gateways", e);
                 }
             //}
@@ -75,18 +78,20 @@ public class TransportUtils {
     }
 
     public static void setAutoJoin(DomainBareJid serviceName, boolean autoJoin) {
-    	if (gatewayPreferences != null) {
-    		gatewayPreferences.addService(serviceName, autoJoin);
-    		PrivateDataManager pdm = SparkManager.getSessionManager().getPersonalDataManager();
-    		try {
-    			pdm.setPrivateData(gatewayPreferences);
-    		}
-    		catch (XMPPException | SmackException | InterruptedException e) {
-    			Log.error(e);
-    		}
-    	} else {
-    		Log.warning("Cannot set privacy data as gatewayPreferences is NULL");
-    	}
+        if (gatewayPreferences == null) {
+            Log.warning("Cannot set privacy data as gatewayPreferences is NULL");
+            return;
+        }
+        gatewayPreferences.addService(serviceName, autoJoin);
+        PrivateDataManager pdm = SparkManager.getSessionManager().getPersonalDataManager();
+        try {
+            pdm.setPrivateData(gatewayPreferences);
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (XMPPException | SmackException e) {
+            Log.error(e);
+        }
     }
 
     public static Transport getTransport(DomainBareJid transportAddress) {

@@ -87,8 +87,10 @@ public class UserHistory extends JPanel {
                 try {
                     Transcripts transcripts = FastpathPlugin.getAgentSession().getTranscripts(userID);
                     transcriptList.addAll(transcripts.getSummaries());
-                }
-                catch (XMPPException | SmackException | InterruptedException e) {
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    return null;
+                } catch (XMPPException | SmackException e) {
                     Log.error("Error getting transcripts.", e);
                 }
 
@@ -98,7 +100,9 @@ public class UserHistory extends JPanel {
 
             @Override
             public void finished() {
-                init(transcriptList);
+                if (getValue() != null) {
+                    init(transcriptList);
+                }
             }
         };
 
@@ -132,7 +136,11 @@ public class UserHistory extends JPanel {
         try {
             transcript = FastpathPlugin.getAgentSession().getTranscript(sessionID);
         }
-        catch (XMPPException | SmackException | InterruptedException e) {
+        catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        }
+        catch (XMPPException | SmackException e) {
             Log.error("Error showing transcripts.", e);
         }
 
@@ -140,6 +148,9 @@ public class UserHistory extends JPanel {
             return;
         }
         final ChatViewer chatViewer = new ChatViewer(transcript);
+        if (Thread.currentThread().isInterrupted()) {
+            return;
+        }
         frame.getContentPane().removeAll();
         frame.getContentPane().setLayout(new BorderLayout());
         frame.getContentPane().add(chatViewer, BorderLayout.CENTER);

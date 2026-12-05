@@ -228,6 +228,9 @@ public class AccountCreationWizard extends JPanel {
         AbstractXMPPConnection connection;
         try {
             connection = getConnection();
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
         } catch (Exception e) {
             String th = e.getCause() == null ? e.getMessage() : e.getCause().getMessage();
             JOptionPane.showMessageDialog(ui, Res.getString("message.connection.failed", getServer())
@@ -275,7 +278,10 @@ public class AccountCreationWizard extends JPanel {
                 captcha.setIcon(captchaIcon);
                 instructionsLabel.setVisible(true);
             }
-        } catch (XMPPException | SmackException | InterruptedException e) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (XMPPException | SmackException e) {
             StanzaError.Condition condition = null;
             if (e instanceof XMPPException.XMPPErrorException) {
                 condition = ((XMPPException.XMPPErrorException) e).getStanzaError().getCondition();
@@ -354,6 +360,10 @@ public class AccountCreationWizard extends JPanel {
                     createAccountButton.setEnabled(false);
                     connection = getConnection();
                 }
+                catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    return "interrupted";
+                }
                 catch (Exception e) {
                     th = e.getCause() == null ? e.getMessage() : e.getCause().getMessage();
                     return "no_connection";
@@ -365,7 +375,11 @@ public class AccountCreationWizard extends JPanel {
                     accountManager.createAccount(localpart, getPassword(), attrs);
                     return "ok";
                 }
-                catch (XMPPException | SmackException | InterruptedException | XmppStringprepException e) {
+                catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    return "interrupted";
+                }
+                catch (XMPPException | SmackException | XmppStringprepException e) {
                     if ( e instanceof XMPPException.XMPPErrorException ) {
                         condition = ( (XMPPException.XMPPErrorException) e ).getStanzaError().getCondition();
                     }
@@ -385,6 +399,9 @@ public class AccountCreationWizard extends JPanel {
                 progressBar.setVisible(false);
                 String regRes = (String) getValue();
                 switch (regRes) {
+                    case "interrupted":
+                        createAccountButton.setEnabled(true);
+                        break;
                     case "ok":
                         accountCreationSuccessful();
                         break;
@@ -490,7 +507,7 @@ public class AccountCreationWizard extends JPanel {
     /**
      * Creates an XMPPConnection based on the users settings.
      */
-    private AbstractXMPPConnection getConnection() throws SmackException, IOException, XMPPException
+    private AbstractXMPPConnection getConnection() throws SmackException, IOException, XMPPException, InterruptedException
     {
         ConnectionConfiguration.SecurityMode securityMode = localPref.getSecurityMode();
         boolean useDirectTls = localPref.isDirectTls();
@@ -529,11 +546,7 @@ public class AccountCreationWizard extends JPanel {
         final XMPPTCPConnectionConfiguration configuration = builder.build();
         final AbstractXMPPConnection connection = new XMPPTCPConnection( configuration );
         connection.setParsingExceptionCallback( new ExceptionLoggingCallback() );
-        try {
-            connection.connect();
-        } catch (InterruptedException e) {
-            throw new IllegalStateException(e);
-        }
+        connection.connect();
 
         return connection;
     }

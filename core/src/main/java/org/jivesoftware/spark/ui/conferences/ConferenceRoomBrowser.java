@@ -600,7 +600,10 @@ public class ConferenceRoomBrowser extends JPanel implements ActionListener, Com
             MultiUserChatManager mucManager = SparkManager.getMucManager();
             RoomInfo roomInfo = mucManager.getRoomInfo(groupChat.getRoom());
             addRoomToTable(roomInfo);
-        } catch (XMPPException | SmackException | InterruptedException e1) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (XMPPException | SmackException e1) {
             Log.error("Error creating new room.", e1);
             JOptionPane.showMessageDialog(this,
                 Res.getString("message.room.creation.error"),

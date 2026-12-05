@@ -46,12 +46,10 @@ public class FlashWindow {
 
     /*
      * @param frame The JFrame to be flashed
-     * @param intratime The amount of time between the on and off states of a
-     * single flash
-     * @param intertime The amount of time between different flashes
+     * @param interTime The amount of time between the on and off states of a single flash
      * @param count The number of times to flash the window
      */
-    public void flash(Window window, int intratime, int count) {
+    public void flash(Window window, int interTime, int count) {
         if (!(window instanceof JFrame)) {
             return;
         }
@@ -61,11 +59,15 @@ public class FlashWindow {
                 // flash on and off each time
                 for (int i = 0; i < count; i++) {
                     flash(jFrame.getTitle(), true);
-                    Thread.sleep(intratime);
+                    Thread.sleep(interTime);
                 }
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                return;
+            } catch (Exception ignored) {
+            } finally {
                 // turn the flash off
                 flash(jFrame.getTitle(), false);
-            } catch (Exception ignored) {
             }
         }).start();
     }
@@ -83,6 +85,10 @@ public class FlashWindow {
                 try {
                     Thread.sleep(1500);
                     flash(jFrame.getTitle(), true);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    flash(jFrame.getTitle(), false);
+                    return;
                 } catch (Exception ex) {
                     flash(jFrame.getTitle(), false);
                     break;

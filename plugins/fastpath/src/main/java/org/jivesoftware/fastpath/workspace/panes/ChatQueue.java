@@ -103,7 +103,11 @@ public class ChatQueue extends JPanel {
         try {
             form = FastpathPlugin.getWorkgroup().getWorkgroupForm();
         }
-        catch (XMPPException | SmackException | InterruptedException e) {
+        catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        }
+        catch (XMPPException | SmackException e) {
             Log.error("Unable to retrieve Workgroup form.", e);
             return;
         }
@@ -174,8 +178,9 @@ public class ChatQueue extends JPanel {
                     try {
                         Thread.sleep(1000);
                     }
-                    catch (InterruptedException e) {
-                        Log.error(e);
+                    catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        return null;
                     }
 
                     progressBar.setValue(progressBar.getValue() - 1);

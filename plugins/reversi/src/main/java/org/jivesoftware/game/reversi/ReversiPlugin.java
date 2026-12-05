@@ -173,7 +173,10 @@ public class ReversiPlugin implements Plugin {
             reply.setType(IQ.Type.result);
             try {
                 SparkManager.getConnection().sendStanza(reply);
-            } catch (SmackException.NotConnectedException | InterruptedException e1) {
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                return;
+            } catch (SmackException.NotConnectedException e1) {
                 Log.warning("Unable to accept game offer from " + invitation.getFrom(), e1);
             }
 
@@ -201,7 +204,10 @@ public class ReversiPlugin implements Plugin {
             reply.setError(StanzaError.getBuilder().setCondition(StanzaError.Condition.undefined_condition).setDescriptiveEnText("User declined your request.").build());
             try {
                 SparkManager.getConnection().sendStanza(reply);
-            } catch (SmackException.NotConnectedException | InterruptedException e1) {
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                return;
+            } catch (SmackException.NotConnectedException e1) {
                 Log.warning("Unable to decline game offer from " + invitation.getFrom(), e1);
             }
 
@@ -286,7 +292,10 @@ public class ReversiPlugin implements Plugin {
 
                         try {
                             SparkManager.getConnection().sendStanza(reply);
-                        } catch (SmackException.NotConnectedException | InterruptedException e1) {
+                        } catch (InterruptedException ie) {
+                            Thread.currentThread().interrupt();
+                            return;
+                        } catch (SmackException.NotConnectedException e1) {
                             Log.warning("Unable to send invitation cancellation to " + reply.getTo(), e1);
                         }
                         cancelButton.setText("Canceled");
@@ -330,7 +339,10 @@ public class ReversiPlugin implements Plugin {
 
                     try {
                         SparkManager.getConnection().sendStanza(offer);
-                    } catch (SmackException.NotConnectedException | InterruptedException e1) {
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        return;
+                    } catch (SmackException.NotConnectedException e1) {
                         Log.warning("Unable to send invitation to " + offer.getTo(), e1);
                     }
                 });

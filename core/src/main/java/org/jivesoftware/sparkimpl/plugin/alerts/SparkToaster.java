@@ -253,6 +253,7 @@ public class SparkToaster {
 
         @Override
 		public void run() {
+            boolean counted = false;
             try {
                 boolean animateFromBottom = true;
                 GraphicsEnvironment ge = GraphicsEnvironment.getLocalGraphicsEnvironment();
@@ -268,6 +269,10 @@ public class SparkToaster {
                 toaster.setLocation(posX, screenHeight);
                 try {
                	 EventQueue.invokeAndWait( () -> toaster.setVisible(true) );
+                }
+                catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    return;
                 }
                 catch(Exception e)
                 {
@@ -298,18 +303,25 @@ public class SparkToaster {
                 }
 
                 currentNumberOfToaster++;
+                counted = true;
                 maxToaster++;
 
                 animateVertically(posX, startYPosition, stopYPosition);
                 Thread.sleep(displayTime);
                 animateVertically(posX, stopYPosition, startYPosition);
 
-                currentNumberOfToaster--;
-                toaster.setVisible(false);
-                toaster.dispose();
+            }
+            catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
             }
             catch (Exception e) {
                 Log.error(e);
+            } finally {
+                if (counted) {
+                    currentNumberOfToaster--;
+                }
+                toaster.setVisible(false);
+                toaster.dispose();
             }
         }
     }

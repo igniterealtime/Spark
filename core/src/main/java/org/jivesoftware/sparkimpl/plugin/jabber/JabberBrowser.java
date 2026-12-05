@@ -146,6 +146,7 @@ public class JabberBrowser implements Plugin {
         SwingWorker swingWorker = new SwingWorker() {
             DiscoverItems discoItems;
             DiscoverInfo discoFeatures;
+            boolean interrupted;
             final Map<Jid, DiscoverInfo> itemDiscoInfos = new LinkedHashMap<>();
 
             @Override
@@ -154,7 +155,11 @@ public class JabberBrowser implements Plugin {
                 try {
                     discoItems = discoManager.discoverItems(serviceName);
                     discoFeatures = discoManager.discoverInfo(serviceName);
-                } catch (XMPPException | SmackException | InterruptedException e) {
+                } catch (InterruptedException ie) {
+                    interrupted = true;
+                    Thread.currentThread().interrupt();
+                    return null;
+                } catch (XMPPException | SmackException e) {
                     Log.error(e);
                     return null;
                 }
@@ -162,6 +167,10 @@ public class JabberBrowser implements Plugin {
                     try {
                         DiscoverInfo itemDisoInfo = discoManager.discoverInfo(item.getEntityID());
                         itemDiscoInfos.put(item.getEntityID(), itemDisoInfo);
+                    } catch (InterruptedException ie) {
+                        interrupted = true;
+                        Thread.currentThread().interrupt();
+                        return null;
                     } catch (Exception e) {
                         Log.error(e);
                     }
@@ -171,6 +180,9 @@ public class JabberBrowser implements Plugin {
 
             @Override
             public void finished() {
+                if (interrupted) {
+                    return;
+                }
                 if (discoItems != null && discoFeatures != null) {
                     addAddress(serviceName.toString(), addressField);
                     List<Entity> list = new ArrayList<>();

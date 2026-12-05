@@ -134,6 +134,9 @@ public class JinglePlugin implements Plugin, Phone, ConnectionListener {
                             jingleManager.addCreationListener((ICETransportManager) transportManager);
                         }
                     }
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    return null;
                 } catch (Exception e) {
                     Log.error("Unable to initialize", e);
                 }
@@ -142,7 +145,9 @@ public class JinglePlugin implements Plugin, Phone, ConnectionListener {
 
             @Override
             public void finished() {
-                addListeners();
+                if (getValue() != null) {
+                    addListeners();
+                }
             }
         };
 
@@ -182,6 +187,9 @@ public class JinglePlugin implements Plugin, Phone, ConnectionListener {
             DiscoverInfo discoverInfo = null;
             try {
                 discoverInfo = discoManager.discoverInfo(fullJID);
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                return Collections.emptyList();
             } catch (Exception e) {
                 Log.debug("Unable to disco " + fullJID);
             }
@@ -246,6 +254,9 @@ public class JinglePlugin implements Plugin, Phone, ConnectionListener {
 
         OutgoingCall outgoingCall = new OutgoingCall();
         outgoingCall.handleOutgoingCall(session, room, jid);
+        if (Thread.currentThread().isInterrupted()) {
+            return;
+        }
         StyleConstants.setComponent(style, outgoingCall);
 
         // Insert the image at the end of the text

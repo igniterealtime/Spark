@@ -198,7 +198,9 @@ public abstract class ChatRoom extends BackgroundPanel implements ActionListener
                                         getTranscriptWindow().repaint();
                                     }
                                     start = second;
-                                } catch (InterruptedException ignored) {
+                                } catch (InterruptedException ie) {
+                                    Thread.currentThread().interrupt();
+                                    return null;
                                 }
                             } while (i < 5);
                             return null;
@@ -359,7 +361,10 @@ public abstract class ChatRoom extends BackgroundPanel implements ActionListener
         if (isDifferentState || isStillComposing) {
             try {
                 sendChatState(state);
-            } catch (SmackException.NotConnectedException | InterruptedException e) {
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                return;
+            } catch (SmackException.NotConnectedException e) {
                 Log.warning("Unable to update the chat state to " + state, e);
             }
             lastNotificationSent = state;

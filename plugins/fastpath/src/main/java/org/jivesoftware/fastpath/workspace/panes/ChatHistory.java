@@ -135,7 +135,11 @@ public class ChatHistory extends JPanel {
         try {
             history = agentSession.getAgentHistory(jid, 10, null);
         }
-        catch (XMPPException | SmackException | InterruptedException e1) {
+        catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        }
+        catch (XMPPException | SmackException e1) {
             Log.error("Error retrieving chat history.", e1);
         }
 
@@ -186,7 +190,11 @@ public class ChatHistory extends JPanel {
         try {
             transcript = FastpathPlugin.getAgentSession().getTranscript(sessionID);
         }
-        catch (XMPPException | SmackException | InterruptedException e) {
+        catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        }
+        catch (XMPPException | SmackException e) {
             Log.error("Error showing transcripts.", e);
         }
 
@@ -196,6 +204,9 @@ public class ChatHistory extends JPanel {
         }
 
         final ChatViewer chatViewer = new ChatViewer(transcript);
+        if (Thread.currentThread().isInterrupted()) {
+            return;
+        }
         frame.getContentPane().removeAll();
         frame.getContentPane().setLayout(new BorderLayout());
         frame.getContentPane().add(chatViewer, BorderLayout.CENTER);

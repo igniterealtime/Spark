@@ -186,6 +186,9 @@ public class JingleRoom extends JPanel {
             hangUpButton.setEnabled(false);
             try {
                 session.terminate();
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                hangUpButton.setEnabled(true);
             } catch (Exception e) {
                 Log.error(e);
             }

@@ -145,9 +145,14 @@ public final class CurrentActivity extends JPanel {
                 {
                     agentRoster = FastpathPlugin.getAgentSession().getAgentRoster();
                 }
-                catch ( SmackException.NotConnectedException | InterruptedException e )
+                catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    return null;
+                }
+                catch ( SmackException.NotConnectedException e )
                 {
                     Log.error( "Unable to get agent roster.", e );
+                    return null;
                 }
                 agentSet = agentRoster.getAgents();
                 return agentSet;
@@ -155,6 +160,9 @@ public final class CurrentActivity extends JPanel {
 
             @Override
             public void finished() {
+                if (getValue() == null) {
+                    return;
+                }
                 agentRoster.addListener(new AgentRosterListener() {
                     @Override
                     public void agentAdded(EntityBareJid jid) {
@@ -264,6 +272,10 @@ public final class CurrentActivity extends JPanel {
                                     }
                                 }
                             }
+                            catch (InterruptedException ie) {
+                                Thread.currentThread().interrupt();
+                                return;
+                            }
                             catch (Exception e1) {
                                 Log.error(e1);
                             }
@@ -287,7 +299,11 @@ public final class CurrentActivity extends JPanel {
                                 EntityBareJid roomName = JidCreate.entityBareFrom(Localpart.formUnescapedOrNull(sessionID), serviceName);
                                 ConferenceUtils.enterRoomOnSameThread(roomName, roomName, null);
                             }
-                            catch (XMPPException | SmackException | InterruptedException e1) {
+                            catch (InterruptedException ie) {
+                                Thread.currentThread().interrupt();
+                                return;
+                            }
+                            catch (XMPPException | SmackException e1) {
                                 Log.error(e1);
                             }
                         }
@@ -298,7 +314,11 @@ public final class CurrentActivity extends JPanel {
                     menu.show(list, e.getX(), e.getY());
                 }
             }
-            catch (XMPPException | SmackException | InterruptedException e1) {
+            catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+            catch (XMPPException | SmackException e1) {
                 Log.error(e1);
             }
         }

@@ -37,8 +37,9 @@ public class PrivacyPresenceHandler implements SparkPrivacyItemListener {
             .build();
         try {
             SparkManager.getConnection().sendStanza(pack);
-        } catch (InterruptedException e) {
-            throw new IllegalStateException(e);
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
         }
     }
 
@@ -57,8 +58,9 @@ public class PrivacyPresenceHandler implements SparkPrivacyItemListener {
             .build();
         try {
             SparkManager.getConnection().sendStanza(pack);
-        } catch (InterruptedException e) {
-            throw new IllegalStateException(e);
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
         }
     }
 
@@ -66,6 +68,9 @@ public class PrivacyPresenceHandler implements SparkPrivacyItemListener {
     {
         for (PrivacyItem pItem : list.getPrivacyItems()) {
             setIconsForItem(pItem);
+            if (Thread.currentThread().isInterrupted()) {
+                return;
+            }
         }
         SparkManager.getContactList().updateUI();
     }
@@ -76,6 +81,9 @@ public class PrivacyPresenceHandler implements SparkPrivacyItemListener {
             setBlockedIconToContact(jid);
             if (item.isFilterPresenceOut()) {
                 sendUnavailableTo(jid);
+                if (Thread.currentThread().isInterrupted()) {
+                    return;
+                }
             }
         }
 
@@ -85,6 +93,9 @@ public class PrivacyPresenceHandler implements SparkPrivacyItemListener {
                 setBlockedIconToContact(contact.getJid());
                 if (item.isFilterPresenceOut()) {
                     sendUnavailableTo(contact.getJid());
+                    if (Thread.currentThread().isInterrupted()) {
+                        return;
+                    }
                 }
             }
         }
@@ -103,6 +114,9 @@ public class PrivacyPresenceHandler implements SparkPrivacyItemListener {
     {
         for (PrivacyItem pItem : list.getPrivacyItems()) {
             removeIconsForItem(pItem);
+            if (Thread.currentThread().isInterrupted()) {
+                return;
+            }
         }
         SparkManager.getContactList().updateUI();
     }
@@ -113,6 +127,9 @@ public class PrivacyPresenceHandler implements SparkPrivacyItemListener {
             removeBlockedIconFromContact(jid);
             if (item.isFilterPresenceOut()) {
                 sendRealPresenceTo(jid);
+                if (Thread.currentThread().isInterrupted()) {
+                    return;
+                }
             }
         }
 
@@ -122,6 +139,9 @@ public class PrivacyPresenceHandler implements SparkPrivacyItemListener {
                 removeBlockedIconFromContact(contact.getJid());
                 if (item.isFilterPresenceOut()) {
                     sendRealPresenceTo(contact.getJid());
+                    if (Thread.currentThread().isInterrupted()) {
+                        return;
+                    }
                 }
             }
         }
@@ -141,6 +161,9 @@ public class PrivacyPresenceHandler implements SparkPrivacyItemListener {
     {
         if (PrivacyManager.getInstance().getPrivacyList(listName).isActive()) {
             setIconsForItem(item);
+            if (Thread.currentThread().isInterrupted()) {
+                return;
+            }
             SparkManager.getContactList().updateUI();
         }
     }
@@ -150,6 +173,9 @@ public class PrivacyPresenceHandler implements SparkPrivacyItemListener {
     {
         if (PrivacyManager.getInstance().getPrivacyList(listName).isActive()) {
             removeIconsForItem(item);
+            if (Thread.currentThread().isInterrupted()) {
+                return;
+            }
             SparkManager.getContactList().updateUI();
         }
     }

@@ -549,6 +549,8 @@ public final class OmemoPlugin
                 "La liste des appareils OMEMO a été republiée.",
                 "OMEMO",
                 JOptionPane.INFORMATION_MESSAGE);
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
         } catch (Throwable ex) {
             reportError("Republication des appareils impossible", ex);
 

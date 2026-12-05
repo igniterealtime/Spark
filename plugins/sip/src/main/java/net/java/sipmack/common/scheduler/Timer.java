@@ -422,7 +422,9 @@ class TimerThread extends Thread {
                 if (taskFired) // Task fired; run it, holding no locks
                     task.run();
             }
-            catch (InterruptedException e) {
+            catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                return;
             }
         }
     }

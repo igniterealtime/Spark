@@ -252,8 +252,11 @@ public class ReceiveFileTransfer extends JPanel {
             saveEventToHistory(bareJID, Res.getString("message.file.transfer.history.receive.failed", fileName, nickname));
             try {
                 request.reject();
-            } catch (SmackException.NotConnectedException | InterruptedException e1) {
-                Log.warning("Unable to reject the request.", ex);
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                return;
+            } catch (SmackException.NotConnectedException e1) {
+                Log.warning("Unable to reject the request.", e1);
             }
 
             setBackground(COLOR_BACKGROUND);
@@ -298,7 +301,10 @@ public class ReceiveFileTransfer extends JPanel {
     private void rejectRequest(FileTransferRequest request) {
         try {
             request.reject();
-        } catch (SmackException.NotConnectedException | InterruptedException ex) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (SmackException.NotConnectedException ex) {
             Log.warning("Unable to reject the request.", ex);
         }
         setBackground(COLOR_BACKGROUND);

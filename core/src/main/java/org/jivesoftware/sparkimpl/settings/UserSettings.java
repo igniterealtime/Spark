@@ -51,7 +51,10 @@ public class UserSettings {
         try {
             settingsData = (SettingsData)privateDataManager.getPrivateData("personal_settings", "jive:user:settings");
         }
-        catch (XMPPException | SmackException | InterruptedException e) {
+        catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (XMPPException | SmackException e) {
             Log.error("Error in User Settings", e);
         }
     }
@@ -87,7 +90,10 @@ public class UserSettings {
             PrivateDataManager privateDataManager = SparkManager.getSessionManager().getPersonalDataManager();
             privateDataManager.setPrivateData(settingsData);
         }
-        catch (XMPPException | SmackException | InterruptedException e) {
+        catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (XMPPException | SmackException e) {
             Log.error("Error in User Settings.", e);
         }
     }

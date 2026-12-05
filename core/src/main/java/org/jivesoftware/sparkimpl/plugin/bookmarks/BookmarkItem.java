@@ -34,7 +34,6 @@ import org.jivesoftware.smackx.bookmarks.BookmarkedURL;
 import org.jivesoftware.spark.ui.conferences.ConferenceUtils;
 import org.jivesoftware.spark.util.BrowserLauncher;
 import org.jivesoftware.spark.util.SwingWorker;
-import org.jivesoftware.spark.util.log.Log;
 
 /**
  */
@@ -92,14 +91,18 @@ public class BookmarkItem extends JPanel {
                         try {
                             Thread.sleep(10);
                         }
-                        catch (InterruptedException e1) {
-                            Log.error(e1);
+                        catch (InterruptedException ie) {
+                            Thread.currentThread().interrupt();
+                            return null;
                         }
                         return "ok";
                     }
 
                     @Override
                     public void finished() {
+                        if (getValue() == null) {
+                            return;
+                        }
                         ConferenceUtils.joinConferenceOnSeparateThread(bookmark.getName(), bookmark.getJid(), bookmark.getNickname(), bookmark.getPassword());
                     }
                 };

@@ -572,9 +572,9 @@ public class SoftPhoneManager implements CommunicationsListener, CallListener, U
                     synchronized (unregistrationLock) {
                         unregistrationLock.wait(delay);
                     }
-            }
-            catch (InterruptedException ex) {
-                Log.error("unregistering", ex);
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                return;
             }
             catch (NumberFormatException ex) {
                 Log.error("unregistering", ex);

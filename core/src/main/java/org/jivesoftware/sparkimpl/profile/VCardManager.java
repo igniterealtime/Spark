@@ -116,10 +116,13 @@ public class VCardManager {
                 try {
                    EntityBareJid jid = queue.take();
                    reloadVCard(jid);
+                   if (Thread.currentThread().isInterrupted()) {
+                       return;
+                   }
                 }
-                catch (InterruptedException e) {
-                    Log.warning(e.getMessage());
-                    break;
+                catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    return;
                 }
             }
         };
@@ -252,17 +255,19 @@ public class VCardManager {
     /**
      * Loads the vcard for this Spark user     
      */
-	public void reloadPersonalVCard() {
-		try {
+    public void reloadPersonalVCard() {
+        try {
             personalVCard = org.jivesoftware.smackx.vcardtemp.VCardManager.getInstanceFor(SparkManager.getConnection()).loadVCard();
-		}
-		catch (Exception e) {
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (Exception e) {
             Log.error("Error loading my vCard information.", e);
             StanzaError.Builder errorBuilder = StanzaError.getBuilder(StanzaError.Condition.conflict);
-			personalVCard.setError(errorBuilder.build());
-			Log.error(e);
-		}
-	}
+            personalVCard.setError(errorBuilder.build());
+            Log.error(e);
+        }
+    }
 
     /**
      * Returns the Avatar in the form of an <code>ImageIcon</code>.
@@ -387,7 +392,11 @@ public class VCardManager {
             }
             return vcard;
         }
-        catch (XMPPException | SmackException | InterruptedException e) {
+        catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return null;
+        }
+        catch (XMPPException | SmackException e) {
             StanzaError.Condition condition = e instanceof XMPPErrorException ? ((XMPPErrorException) e).getStanzaError().getCondition() : resource_constraint;
             StanzaError stanzaError = StanzaError.getBuilder(condition).build();
             VCard vcard = emptyVcard(jid);

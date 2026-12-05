@@ -343,7 +343,11 @@ public class Workpane {
         try {
             form = FastpathPlugin.getWorkgroup().getWorkgroupForm();
         }
-        catch (XMPPException | SmackException | InterruptedException e) {
+        catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        }
+        catch (XMPPException | SmackException e) {
             Log.error(e);
             return;
         }
@@ -460,6 +464,9 @@ public class Workpane {
 
             chatQueue = new ChatQueue();
             chatQueue.offerRecieved(offer);
+            if (Thread.currentThread().isInterrupted()) {
+                return;
+            }
 
             toasterManager = new SparkToaster();
             toasterManager.setHidable(false);
@@ -491,7 +498,12 @@ public class Workpane {
                 {
                     offer.accept();
                 }
-                catch ( SmackException.NotConnectedException | InterruptedException e1 )
+                catch (InterruptedException ie) {
+                    offerMap.remove(offer.getSessionID());
+                    Thread.currentThread().interrupt();
+                    return;
+                }
+                catch ( SmackException.NotConnectedException e1 )
                 {
                     Log.warning( "Unable to accept offer from " + offer.getUserJID(), e1 );
                 }
@@ -504,7 +516,11 @@ public class Workpane {
                 {
                     offer.reject();
                 }
-                catch ( SmackException.NotConnectedException | InterruptedException e1 )
+                catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    return;
+                }
+                catch ( SmackException.NotConnectedException e1 )
                 {
                     Log.warning( "Unable to reject offer from " + offer.getUserJID(), e1 );
                 }
@@ -621,6 +637,9 @@ public class Workpane {
             invitationPane = new UserInvitationPane(offer, utils, room, inviter, request.getReason());
         }
 
+        if (Thread.currentThread().isInterrupted()) {
+            return;
+        }
         invitationPane.setAcceptListener(new UserInvitationPane.AcceptListener() {
             @Override
             public void yesOption() {
@@ -706,7 +725,11 @@ public class Workpane {
                     FastpathPlugin.getAgentSession().setStatus(presence.getMode(), status);
                 }
             }
-            catch (XMPPException | SmackException | InterruptedException e) {
+            catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+            catch (XMPPException | SmackException e) {
                 Log.error(e);
             }
         }

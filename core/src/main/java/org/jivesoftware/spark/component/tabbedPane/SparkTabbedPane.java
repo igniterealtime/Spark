@@ -406,14 +406,18 @@ public class SparkTabbedPane extends JPanel {
                             public Object construct() {
                                 try {
                                     Thread.sleep(100);
-                                } catch (InterruptedException e) {
-                                    Log.error(e);
+                                } catch (InterruptedException ie) {
+                                    Thread.currentThread().interrupt();
+                                    return null;
                                 }
                                 return true;
                             }
 
                             @Override
                             public void finished() {
+                                if (getValue() == null) {
+                                    return;
+                                }
                                 close(sparktab);
                                 //reset counter
                                 int totalNumberOfUnreadMessages = SparkManager.getChatManager().getChatContainer().getTotalNumberOfUnreadMessages();
