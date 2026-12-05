@@ -20,6 +20,7 @@ import java.awt.event.ActionEvent;
 import java.awt.event.MouseEvent;
 import java.net.URISyntaxException;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 import javax.swing.*;
@@ -54,6 +55,7 @@ import org.jivesoftware.spark.ui.SparkTabHandler;
 import org.jivesoftware.spark.ui.rooms.ChatRoomImpl;
 import org.jivesoftware.spark.ui.status.StatusBar;
 import org.jivesoftware.spark.util.BrowserLauncher;
+import org.jivesoftware.spark.util.JidUtils;
 import org.jivesoftware.spark.util.ModelUtil;
 import org.jivesoftware.spark.util.ResourceUtils;
 import org.jivesoftware.spark.util.log.Log;
@@ -66,6 +68,7 @@ import org.jxmpp.jid.Jid;
 import org.jxmpp.jid.impl.JidCreate;
 import org.jxmpp.jid.parts.Localpart;
 import org.jxmpp.jid.parts.Resourcepart;
+import org.jxmpp.jid.util.JidUtil;
 import org.jxmpp.util.XmppStringUtils;
 import org.jivesoftware.spark.ui.BroadcastHistoryFrame;
 
@@ -101,7 +104,7 @@ public class BroadcastPlugin extends SparkTabHandler implements Plugin, StanzaLi
         actionsMenu.add(broadcastHistoryMenu);
         actionsMenu.add(broadcastMenu);
 
-        broadcastMenu.addActionListener(e -> broadcastToRoster());
+        broadcastMenu.addActionListener(this::onBroadcastToRosterClick);
         broadcastHistoryMenu.addActionListener(e -> BroadcastHistoryFrame.invokeDialog());
         // Register with action menu
         JMenuItem startConversationMenu = new JMenuItem("", SparkRes.getImageIcon(SparkRes.Icon.SMALL_MESSAGE_IMAGE));
@@ -110,27 +113,7 @@ public class BroadcastPlugin extends SparkTabHandler implements Plugin, StanzaLi
             actionsMenu.add(startConversationMenu, 0);
         }
         // Start chat with user entered in dialog
-        startConversationMenu.addActionListener(e -> {
-            ContactList contactList = SparkManager.getWorkspace().getContactList();
-            java.util.List<ContactItem> selectedUsers = contactList.getSelectedUsers();
-            String selectedUser = "";
-            if (!selectedUsers.isEmpty()) {
-                ContactItem contactItem = selectedUsers.get(0);
-                selectedUser = contactItem.getJid().toString();
-            }
-
-            String jid = (String) JOptionPane.showInputDialog(SparkManager.getMainWindow(), Res.getString("label.enter.address"), Res.getString("title.start.chat"), JOptionPane.QUESTION_MESSAGE, null, null, selectedUser);
-            if (ModelUtil.hasLength(jid) && ModelUtil.hasLength(XmppStringUtils.parseDomain(jid))) {
-                if (!isBlank(jid) && !jid.contains("@")) {
-                    // Append server address
-                    jid = jid + "@" + SparkManager.getConnection().getXMPPServiceDomain();
-                }
-                EntityBareJid entityBareJid = JidCreate.entityBareFromUnescapedOrThrowUnchecked(jid);
-                String nickname = SparkManager.getUserManager().getUserNicknameFromJID(entityBareJid);
-                ChatRoom chatRoom = SparkManager.getChatManager().createChatRoom(entityBareJid, nickname, nickname);
-                SparkManager.getChatManager().getChatContainer().activateChatRoom(chatRoom);
-            }
-        });
+        startConversationMenu.addActionListener(BroadcastPlugin::onStartConversationClick);
 
         // Add Send to selected users.
         final ContactList contactList = SparkManager.getWorkspace().getContactList();
@@ -169,7 +152,7 @@ public class BroadcastPlugin extends SparkTabHandler implements Plugin, StanzaLi
         statusBar.validate();
         statusBar.repaint();
 
-        broadcastToRosterButton.addActionListener(e -> broadcastToRoster());
+        broadcastToRosterButton.addActionListener(this::onBroadcastToRosterClick);
     }
 
     @Override
@@ -190,7 +173,6 @@ public class BroadcastPlugin extends SparkTabHandler implements Plugin, StanzaLi
                 if (message.hasExtension(DelayInformation.class) || message.getError() != null || message.getBody() == null) {
                     return;
                 }
-
                 // Shows alert if broadcast or normal/headline message
                 if (message.getType() == Type.headline || message.getType() == Type.normal
                     || isBroadcast(message)) {
@@ -206,6 +188,33 @@ public class BroadcastPlugin extends SparkTabHandler implements Plugin, StanzaLi
                 Log.error(e);
             }
         });
+    }
+
+    private static void onStartConversationClick(ActionEvent e) {
+        String selectedUser = getSelectedContact();
+        String jid = (String) JOptionPane.showInputDialog(SparkManager.getMainWindow(),
+            Res.getString("label.enter.address"),
+            Res.getString("title.start.chat"),
+            JOptionPane.QUESTION_MESSAGE, null, null, selectedUser);
+        EntityBareJid entityBareJid = JidUtils.escapeToEntityBareJid(jid);
+        if (entityBareJid == null) {
+            Log.warning("Invalid JID: " + jid);
+            return;
+        }
+        String nickname = SparkManager.getUserManager().getUserNicknameFromJID(entityBareJid);
+        ChatRoom chatRoom = SparkManager.getChatManager().createChatRoom(entityBareJid, nickname, nickname);
+        SparkManager.getChatManager().getChatContainer().activateChatRoom(chatRoom);
+    }
+
+    private static String getSelectedContact() {
+        ContactList contactList = SparkManager.getWorkspace().getContactList();
+        List<ContactItem> selectedUsers = contactList.getSelectedUsers();
+        String selectedUser = "";
+        if (!selectedUsers.isEmpty()) {
+            ContactItem contactItem = selectedUsers.get(0);
+            selectedUser = contactItem.getJid().toString();
+        }
+        return selectedUser;
     }
 
     /**
@@ -318,7 +327,7 @@ public class BroadcastPlugin extends SparkTabHandler implements Plugin, StanzaLi
     /**
      * Broadcasts a message to all in the roster.
      */
-    private void broadcastToRoster() {
+    private void onBroadcastToRosterClick(ActionEvent e) {
         final BroadcastDialog broadcastDialog = new BroadcastDialog();
         broadcastDialog.invokeDialog();
     }
