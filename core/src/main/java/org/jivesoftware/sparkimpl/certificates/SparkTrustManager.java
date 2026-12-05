@@ -374,7 +374,7 @@ public class SparkTrustManager extends GeneralTrustManager implements X509TrustM
     protected void loadKeyStores() {
         certControll.loadKeyStores();
         trustStore = certControll.openKeyStore(CertificateController.TRUSTED);
-        displayedCaCerts = certControll.openCacertsKeyStore();
+        displayedCaCerts = certControll.getDisplayedCaCerts();
 
         loadAllStore();
 

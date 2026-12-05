@@ -28,6 +28,8 @@ import org.jivesoftware.spark.ui.login.CertificateDialog;
 import org.jivesoftware.spark.ui.login.CertificatesManagerSettingsPanel;
 import org.jivesoftware.spark.util.log.Log;
 
+import static org.jivesoftware.sparkimpl.certificates.CertificateDialogReason.SHOW_CERTIFICATE;
+
 /**
  * This class serve to extract certificates, storage them during runtime and format them and support management of them.
  * Together with CertificateManagerSettingsPanel and CertificateModel Classes this applies an MVC pattern.
@@ -68,7 +70,12 @@ public class CertificateController extends CertManager {
      */
     public final static File CACERTS = new File(System.getProperty("java.home") + File.separator + "lib" + File.separator + "security" + File.separator + "cacerts");
 
-    private KeyStore trustStore, exceptionsStore, displayCaStore, distrustedCaStore, exceptionsCaStore;
+    private KeyStore trustStore, exceptionsStore, distrustedCaStore, exceptionsCaStore;
+
+    /**
+     * displayCerts keyStore is meant to contain certificates that are in cacerts and aren't distrusted
+     */
+    private KeyStore displayCaStore;
 
     /**
      * Contains certificates which aren't revoked or exempted
@@ -113,7 +120,7 @@ public class CertificateController extends CertManager {
         exceptionsStore = openKeyStore(EXCEPTIONS);
         distrustedCaStore = openKeyStore(DISTRUSTED_CACERTS);
         exceptionsCaStore = openKeyStore(CACERTS_EXCEPTIONS);
-        displayCaStore = openCacertsKeyStore();
+        openCacertsKeyStore();
 
         trustedCertificates = fillTableListWithKeyStoreContent(trustStore, trustedCertificates);
         exemptedCertificates = fillTableListWithKeyStoreContent(exceptionsStore, exemptedCertificates);
@@ -121,11 +128,9 @@ public class CertificateController extends CertManager {
         exemptedCacerts = fillTableListWithKeyStoreContent(exceptionsCaStore, exemptedCacerts);
     }
 
-    public KeyStore openCacertsKeyStore() {
+    private void openCacertsKeyStore() {
         KeyStore caStore = openKeyStore(CACERTS);
-        KeyStore distrustedCaStore = openKeyStore(DISTRUSTED_CACERTS);
-        KeyStore exceptionsCaStore = openKeyStore(CACERTS_EXCEPTIONS);
-        KeyStore displayCerts = null; // displayCerts keyStore is meant to contain certificates that are in cacerts and aren't distrusted
+        KeyStore displayCerts = null;
         try {
             displayCerts = KeyStore.getInstance("JKS");
             displayCerts.load(null, passwd);
@@ -142,9 +147,8 @@ public class CertificateController extends CertManager {
             }
         } catch (KeyStoreException | NoSuchAlgorithmException | CertificateException | IOException e) {
             Log.error("Cannot read KeyStore", e);
-
         }
-        return displayCerts;
+        displayCaStore = displayCerts;
     }
 
     @Override
@@ -245,7 +249,6 @@ public class CertificateController extends CertManager {
      * @param alias of the certificate
      */
     private void addCaCertToExceptions(String alias) {
-
         try {
             X509Certificate cert = (X509Certificate) displayCaStore.getCertificate(alias);
             exceptionsCaStore.setCertificateEntry(alias, cert);
@@ -276,7 +279,8 @@ public class CertificateController extends CertManager {
      */
     @Override
     public void addOrRemoveFromExceptionList(boolean checked) {
-        String alias = allCertificates.get(getTranslatedRow()).getAlias();
+        CertificateModel cert = allCertificates.get(getTranslatedRow());
+        String alias = cert.getAlias();
         if (TRUSTED.equals(getAliasKeyStorePath(alias))) {
             if (checked) {
                 addCertToExceptions(alias);
@@ -324,8 +328,6 @@ public class CertificateController extends CertManager {
 
     /**
      * Return information if certificate is on blacklist (revoked).
-     *
-     * @param cert Model entry
      */
     public boolean isOnBlackList(CertificateModel cert) {
         return blackListedCertificates.contains(cert);
@@ -496,10 +498,9 @@ public class CertificateController extends CertManager {
      */
     public void addChain(X509Certificate[] chain) {
         try {
-            final KeyStore caCertsStore = openCacertsKeyStore();
             for (X509Certificate cert : chain) {
                 if ((trustStore.getCertificateAlias(cert) == null)
-                    && (caCertsStore.getCertificateAlias(cert) == null)) {
+                    && (displayCaStore.getCertificateAlias(cert) == null)) {
                     addEntryToKeyStore(cert, true);
                 }
             }
@@ -589,8 +590,8 @@ public class CertificateController extends CertManager {
      */
     @Override
     public void showCertificate() {
-        CertificateDialog certDialog = new CertificateDialog(
-            allCertificates.get(getTranslatedRow()), this, CertificateDialogReason.SHOW_CERTIFICATE);
+        CertificateModel cert = allCertificates.get(getTranslatedRow());
+        CertificateDialog certDialog = new CertificateDialog(cert, this, SHOW_CERTIFICATE);
     }
 
     /**
@@ -601,6 +602,10 @@ public class CertificateController extends CertManager {
     private int getTranslatedRow() {
         int selectedRow = CertificatesManagerSettingsPanel.getCertTable().getSelectedRow();
         return CertificatesManagerSettingsPanel.getCertTable().convertRowIndexToModel(selectedRow);
+    }
+
+    public KeyStore getDisplayedCaCerts() {
+        return displayCaStore;
     }
 
     public List<CertificateModel> getAllCertificates() {
