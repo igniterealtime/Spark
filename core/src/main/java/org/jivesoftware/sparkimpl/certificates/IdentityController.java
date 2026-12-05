@@ -4,7 +4,6 @@ import java.awt.HeadlessException;
 import java.io.File;
 import java.io.IOException;
 import java.math.BigInteger;
-import java.nio.file.Files;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.KeyStore;
@@ -212,13 +211,10 @@ public class IdentityController extends CertManager {
      * @param file with a certificate that is added and private key entry
      */
     @Override
-    public void addEntryFileToKeyStore(File file)
-        throws IOException, CertificateException, InvalidKeySpecException, NoSuchAlgorithmException, KeyStoreException, InvalidNameException {
-
-        byte[] certAndKey = Files.readAllBytes(file.toPath());
-        X509Certificate addedCert = PemHelper.parseCertificate(certAndKey);
-        PrivateKey key = PemHelper.parseKey(certAndKey);
-        addEntryToKeyStore(addedCert, key);
+    public void addEntryFileToKeyStore(File file) throws IOException, CertificateException, InvalidKeySpecException,
+        NoSuchAlgorithmException, KeyStoreException, InvalidNameException {
+        PemHelper.PemIdentity identity = PemHelper.parseIdentity(file);
+        addEntryToKeyStore(identity.getCertificate(), identity.getPrivateKey());
     }
 
     public void addEntryToKeyStore(X509Certificate addedCert, PrivateKey key) throws HeadlessException, InvalidNameException, KeyStoreException {
