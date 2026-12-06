@@ -102,11 +102,9 @@ public class ConversationHistoryPlugin implements Plugin {
 		    final JLabel label = contacts.getSelectedValue();
 		    EntityBareJid user = jidMap.get(label);
 		    if (user != null) {
-			final String contactUsername = SparkManager
-				.getUserManager().getUserNicknameFromJID(user);
-			SparkManager.getChatManager().activateChat(user,
-				contactUsername);
-			window.dispose();
+                String displayName = SparkManager.getUserManager().getDisplayName(user);
+                SparkManager.getChatManager().activateChat(user, displayName);
+                window.dispose();
 		    }
 		}
 	    }
@@ -119,8 +117,8 @@ public class ConversationHistoryPlugin implements Plugin {
                     final JLabel label = contacts.getSelectedValue();
                     EntityBareJid user = jidMap.get(label);
                     if (user != null) {
-                        final String contactUsername = SparkManager.getUserManager().getUserNicknameFromJID(user);
-                        SparkManager.getChatManager().activateChat(user, contactUsername);
+                        String displayName = SparkManager.getUserManager().getDisplayName(user);
+                        SparkManager.getChatManager().activateChat(user, displayName);
                         window.dispose();
                     }
                 }

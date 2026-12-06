@@ -153,7 +153,7 @@ public class GroupChatParticipantList extends JPanel {
         this.groupChatRoom = (GroupChatRoom) chatRoom;
         chat = groupChatRoom.getMultiUserChat();
         chat.addInvitationRejectionListener((jid1, reason, message, rejection) -> {
-            String displayName = userManager.getUserNicknameFromJID(jid1);
+            String displayName = userManager.getDisplayName(jid1);
             userHasLeft(displayName);
             chatRoom.getTranscriptWindow().insertNotificationMessage(
                 Res.getString("message.invitation.rejected", displayName, reason),
@@ -208,7 +208,7 @@ public class GroupChatParticipantList extends JPanel {
         // So the problem with this is that I have no idea what the users actual
         // jid is in most cases.
         final UserManager userManager = SparkManager.getUserManager();
-        String displayName = userManager.getUserNicknameFromJID(jid);
+        String displayName = userManager.getDisplayName(jid);
 
         groupChatRoom.getTranscriptWindow().insertNotificationMessage(Res.getString("message.invitation.join", displayName), NOTIFICATION_COLOR);
         if (roomInformation != null

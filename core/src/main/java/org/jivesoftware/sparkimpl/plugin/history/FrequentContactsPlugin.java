@@ -22,7 +22,6 @@ import org.jivesoftware.spark.plugin.Plugin;
 import org.jivesoftware.spark.ui.ContactItem;
 import org.jivesoftware.spark.ui.ContactList;
 import org.jivesoftware.spark.util.GraphicUtils;
-import org.jxmpp.jid.BareJid;
 import org.jxmpp.jid.EntityBareJid;
 import org.jxmpp.jid.impl.JidCreate;
 
@@ -37,8 +36,6 @@ import java.awt.event.MouseEvent;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collection;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -98,8 +95,8 @@ public class FrequentContactsPlugin implements Plugin {
 		    final JLabel label = contacts.getSelectedValue();
             EntityBareJid user = jidMap.get(label);
             if (user != null) {
-                String contactUsername = SparkManager.getUserManager().getUserNicknameFromJID(user);
-                SparkManager.getChatManager().activateChat(user, contactUsername);
+                String displayName = SparkManager.getUserManager().getDisplayName(user);
+                SparkManager.getChatManager().activateChat(user, displayName);
                 window.dispose();
             }
 		}
@@ -113,8 +110,8 @@ public class FrequentContactsPlugin implements Plugin {
                     final JLabel label = contacts.getSelectedValue();
                     EntityBareJid user = jidMap.get(label);
                     if (user != null) {
-                        final String contactUsername = SparkManager.getUserManager().getUserNicknameFromJID(user);
-                        SparkManager.getChatManager().activateChat(user, contactUsername);
+                        String displayName = SparkManager.getUserManager().getDisplayName(user);
+                        SparkManager.getChatManager().activateChat(user, displayName);
                         window.dispose();
                     }
                 }

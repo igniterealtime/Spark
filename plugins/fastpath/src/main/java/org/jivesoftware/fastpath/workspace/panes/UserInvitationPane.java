@@ -129,8 +129,8 @@ public class UserInvitationPane {
         final WrappedLabel inviterValueLabel = new WrappedLabel();
         inviterValueLabel.setBackground(Color.white);
 
-        String nickname = SparkManager.getUserManager().getUserNicknameFromJID(inviter);
-        inviterValueLabel.setText(nickname);
+        String displayName = SparkManager.getUserManager().getDisplayName(inviter);
+        inviterValueLabel.setText(displayName);
         topPanel.add(inviterLabel, new GridBagConstraints(0, 1, 1, 1, 0.0, 0.0, GridBagConstraints.NORTHWEST, GridBagConstraints.NONE, new Insets(2, 2, 2, 2), 0, 0));
         topPanel.add(inviterValueLabel, new GridBagConstraints(1, 1, 3, 1, 1.0, 0.0, GridBagConstraints.NORTHWEST, GridBagConstraints.HORIZONTAL, new Insets(2, 2, 2, 2), 0, 0));
 

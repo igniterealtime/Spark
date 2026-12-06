@@ -21,8 +21,7 @@ import org.jivesoftware.spark.ui.ChatFrame;
 import org.jivesoftware.spark.ui.ChatRoom;
 import org.jivesoftware.spark.ui.GlobalMessageListener;
 import org.jivesoftware.spark.util.log.Log;
-import org.jxmpp.jid.Jid;
-import org.jxmpp.jid.parts.Localpart;
+import org.jxmpp.jid.BareJid;
 
 import javax.swing.*;
 import java.util.Objects;
@@ -45,46 +44,30 @@ public class GrowlMessageListener implements GlobalMessageListener
     @Override
     public void messageReceived(final ChatRoom chatRoom, final Message message )
     {
-        SwingUtilities.invokeLater( () ->
-                                    {
+        SwingUtilities.invokeLater(() -> {
                                         final ChatFrame chatFrame = SparkManager.getChatManager().getChatContainer().getChatFrame();
-
                                         if ( !chatFrame.isInFocus() )
                                         {
                                             showGrowlNotification( message );
                                         }
-                                    } );
-
+        });
     }
 
     /**
      * Show a global Growl Notification
-     *
-     * @param message
-     *            , {@link Message} containing Body and Sender
      */
     private void showGrowlNotification( Message message )
     {
         try
         {
-            String name = SparkManager.getUserManager().getUserNicknameFromJID( message.getFrom().asBareJid() );
-            Jid jid = message.getFrom();
-
-            if ( name == null )
-            {
-                Localpart localpart = message.getFrom().getLocalpartOrNull();
-                if (localpart != null) {
-                    name = localpart.toString();
-                }
-            }
-
-            talker.sendNotificationWithCallback( name, message.getBody(), jid.toString() );
+            BareJid jid = message.getFrom().asBareJid();
+            String displayName = SparkManager.getUserManager().getDisplayName(jid);
+            talker.sendNotificationWithCallback( displayName, message.getBody(), jid.toString() );
         }
         catch ( Exception e )
         {
             Log.error( e.getMessage(), e );
         }
-
     }
 
     @Override

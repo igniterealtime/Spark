@@ -203,29 +203,19 @@ public class HistoryTranscript extends SwingWorker {
         boolean initialized = false;
 
         for (HistoryMessage message : messages) {
-            String color = "blue";
-
-            Jid from = message.getFrom();
-            String nickname = SparkManager.getUserManager()
-                    .getUserNicknameFromJID(message.getFrom().asBareJid());
+            BareJid otherJID = message.getFrom().asBareJid();
+            String displayName = SparkManager.getUserManager().getDisplayName(otherJID);
             String body = escapeHTMLTags(message.getBody());
-            if (nickname.equals(message.getFrom().toString()) || nickname.equals(message.getFrom().asBareJid().toString())) {
-                BareJid otherJID = message.getFrom().asBareJid();
+            if (displayName.equals(message.getFrom().toString()) || displayName.equals(otherJID.toString())) {
                 if (otherJID.equals(myJID)) {
-                    nickname = personalNickname;
+                    displayName = personalNickname;
                 } else {
-                    nickname = XmppStringUtils.parseLocalpart(nickname);
+                    displayName = XmppStringUtils.parseLocalpart(displayName);
                     broadcastnick = message.getFrom();
                 }
             }
-
-            if (!from.asBareJid().equals(
-                    myJID)) {
-                color = "red";
-            }
-
+            String color = !otherJID.equals(myJID) ? "red" : "blue";
             long lastPostTime = lastPost != null ? lastPost.getTime() : 0;
-
             ZoneId zone = ZoneId.systemDefault();
             LocalDate lastPostDate = Instant.ofEpochMilli(lastPostTime).atZone(zone).toLocalDate();
             LocalDate messageDate = message.getDate().toInstant().atZone(zone).toLocalDate();
@@ -234,24 +224,16 @@ public class HistoryTranscript extends SwingWorker {
                 if (initialized) {
                     builder.append("<tr><td><br></td></tr>");
                 }
-                builder.append(
-                        "<tr><td colspan=2><font face=dialog size=4 color=black><b><u>")
-                        .append(notificationDateFormatter.format(message
-                                .getDate()))
+                builder.append("<tr><td colspan=2><font face=dialog size=4 color=black><b><u>")
+                        .append(notificationDateFormatter.format(message.getDate()))
                         .append("</u></b></font></td></tr>");
                 initialized = true;
             }
-
             String value = "(" + messageDateFormatter.format(message.getDate()) + ") ";
-
             builder.append("<tr valign=top><td colspan=2>");
             builder.append("<font face=dialog size=4 color='").append(color).append("'>");
             builder.append(value);
-            if (broadcastnick == null) {
-                builder.append(nickname).append(": ");
-            } else {
-                builder.append(broadcastnick).append(": ");
-            }
+            builder.append(broadcastnick != null ? broadcastnick : displayName).append(": ");
             builder.append("</font>");
             builder.append("<font face=dialog size=4>");
             builder.append(body);

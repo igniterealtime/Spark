@@ -21,8 +21,6 @@ import org.jivesoftware.smack.SmackException;
 import org.jivesoftware.smack.packet.StanzaBuilder;
 import org.jivesoftware.smack.roster.Roster;
 import org.jivesoftware.smack.roster.RosterEntry;
-import org.jivesoftware.smack.roster.RosterGroup;
-import org.jivesoftware.smack.XMPPException;
 import org.jivesoftware.smack.packet.Presence;
 import org.jivesoftware.smack.roster.packet.RosterPacket;
 import org.jivesoftware.spark.SparkManager;
@@ -67,6 +65,7 @@ import static java.awt.event.KeyEvent.VK_ESCAPE;
 import static javax.swing.JOptionPane.ERROR_MESSAGE;
 import static org.apache.commons.lang3.StringUtils.isBlank;
 import static org.jivesoftware.spark.util.GroupUtils.loadGroupBox;
+import static org.jivesoftware.spark.util.RosterUtils.addContactToRoster;
 
 /**
  * SubscriptionDialog handles all subscription requests.
@@ -289,13 +288,8 @@ public class SubscriptionDialog {
         } else if (isBlank(group)) {
             errorMessage = Res.getString("message.specify.group");
         } else {
-            try {
-                addEntry(jid, nickname, group);
-                if (Thread.currentThread().isInterrupted()) {
-                    return false;
-                }
-            } catch (XMPPException | SmackException e) {
-                errorMessage = Res.getString("title.error") + ": " + e.getMessage();
+            if (!addContactToRoster(jid, nickname, group)) {
+                errorMessage = Res.getString("title.error");
             }
         }
         if (errorMessage != null) {
@@ -307,41 +301,4 @@ public class SubscriptionDialog {
     }
 
 
-    /**
-     * Adds a new entry to the user's Roster.
-     */
-    public void addEntry(BareJid jid, String displayName, String group) throws XMPPException.XMPPErrorException, SmackException {
-        String[] groups = {group};
-        Roster roster = SparkManager.getRoster();
-        RosterEntry userEntry = roster.getEntry(jid);
-        boolean isSubscribed = true;
-        if (userEntry != null) {
-            isSubscribed = userEntry.getGroups().isEmpty();
-        }
-        if (isSubscribed) {
-            try {
-                roster.preApproveAndCreateEntry(jid, displayName, groups);
-            } catch (InterruptedException ie) {
-                Thread.currentThread().interrupt();
-                return;
-            } catch (XMPPException | SmackException e) {
-                Log.error("Unable to add new entry " + jid, e);
-            }
-            roster.getEntry(jid);
-            return;
-        }
-        try {
-            RosterGroup rosterGroup = roster.getGroup(group);
-            if (rosterGroup == null) {
-                rosterGroup = roster.createGroup(group);
-            }
-            userEntry.setName(displayName);
-            rosterGroup.addEntry(userEntry);
-        } catch (InterruptedException ie) {
-            Thread.currentThread().interrupt();
-        } catch (XMPPException.XMPPErrorException | SmackException ex) {
-            Log.error(ex);
-            throw ex;
-        }
-    }
 }

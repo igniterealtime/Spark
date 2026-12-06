@@ -74,10 +74,8 @@ public class ConversationInvitation extends JPanel implements ContainerComponent
         this.roomName = roomName;
         this.password = password;
         this.inviter = inviter;
-
         // Set Layout
         setLayout(new GridBagLayout());
-
         // Build UI
         final JLabel titleLabel = new JLabel();
         final WrappedLabel description = new WrappedLabel();
@@ -86,7 +84,7 @@ public class ConversationInvitation extends JPanel implements ContainerComponent
         final JLabel dateLabel = new JLabel();
         final JLabel dateLabelValue = new JLabel();
 
-        String nickname = SparkManager.getUserManager().getUserNicknameFromJID(this.inviter);
+        String displayName = SparkManager.getUserManager().getDisplayName(this.inviter);
         add(titleLabel, new GridBagConstraints(0, 0, 4, 1, 1.0, 0.0, GridBagConstraints.NORTHWEST, GridBagConstraints.HORIZONTAL, new Insets(2, 5, 2, 5), 0, 0));
         add(description, new GridBagConstraints(0, 1, 4, 1, 0.0, 0.0, GridBagConstraints.NORTHWEST, GridBagConstraints.HORIZONTAL, new Insets(0, 9, 2, 5), 0, 0));
         add(dateLabel, new GridBagConstraints(0, 3, 1, 1, 0.0, 0.0, GridBagConstraints.NORTHWEST, GridBagConstraints.HORIZONTAL, new Insets(2, 5, 2, 5), 0, 0));
@@ -96,12 +94,11 @@ public class ConversationInvitation extends JPanel implements ContainerComponent
         description.setFont(new Font("dialog", Font.PLAIN, 12));
 
         titleLabel.setText(Res.getString("title.conference.invitation"));
-        description.setText(nickname + " has invited you to chat in " + roomName + ". " + nickname + " writes \"" + reason + "\"");
+        description.setText(displayName + " has invited you to chat in " + roomName + ". " + displayName + " writes \"" + reason + "\"");
 
         tabTitle = "Chat Invite";
         descriptionText = reason;
         frameTitle = Res.getString("title.conference.invitation");
-
         // Set Date Label
         dateLabel.setFont(new Font("dialog", Font.BOLD, 12));
         dateLabel.setText(Res.getString("date") + ":");
@@ -110,35 +107,28 @@ public class ConversationInvitation extends JPanel implements ContainerComponent
         final String date = formatter.format(new Date());
         dateLabelValue.setText(date);
         dateLabelValue.setFont(new Font("dialog", Font.PLAIN, 12));
-
         // Add accept and reject buttons
         joinButton = new JButton("");
         JButton declineButton = new JButton("");
         ResourceUtils.resButton(joinButton, Res.getString("button.accept"));
         ResourceUtils.resButton(declineButton, Res.getString("button.decline"));
 
-
         final JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
         buttonPanel.setOpaque(false);
         buttonPanel.add(joinButton);
         buttonPanel.add(declineButton);
         add(buttonPanel, new GridBagConstraints(2, 3, 1, 1, 1.0, 0.0, GridBagConstraints.CENTER, GridBagConstraints.NONE, new Insets(10, 5, 2, 5), 0, 0));
-
-
         add(new JLabel(), new GridBagConstraints(0, 4, 1, 1, 0.0, 1.0, GridBagConstraints.CENTER, GridBagConstraints.VERTICAL, new Insets(2, 5, 2, 5), 0, 0));
-
 
         joinButton.addActionListener(this);
         declineButton.addActionListener(this);
 
         setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, Color.lightGray));
         setBackground(Color.white);
-
         // Add to Chat window
         ChatManager chatManager = SparkManager.getChatManager();
         chatManager.getChatContainer().addContainerComponent(this);
     }
-
 
     @Override
     public void actionPerformed(ActionEvent actionEvent) {
@@ -157,12 +147,10 @@ public class ConversationInvitation extends JPanel implements ContainerComponent
                 Log.warning("unable to decline invitation from " + inviter + " to join room " + roomName, e);
             }
         }
-
         // Close Container
         ChatManager chatManager = SparkManager.getChatManager();
         chatManager.getChatContainer().closeTab(this);
     }
-
 
     @Override
     public String getTabTitle() {

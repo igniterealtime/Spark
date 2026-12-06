@@ -118,7 +118,6 @@ public class IncomingCallUI extends JPanel {
         acceptButton.setFont(new Font("Dialog", Font.BOLD, 11));
         acceptButton.setForeground(new Color(91, 175, 41));
         acceptButton.setMargin(new Insets(0, 0, 0, 0));
-
         // Build Reject Button
         rejectButton = new RolloverButton("      " + JingleRes.getString("button.accept"), TOASTER_REJECT_BUTTON);
         rejectButton.setHorizontalTextPosition(JLabel.CENTER);
@@ -136,10 +135,9 @@ public class IncomingCallUI extends JPanel {
     }
 
     private void updateWithGenericInfo() {
-        String title = SparkManager.getUserManager().getUserNicknameFromJID(jid);
+        String displayName = SparkManager.getUserManager().getDisplayName(jid);
         Icon icon = PresenceManager.getIconFromPresence(PresenceManager.getPresence(jid));
-
-        titleLabel.setText(title);
+        titleLabel.setText(displayName);
         titleLabel.setIcon(icon);
 
         avatarLabel.setIcon(SparkRes.getImageIcon(SparkRes.Icon.DEFAULT_AVATAR_64x64_IMAGE));
@@ -158,7 +156,7 @@ public class IncomingCallUI extends JPanel {
             return;
         }
         // Nickname label should show presence and nickname.
-        String nickname = SparkManager.getUserManager().getUserNicknameFromJID(jid);
+        String displayName = SparkManager.getUserManager().getDisplayName(jid);
 
         String firstName = vcard.getFirstName();
         String lastName = vcard.getLastName();
@@ -167,7 +165,7 @@ public class IncomingCallUI extends JPanel {
         } else if (ModelUtil.hasLength(firstName)) {
             titleLabel.setText(firstName);
         } else {
-            titleLabel.setText(nickname);
+            titleLabel.setText(displayName);
         }
         Icon icon = PresenceManager.getIconFromPresence(PresenceManager.getPresence(jid));
         titleLabel.setIcon(icon);

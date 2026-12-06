@@ -68,15 +68,12 @@ public class GroupChatInvitationUI extends JPanel implements ActionListener {
         this.room = room;
         this.inviter = inviter;
         this.password = password;
-
         // Build invitation time label.
         final Date now = new Date();
         String invitationDateFormat = ((SimpleDateFormat) SimpleDateFormat.getTimeInstance(SimpleDateFormat.MEDIUM)).toPattern();
         final SimpleDateFormat dateFormatter = new SimpleDateFormat(invitationDateFormat);
         final String invitationTime = dateFormatter.format(now);
-        // Get users nickname, if there is one.
-        String nickname = SparkManager.getUserManager().getUserNicknameFromJID(inviter);
-
+        String displayName = SparkManager.getUserManager().getDisplayName(inviter);
         JLabel iconLabel = new JLabel(SparkRes.getImageIcon(SparkRes.Icon.CONFERENCE_IMAGE_48x48));
 
         JTextPane titleLabel = new JTextPane();
@@ -103,8 +100,7 @@ public class GroupChatInvitationUI extends JPanel implements ActionListener {
         try {
             document.insertString(0, "[" + invitationTime + "] ", styles);
             StyleConstants.setBold(styles, true);
-            document.insertString(document.getLength(), Res.getString("message.invite.to.groupchat", nickname), styles);
-
+            document.insertString(document.getLength(), Res.getString("message.invite.to.groupchat", displayName), styles);
             if (ModelUtil.hasLength(reason)) {
                 StyleConstants.setBold(styles, false);
                 document.insertString(document.getLength(), "\nMessage: " + reason, styles);
@@ -112,7 +108,6 @@ public class GroupChatInvitationUI extends JPanel implements ActionListener {
         } catch (BadLocationException e) {
             Log.error(e);
         }
-
         acceptButton.addActionListener(this);
         rejectButton.addActionListener(this);
     }

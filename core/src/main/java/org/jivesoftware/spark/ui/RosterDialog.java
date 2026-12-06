@@ -51,9 +51,6 @@ import org.jivesoftware.resource.Default;
 import org.jivesoftware.resource.Res;
 import org.jivesoftware.resource.SparkRes;
 import org.jivesoftware.smack.SmackException;
-import org.jivesoftware.smack.roster.Roster;
-import org.jivesoftware.smack.roster.RosterEntry;
-import org.jivesoftware.smack.roster.RosterGroup;
 import org.jivesoftware.smack.XMPPException;
 import org.jivesoftware.smackx.vcardtemp.VCardManager;
 import org.jivesoftware.smackx.xdata.form.FillableForm;
@@ -90,7 +87,8 @@ import static javax.swing.JOptionPane.ERROR_MESSAGE;
 import static org.apache.commons.lang3.StringUtils.isBlank;
 import static org.jivesoftware.spark.util.GraphicUtils.addItemIfNotExists;
 import static org.jivesoftware.spark.util.GroupUtils.loadGroupBox;
-
+import static org.jivesoftware.spark.util.JidUtils.escapeToEntityBareJid;
+import static org.jivesoftware.spark.util.RosterUtils.addContactToRoster;
 
 /**
  * The RosterDialog is used to add new users to the user's XMPP Roster.
@@ -189,31 +187,7 @@ public class RosterDialog {
         jidField.addFocusListener(new FocusAdapter() {
             @Override
             public void focusLost(FocusEvent e) {
-                String jid = getJID();
-                String vcardNickname = null;
-
-                if (!publicBox.isSelected()) {
-                    // This is not a transport.
-                    String fullJID = getJID();
-                    if ( !fullJID.contains( "@" ) ) {
-                        fullJID = fullJID + "@" + SparkManager.getConnection().getXMPPServiceDomain();
-                    }
-
-                    if (!fullJID.startsWith( "@" ))
-                    {
-                        BareJid bareJid = JidCreate.bareFromOrThrowUnchecked(fullJID);
-                        vcardNickname = SparkManager.getUserManager().getNickname( bareJid );
-                    }
-                }
-
-                String nickname = nicknameField.getText();
-                if (isBlank(nickname) && !isBlank(jid)) {
-                    nickname = XmppStringUtils.parseLocalpart(jid);
-                    if (isBlank(nickname)) {
-                        nickname = jid;
-                    }
-                    nicknameField.setText(vcardNickname != null ? vcardNickname : nickname);
-                }
+                lookupDisplayName();
             }
         });
 
@@ -229,6 +203,28 @@ public class RosterDialog {
         }
 
         publicBox.addActionListener( actionEvent -> accounts.setEnabled(publicBox.isSelected()) );
+    }
+
+    private void lookupDisplayName() {
+        if (isBlank(getJID())) {
+            return;
+        }
+        // Skip nickname resolving for a transport
+        if (publicBox.isSelected()) {
+            return;
+        }
+        String nickname = nicknameField.getText();
+        if (isBlank(nickname)) {
+            BareJid bareJid = escapeToEntityBareJid(getJID());
+            if (bareJid == null) {
+                return;
+            }
+            nickname = SparkManager.getUserManager().getNickname(bareJid);
+            if (isBlank(nickname)) {
+                nickname = bareJid.getLocalpartOrThrow().asUnescapedString();
+            }
+        }
+        nicknameField.setText(nickname);
     }
 
     /**
@@ -319,30 +315,20 @@ public class RosterDialog {
     }
 
     private void addEntry() {
-        Transport transport = null;
-        AccountItem item;
-        if (publicBox.isSelected()) {
-            item = (AccountItem)accounts.getSelectedItem();
-            transport = item.getTransport();
-        }
+        Transport transport = getTransport();
         if (transport == null) {
-            String jid = getJID();
-            if ( !jid.contains( "@" ) ) {
-                jid = jid + "@" + SparkManager.getConnection().getXMPPServiceDomain();
-            }
+            BareJid bareJid = escapeToEntityBareJid(getJID());
             String nickname = nicknameField.getText();
             String group = (String)groupBox.getSelectedItem();
-
-            jid = UserManager.escapeJID(jid);
-            BareJid bareJid = JidCreate.bareFromOrThrowUnchecked(jid);
             // Add as a new entry
             addRosterEntry(bareJid, nickname, group);
         } else {
-            String jid = getJID();
+            String jid;
             try {
-                jid = Gateway.getJID(transport.getXMPPServiceDomain(), jid);
+                jid = Gateway.getJID(transport.getXMPPServiceDomain(), getJID());
             } catch (Exception e) {
                 Log.error(e);
+                return;
             }
 
             String nickname = nicknameField.getText();
@@ -350,6 +336,15 @@ public class RosterDialog {
             BareJid bareJid = JidCreate.bareFromOrThrowUnchecked(jid);
             addRosterEntry(bareJid, nickname, group);
         }
+    }
+
+    private Transport getTransport() {
+        if (!publicBox.isSelected()) {
+            return null;
+        }
+        AccountItem item = (AccountItem) accounts.getSelectedItem();
+        Transport transport = item.getTransport();
+        return transport;
     }
 
     /**
@@ -359,11 +354,11 @@ public class RosterDialog {
         return jidField.getText().trim();
     }
 
-    private void addRosterEntry(final BareJid jid, final String nickname, final String group) {
+    public void addRosterEntry(final BareJid jid, final String nickname, final String group) {
         final SwingWorker rosterEntryThread = new SwingWorker() {
             @Override
             public Object construct() {
-                return addEntry(jid, nickname, group);
+                return addContactToRoster(jid, nickname, group);
             }
 
             @Override
@@ -373,7 +368,6 @@ public class RosterDialog {
                 }
             }
         };
-
         rosterEntryThread.start();
     }
 
@@ -451,56 +445,6 @@ public class RosterDialog {
     }
 
 
-    /**
-     * Adds a new entry to the users Roster.
-     * The contact is added asynchronously, the roaster will be updated accordingly.
-     * If the account doesn't exist on a server we'll not see an error.
-     *
-     * @return true if the new contact added or updated RosterEntry.
-     */
-    public boolean addEntry(BareJid jid, String nickname, String group) {
-        Roster roster = SparkManager.getRoster();
-        RosterEntry userEntry = roster.getEntry(jid);
-        boolean isNewContact = userEntry == null || userEntry.getGroups().isEmpty();
-        if (isNewContact) {
-            try {
-                addContactToRoster(jid, nickname, new String[]{group}, roster);
-                return true;
-            } catch (InterruptedException ie) {
-                Thread.currentThread().interrupt();
-                return false;
-            } catch (XMPPException | SmackException e) {
-                Log.error("Unable to add contact to contact list " + jid, e);
-                return false;
-            }
-        }
-        // Already known contact, ensure that it has the specified nickname and added to the group
-        try {
-            userEntry.setName(nickname);
-            RosterGroup rosterGroup = roster.createGroup(group);
-            rosterGroup.addEntry(userEntry);
-            return true;
-        } catch (InterruptedException ie) {
-            Thread.currentThread().interrupt();
-            return false;
-        } catch (XMPPException | SmackException ex) {
-            Log.error("Unable to update contact nickname and group" + jid, ex);
-            return false;
-        }
-    }
-
-    private void addContactToRoster(BareJid contactJid, String displayName, String[] parentNames, Roster roster) throws SmackException, XMPPException.XMPPErrorException, InterruptedException {
-        if (roster.isSubscriptionPreApprovalSupported()) {
-            try {
-                roster.preApproveAndCreateEntry(contactJid, displayName, parentNames);
-                return;
-            } catch (SmackException.FeatureNotSupportedException ignored) {
-                // never happens because we checked isSubscriptionPreApprovalSupported
-            }
-        }
-        roster.createItemAndRequestSubscription(contactJid, displayName, parentNames);
-    }
-
     public List<AccountItem> getAccounts() {
         List<AccountItem> list = new ArrayList<>();
         for (Transport transport : TransportUtils.getTransports()) {
@@ -527,12 +471,7 @@ public class RosterDialog {
         String nickname = nicknameField.getText();
         String group = (String) groupBox.getSelectedItem();
 
-        Transport transport = null;
-        if (publicBox.isSelected()) {
-            AccountItem item = (AccountItem) accounts.getSelectedItem();
-            transport = item.getTransport();
-        }
-
+        Transport transport = getTransport();
         if (transport == null) {
             if (!contact.contains("@")) {
                 contact = contact + "@" + SparkManager.getConnection().getXMPPServiceDomain();

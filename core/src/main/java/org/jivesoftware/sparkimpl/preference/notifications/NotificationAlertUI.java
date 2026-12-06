@@ -76,11 +76,9 @@ public class NotificationAlertUI extends JPanel {
         topLabel.setHorizontalTextPosition(JLabel.RIGHT);
         topLabel.setFont(new Font("Dialog", Font.BOLD, 15));
         topLabel.setForeground(Color.DARK_GRAY);
-
         // Add Caller Block
         buildInnerBlock();
     }
-
 
     /**
      * Builds the part of the incoming call UI with the Callers information.
@@ -102,7 +100,6 @@ public class NotificationAlertUI extends JPanel {
         titleLabel.setForeground(COLOR_NOTIFICATION_TITLE);
         titleLabel.setFont(new Font("Dialog", Font.BOLD, 16));
 
-
         if (vcard != null) {
             handleVCardInformation(vcard);
         }
@@ -114,17 +111,14 @@ public class NotificationAlertUI extends JPanel {
         add(panel, new GridBagConstraints(0, 1, 1, 1, 1.0, 1.0, NORTHWEST, BOTH, new Insets(5, 5, 5, 5), 0, 0));
     }
 
-
     private void updateWithGenericInfo() {
-        String title = SparkManager.getUserManager().getUserNicknameFromJID(jid);
-
-        titleLabel.setText(title);
+        String displayName = SparkManager.getUserManager().getDisplayName(jid);
+        titleLabel.setText(displayName);
 
         avatarLabel.setIcon(SparkRes.getImageIcon(SparkRes.Icon.DEFAULT_AVATAR_64x64_IMAGE));
         avatarLabel.invalidate();
         avatarLabel.validate();
         avatarLabel.repaint();
-
 
         invalidate();
         validate();
@@ -136,16 +130,13 @@ public class NotificationAlertUI extends JPanel {
             updateWithGenericInfo();
             return;
         }
-
-        // Nickname label should show presence and nickname.
-        String nickname = SparkManager.getUserManager().getUserNicknameFromJID(jid);
-
+        String displayName = SparkManager.getUserManager().getDisplayName(jid);
         String fullName = vcard.getField("FN");
         if (ModelUtil.hasLength(fullName)) {
             titleLabel.setText(fullName);
         }
         else {
-            titleLabel.setText(nickname);
+            titleLabel.setText(displayName);
         }
 
         String username = titleLabel.getText();
@@ -160,9 +151,16 @@ public class NotificationAlertUI extends JPanel {
         String emailAddress = vcard.getEmailHome();
         if (ModelUtil.hasLength(emailAddress)) {
             emailAddressLabel.setText(emailAddress);
-
-            final String unselectedText = "<html><body><font color=" + GraphicUtils.toHTMLColor(COLOR_LINK) + "><u>" + emailAddress + "</u></font></body></html>";
-            final String hoverText = "<html><body><font color=red><u>" + emailAddress + "</u></font></body></html>";
+            String unselectedText = "<html><body>" +
+                "<font color=" + GraphicUtils.toHTMLColor(COLOR_LINK) + ">" +
+                "<u>" + emailAddress + "</u>" +
+                "</font>" +
+                "</body></html>";
+            final String hoverText = "<html><body>" +
+                "<font color=red>" +
+                "<u>" + emailAddress + "</u>" +
+                "</font>" +
+                "</body></html>";
             emailAddressLabel.addMouseListener(new MouseAdapter() {
                 @Override
 				public void mouseEntered(MouseEvent e) {
@@ -228,13 +226,10 @@ public class NotificationAlertUI extends JPanel {
 	public void paintComponent(Graphics g) {
         BufferedImage cache = new BufferedImage(2, getHeight(), BufferedImage.TYPE_INT_RGB);
         Graphics2D g2d = cache.createGraphics();
-
         GradientPaint paint = new GradientPaint(0, 0, COLOR_GRADIENT, 0, getHeight(), Color.white, true);
-
         g2d.setPaint(paint);
         g2d.fillRect(0, 0, getWidth(), getHeight());
         g2d.dispose();
-
         g.drawImage(cache, 0, 0, getWidth(), getHeight(), null);
     }
 }

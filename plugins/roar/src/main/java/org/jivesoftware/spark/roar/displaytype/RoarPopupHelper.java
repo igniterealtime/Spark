@@ -15,26 +15,21 @@ public final class RoarPopupHelper {
 
     /**
      * Returns the Nickname of the person sending the message
-     * 
-     * @param room
-     *            the ChatRoom the message was sent in
-     * @param message
-     *            the actual message
-     * @return nickname
      */
     public static String getNickname(ChatRoom room, Message message) {
-        String nickname = SparkManager.getUserManager().getUserNicknameFromJID(message.getFrom().asBareJid());
+        String displayName;
         if (room.getChatType() == Message.Type.groupchat) {
-            nickname = message.getFrom().getResourceOrEmpty().toString();
+            displayName = message.getFrom().getResourceOrEmpty().toString();
+        } else {
+            displayName = SparkManager.getUserManager().getDisplayName(message.getFrom().asBareJid());
         }
 
         final JivePropertiesExtension extension = message.getExtension(JivePropertiesExtension.class);
         final boolean broadcast = extension != null && extension.getProperty( "broadcast" ) != null;
-
         if ((broadcast || message.getType() == Message.Type.normal || message.getType() == Message.Type.headline)
                 && message.getBody() != null) {
-            nickname = Res.getString("broadcast") + " - " + nickname;
+            displayName = Res.getString("broadcast") + " - " + displayName;
         }
-        return nickname;
+        return displayName;
     }
 }

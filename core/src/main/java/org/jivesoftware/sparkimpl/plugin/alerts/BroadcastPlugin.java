@@ -56,7 +56,6 @@ import org.jivesoftware.spark.ui.rooms.ChatRoomImpl;
 import org.jivesoftware.spark.ui.status.StatusBar;
 import org.jivesoftware.spark.util.BrowserLauncher;
 import org.jivesoftware.spark.util.JidUtils;
-import org.jivesoftware.spark.util.ModelUtil;
 import org.jivesoftware.spark.util.ResourceUtils;
 import org.jivesoftware.spark.util.log.Log;
 import org.jivesoftware.sparkimpl.plugin.manager.Enterprise;
@@ -68,11 +67,8 @@ import org.jxmpp.jid.Jid;
 import org.jxmpp.jid.impl.JidCreate;
 import org.jxmpp.jid.parts.Localpart;
 import org.jxmpp.jid.parts.Resourcepart;
-import org.jxmpp.jid.util.JidUtil;
-import org.jxmpp.util.XmppStringUtils;
 import org.jivesoftware.spark.ui.BroadcastHistoryFrame;
 
-import static org.apache.commons.lang3.StringUtils.isBlank;
 import static org.apache.commons.lang3.StringUtils.countMatches;
 import static org.jivesoftware.spark.Event.MSG_INCOMING;
 
@@ -201,8 +197,8 @@ public class BroadcastPlugin extends SparkTabHandler implements Plugin, StanzaLi
             Log.warning("Invalid JID: " + jid);
             return;
         }
-        String nickname = SparkManager.getUserManager().getUserNicknameFromJID(entityBareJid);
-        ChatRoom chatRoom = SparkManager.getChatManager().createChatRoom(entityBareJid, nickname, nickname);
+        String displayName = SparkManager.getUserManager().getDisplayName(entityBareJid);
+        ChatRoom chatRoom = SparkManager.getChatManager().createChatRoom(entityBareJid, displayName, displayName);
         SparkManager.getChatManager().getChatContainer().activateChatRoom(chatRoom);
     }
 
@@ -256,7 +252,7 @@ public class BroadcastPlugin extends SparkTabHandler implements Plugin, StanzaLi
      */
     private void userToUserBroadcast(Message message, Type type, Jid from) {
         EntityBareJid jid = from.asEntityBareJidOrThrow();
-        Resourcepart nickname = SparkManager.getUserManager().getUserNicknameAsResourcepartFromJID(jid);
+        Resourcepart nickname = SparkManager.getUserManager().getDisplayNameAsResourcepart(jid);
         ChatManager chatManager = SparkManager.getChatManager();
         ChatContainer container = chatManager.getChatContainer();
 

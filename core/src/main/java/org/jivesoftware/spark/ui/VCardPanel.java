@@ -177,7 +177,6 @@ public class VCardPanel extends JPanel {
         });
 
         String fullName = vcard.getField("FN");
-
         final JLabel usernameLabel = new JLabel();
         usernameLabel.setHorizontalTextPosition(JLabel.LEFT);
         usernameLabel.setFont(new Font("Dialog", Font.BOLD, 15));
@@ -186,8 +185,8 @@ public class VCardPanel extends JPanel {
             usernameLabel.setText(fullName);
         }
         else {
-            String nickname = SparkManager.getUserManager().getUserNicknameFromJID(jid);
-            usernameLabel.setText(nickname);
+            String displayName = SparkManager.getUserManager().getDisplayName(jid);
+            usernameLabel.setText(displayName);
         }
         usernameLabel.setToolTipText("xmpp:" + jid);
 

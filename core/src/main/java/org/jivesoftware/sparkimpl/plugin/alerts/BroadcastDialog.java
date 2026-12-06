@@ -350,8 +350,8 @@ public class BroadcastDialog extends JPanel {
                 Thread.currentThread().interrupt();
                 return false;
             }
-            String nickname = SparkManager.getUserManager().getUserNicknameFromJID(jid);
-            recipients.add(nickname);
+            String displayName = SparkManager.getUserManager().getDisplayName(jid);
+            recipients.add(displayName);
         }
         DateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd"+" - "+"HH:mm");
         Date date = new Date();

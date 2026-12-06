@@ -15,9 +15,7 @@
 package org.jivesoftware.spark.plugin.jingle;
 
 import org.jivesoftware.resource.SparkRes;
-import org.jivesoftware.smack.ConnectionListener;
 import org.jivesoftware.smack.SmackException;
-import org.jivesoftware.smack.XMPPConnection;
 import org.jivesoftware.smack.XMPPException;
 import org.jivesoftware.smack.filter.StanzaTypeFilter;
 import org.jivesoftware.smack.packet.Presence;
@@ -39,6 +37,7 @@ import org.jivesoftware.spark.phone.Phone;
 import org.jivesoftware.spark.phone.PhoneManager;
 import org.jivesoftware.spark.plugin.Plugin;
 import org.jivesoftware.spark.ui.ChatRoom;
+import org.jivesoftware.spark.ui.transctipt.TranscriptWindow;
 import org.jivesoftware.spark.util.SwingWorker;
 import org.jivesoftware.spark.util.log.Log;
 import org.jivesoftware.sparkimpl.plugin.gateways.transports.TransportUtils;
@@ -68,7 +67,7 @@ import java.util.Map;
 /**
  * A simple Jingle Plugin for Spark that uses server Media Proxy for the transport and NAT Traversal
  */
-public class JinglePlugin implements Plugin, Phone, ConnectionListener {
+public class JinglePlugin implements Plugin, Phone  {
     private static final String JINGLE_NAMESPACE = "http://www.xmpp.org/extensions/xep-0166.html#ns";
     private JingleManager jingleManager;
     private String stunServer = "";
@@ -153,7 +152,6 @@ public class JinglePlugin implements Plugin, Phone, ConnectionListener {
         jingleLoadingThread.start();
         // Add Presence listener for better service discovery.
         addPresenceListener();
-        SparkManager.getConnection().addConnectionListener(this);
     }
 
     /**
@@ -215,7 +213,6 @@ public class JinglePlugin implements Plugin, Phone, ConnectionListener {
                 }
             }
         };
-
         action.putValue(Action.NAME, "<html><b>" + JingleRes.getString("label.computer.to.computer") + "</b></html>");
         action.putValue(Action.SMALL_ICON, SparkRes.getImageIcon(SparkRes.Icon.COMPUTER_IMAGE_16x16));
         List<Action> actions = List.of(action);
@@ -223,7 +220,7 @@ public class JinglePlugin implements Plugin, Phone, ConnectionListener {
     }
 
 
-    public void placeCall(BareJid bareJid) throws SmackException {
+    public void placeCall(EntityBareJid bareJid) throws SmackException {
         // cancel call request if no Media Locator available
         if (PhoneManager.isUseStaticLocator() && PhoneManager.isUsingMediaLocator()) {
             return;
@@ -246,7 +243,7 @@ public class JinglePlugin implements Plugin, Phone, ConnectionListener {
             return;
         }
 
-        org.jivesoftware.spark.ui.transctipt.TranscriptWindow transcriptWindow = room.getTranscriptWindow();
+        TranscriptWindow transcriptWindow = room.getTranscriptWindow();
         StyledDocument doc = (StyledDocument) transcriptWindow.getDocument();
         Style style = doc.addStyle("StyleName", null);
 
@@ -308,11 +305,6 @@ public class JinglePlugin implements Plugin, Phone, ConnectionListener {
                 }
             }
         }, new StanzaTypeFilter(Presence.class));
-    }
-
-    @Override
-    public void connected(XMPPConnection xmppConnection) {
-        SparkManager.addFeature(JINGLE_NAMESPACE);
     }
 
 }

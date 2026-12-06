@@ -113,8 +113,8 @@ public class VCardViewer extends JPanel {
             usernameLabel.setText(fullName);
         }
         else {
-            String nickname = SparkManager.getUserManager().getUserNicknameFromJID(jid);
-            usernameLabel.setText(nickname);
+            String displayName = SparkManager.getUserManager().getDisplayName(jid);
+            usernameLabel.setText(displayName);
         }
 
         final Icon icon = SparkManager.getChatManager().getIconForContactHandler(jid);

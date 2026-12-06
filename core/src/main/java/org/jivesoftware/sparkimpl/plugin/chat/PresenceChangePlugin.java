@@ -126,19 +126,18 @@ public class PresenceChangePlugin implements Plugin {
                     }
                     removeLater.add(jid);
                     // sparkContacts.remove(jid);
-                    String nickname = SparkManager.getUserManager().getUserNicknameFromJID(jid);
+                    String displayName = SparkManager.getUserManager().getDisplayName(jid);
                     String time = SparkManager.DATE_SECOND_FORMATTER.format(new Date());
-                    String infoText = Res.getString("message.user.now.available.to.chat", nickname, time);
+                    String infoText = Res.getString("message.user.now.available.to.chat", displayName, time);
                     if (localPref.isShowToasterPopup()) {
-                        EventQueue.invokeLater(() ->
-                        {
-                            showToaster(nickname, infoText, jid.asEntityBareJidOrThrow());
+                        EventQueue.invokeLater(() -> {
+                            showToaster(displayName, infoText, jid.asEntityBareJidOrThrow());
                         });
                     }
 
                     ChatRoom room = SparkManager.getChatManager().getChatRoom(jid.asEntityBareJidOrThrow());
                     if (localPref.isWindowTakesFocus()) {
-                        EventQueue.invokeLater(() -> SparkManager.getChatManager().activateChat(jid, nickname));
+                        EventQueue.invokeLater(() -> SparkManager.getChatManager().activateChat(jid, displayName));
                     }
                     EventQueue.invokeLater(() -> room.getTranscriptWindow().insertNotificationMessage(infoText, ChatManager.NOTIFICATION_COLOR));
                 }

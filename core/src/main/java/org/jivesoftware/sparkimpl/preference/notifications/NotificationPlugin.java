@@ -97,7 +97,6 @@ public class NotificationPlugin implements Plugin, StanzaListener {
         }
         BareJid bareJid = jid.asBareJid();
         boolean isOnline = onlineUsers.contains(bareJid);
-
         if (presence.isAvailable()) {
             if (preferences.isOnlineNotificationsOn()) {
                 if (!isOnline) {
@@ -195,8 +194,8 @@ public class NotificationPlugin implements Plugin, StanzaListener {
 
         @Override
 		public void actionPerformed(ActionEvent e) {
-            String nickname = SparkManager.getUserManager().getUserNicknameFromJID(jid);
-            SparkManager.getChatManager().activateChat(jid, nickname);
+            String displayName = SparkManager.getUserManager().getDisplayName(jid);
+            SparkManager.getChatManager().activateChat(jid, displayName);
         }
     }
 }

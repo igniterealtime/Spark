@@ -28,8 +28,6 @@ public class JingleStateManager {
     }
 
     public static JingleStateManager getInstance() {
-        // Synchronize on LOCK to ensure that we don't end up creating
-        // two singletons.
         synchronized (LOCK) {
             if (null == singleton) {
                 JingleStateManager controller = new JingleStateManager();
@@ -60,9 +58,6 @@ public class JingleStateManager {
     /**
      * Returns the jingle state of a <code>ChatRoom</code>. If no jingle session is taking place,
      * this method will return null.
-     *
-     * @param room the <code>ChatRoom</code>.
-     * @return the JingleRoomState.
      */
     public JingleRoomState getJingleRoomState(ChatRoom room) {
         return jingleRooms.get(room);

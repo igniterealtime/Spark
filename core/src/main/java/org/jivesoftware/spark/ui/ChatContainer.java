@@ -292,9 +292,9 @@ public class ChatContainer extends SparkTabbedPane implements MessageListener, C
         String tooltip;
         if (room instanceof ChatRoomImpl) {
             EntityBareJid participantJid = ((ChatRoomImpl) room).getParticipantJID();
-            String nickname = SparkManager.getUserManager().getUserNicknameFromJID(participantJid);
+            String displayName = SparkManager.getUserManager().getDisplayName(participantJid);
             tooltip = "<html><body>" +
-                "<b>Contact:&nbsp;</b>" + nickname + "<br>" +
+                "<b>Contact:&nbsp;</b>" + displayName + "<br>" +
                 "<b>JID:&nbsp;</b>" + room.getJid() +
                 "</body></html>";
         } else {

@@ -25,7 +25,6 @@ import org.jivesoftware.smack.packet.Presence;
 import org.jivesoftware.smack.packet.StanzaBuilder;
 import org.jivesoftware.smack.roster.Roster;
 import org.jivesoftware.smack.roster.RosterEntry;
-import org.jivesoftware.smack.roster.RosterGroup;
 import org.jivesoftware.smack.util.PacketParserUtils;
 import org.jivesoftware.smack.xml.XmlPullParser;
 import org.jivesoftware.smackx.commands.AdHocCommand;
@@ -59,7 +58,8 @@ import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
-import javax.swing.*;
+
+import static org.jivesoftware.spark.util.RosterUtils.addContactToRoster;
 
 /**
  * Class to handle URI-Mappings defined by
@@ -221,9 +221,9 @@ public class UriManager {
 
     private static ChatRoom openChat(Jid jid) {
         EntityBareJid bareJid = jid.asEntityBareJidOrThrow();
-        String nickname = SparkManager.getUserManager().getUserNicknameFromJID(bareJid);
+        String displayName = SparkManager.getUserManager().getDisplayName(bareJid);
         ChatManager chatManager = SparkManager.getChatManager();
-        ChatRoom chatRoom = chatManager.createChatRoom(bareJid, nickname, nickname);
+        ChatRoom chatRoom = chatManager.createChatRoom(bareJid, displayName, displayName);
         chatManager.getChatContainer().activateChatRoom(chatRoom);
         return chatRoom;
     }
@@ -376,24 +376,9 @@ public class UriManager {
             return;
         }
         BareJid bareJid = jid.asBareJid();
-
         String name = retrieveParam(uri, "name");
         String group = retrieveParam(uri, "group");
-
-        Roster roster = SparkManager.getRoster();
-        roster.preApproveAndCreateEntry(bareJid, name, new String[]{group});
-        RosterGroup rosterGroup = roster.getGroup(group);
-        if (rosterGroup == null) {
-            rosterGroup = roster.createGroup(group);
-        }
-
-        RosterEntry userEntry = roster.getEntry(bareJid);
-        if (userEntry == null) {
-            roster.preApproveAndCreateEntry(bareJid, name, new String[]{group});
-        } else {
-            userEntry.setName(name);
-            rosterGroup.addEntry(userEntry);
-        }
+        addContactToRoster(bareJid, name, group);
     }
 
     /**

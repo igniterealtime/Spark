@@ -61,11 +61,10 @@ public class InvitationManager {
         }
 
 
-        String username = SparkManager.getUserManager().getUserNicknameFromJID(jid.asBareJid());
-
-        String notification = FpRes.getString("message.user.has.been.invited", username);
+        String displayName = SparkManager.getUserManager().getDisplayName(jid.asBareJid());
+        String notification = FpRes.getString("message.user.has.been.invited", displayName);
         if (transfer) {
-            notification = FpRes.getString("message.waiting.for.user", username);
+            notification = FpRes.getString("message.waiting.for.user", displayName);
         }
         chatRoom.getTranscriptWindow().insertNotificationMessage(notification, ChatManager.NOTIFICATION_COLOR);
     }
@@ -100,11 +99,10 @@ public class InvitationManager {
         }
 
 
-        String username = SparkManager.getUserManager().getUserNicknameFromJID(jid.asBareJid());
-
-        String notification = FpRes.getString("message.user.has.been.invited", username);
+        String displayName = SparkManager.getUserManager().getDisplayName(jid.asBareJid());
+        String notification = FpRes.getString("message.user.has.been.invited", displayName);
         if (transfer) {
-            notification = FpRes.getString("message.waiting.for.user", username);
+            notification = FpRes.getString("message.waiting.for.user", displayName);
         }
         chatRoom.getTranscriptWindow().insertNotificationMessage(notification, ChatManager.NOTIFICATION_COLOR);
     }
@@ -137,15 +135,11 @@ public class InvitationManager {
             Log.error(e);
         }
 
-
-        String username = SparkManager.getUserManager().getUserNicknameFromJID(jid.asBareJid());
-
-        String notification = FpRes.getString("message.user.has.been.invited", username);
+        String displayName = SparkManager.getUserManager().getDisplayName(jid.asBareJid());
+        String notification = FpRes.getString("message.user.has.been.invited", displayName);
         if (transfer) {
-            notification = FpRes.getString("message.waiting.for.user", username);
+            notification = FpRes.getString("message.waiting.for.user", displayName);
         }
         chatRoom.getTranscriptWindow().insertNotificationMessage(notification, ChatManager.NOTIFICATION_COLOR);
     }
-
-
 }

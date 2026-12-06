@@ -1,11 +1,11 @@
 /**
  * Copyright (C) 2004-2011 Jive Software. All rights reserved.
  *
- * Licensed under the Apache License, Version 2.0 (the "License");
+ * Licensed under the Apache License, Version 2 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *     http://www.apache.org/licenses/LICENSE-2.0
+ *     http://www.apache.org/licenses/LICENSE-2
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -38,7 +38,6 @@ import org.jivesoftware.spark.ChatManager;
 import org.jivesoftware.spark.PresenceManager;
 import org.jivesoftware.spark.SparkManager;
 import org.jivesoftware.spark.ui.*;
-import org.jivesoftware.spark.util.ModelUtil;
 import org.jivesoftware.spark.util.log.Log;
 import org.jivesoftware.sparkimpl.plugin.manager.Enterprise;
 import org.jivesoftware.sparkimpl.plugin.transcripts.ChatTranscript;
@@ -58,6 +57,8 @@ import java.text.DateFormat;
 import java.util.Date;
 import java.util.concurrent.CopyOnWriteArrayList;
 
+import static java.awt.GridBagConstraints.HORIZONTAL;
+import static java.awt.GridBagConstraints.NORTHWEST;
 import static org.apache.commons.lang3.StringUtils.isBlank;
 import static org.apache.commons.lang3.Strings.CS;
 import static org.jivesoftware.spark.util.StringUtils.replaceMe;
@@ -674,7 +675,7 @@ public class ChatRoomImpl extends ChatRoom {
     protected void loadHistory() {
     	// Add VCard Panel
     	vcardPanel = new VCardPanel(participantJID.asEntityBareJidIfPossible());
-    	getToolBar().add(vcardPanel, new GridBagConstraints(0, 1, 1, 1, 1.0, 0.0, GridBagConstraints.NORTHWEST, GridBagConstraints.HORIZONTAL, new Insets(0, 2, 0, 2), 0, 0));
+    	getToolBar().add(vcardPanel, new GridBagConstraints(0, 1, 1, 1, 1, 0, NORTHWEST, HORIZONTAL, new Insets(0, 2, 0, 2), 0, 0));
 
        	if (!Default.getBoolean(Default.HISTORY_DISABLED) && Enterprise.containsFeature(Enterprise.HISTORY_TRANSCRIPTS_FEATURE)) {
     		final LocalPreferences localPreferences = SettingsManager.getLocalPreferences();
@@ -691,38 +692,39 @@ public class ChatRoomImpl extends ChatRoom {
 
             EntityBareJid myJID = SparkManager.getSessionManager().getUserBareAddress();
     		for (HistoryMessage message : chatTranscript.getMessages()) {
-    			String nickname = SparkManager.getUserManager().getUserNicknameFromJID(message.getFrom().asBareJid());
-    			String messageBody = message.getBody();
-    			if (nickname.equals(message.getFrom().toString()) || nickname.equals(message.getFrom().asBareJid().toString())) {
-    				BareJid otherJID = message.getFrom().asBareJid();
+                BareJid otherJID = message.getFrom().asBareJid();
+                String displayName = SparkManager.getUserManager().getDisplayName(otherJID);
+                String messageBody = message.getBody();
+                if (displayName.equals(message.getFrom().toString()) || displayName.equals(otherJID.toString())) {
     				if (otherJID.equals(myJID)) {
-    					nickname = personalNickname;
+    					displayName = personalNickname;
     				}
     				else {
     				    Resourcepart resourcepart = message.getFrom().getResourceOrNull();
                         Localpart localpart = message.getFrom().getLocalpartOrNull();
     				    if (resourcepart == null) {
     				        if (localpart != null) {
-    				            nickname = localpart.toString();
+    				            displayName = localpart.toString();
     				        }
     				    } else {
                             if(privateChat){
-                                nickname = resourcepart.toString();
+                                displayName = resourcepart.toString();
                             } else {
                                 if(localpart != null){
-                                    nickname = localpart.toString();
+                                    displayName = localpart.toString();
                                 }
                             }
     				    }
     				}
     			}
                 if (CS.startsWith(messageBody, "/me ")) {
-                    messageBody = replaceMe(messageBody, nickname);
+                    messageBody = replaceMe(messageBody, displayName);
     			}
     			final Date messageDate = message.getDate();
-    			getTranscriptWindow().insertHistoryMessage(nickname, messageBody, messageDate);
+    			getTranscriptWindow().insertHistoryMessage(displayName, messageBody, messageDate);
     		}
-    		if (!chatTranscript.getMessages().isEmpty()) { // Check if we have history mesages
+            // Check if we have history messages
+            if (!chatTranscript.getMessages().isEmpty()) {
     			getTranscriptWindow().insertHorizontalLine();
     		}
     		chatTranscript.release();

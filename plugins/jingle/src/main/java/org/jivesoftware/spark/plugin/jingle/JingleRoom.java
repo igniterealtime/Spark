@@ -41,10 +41,10 @@ import static org.jivesoftware.spark.plugin.jingle.JingleRes.*;
  */
 public class JingleRoom extends JPanel {
     private static final String CONNECTED = "Connected";
-    protected final Color greenColor = new Color(91, 175, 41);
-    protected final Color orangeColor = new Color(229, 139, 11);
-    protected final Color blueColor = new Color(64, 103, 162);
-    protected final Color redColor = new Color(211, 0, 0);
+    private static final Color greenColor = new Color(91, 175, 41);
+    private static final Color orangeColor = new Color(229, 139, 11);
+    private static final Color blueColor = new Color(64, 103, 162);
+    private static final Color redColor = new Color(211, 0, 0);
     private JLabel connectedLabel;
     private String phoneNumber;
     private final PreviousConversationPanel historyPanel;
@@ -54,9 +54,7 @@ public class JingleRoom extends JPanel {
     private boolean callWasTransferred;
 
     private final ChatRoom chatRoom;
-
     private final JingleSession session;
-
     private final JavaMixer mixer = new JavaMixer();
 
     public JingleRoom(JingleSession session, ChatRoom chatRoom) {
@@ -88,7 +86,7 @@ public class JingleRoom extends JPanel {
         // Add phone label
         JLabel phoneLabel = new JLabel();
         phoneLabel.setFont(new Font("Arial", Font.BOLD, 13));
-        phoneLabel.setForeground(new Color(64, 103, 162));
+        phoneLabel.setForeground(blueColor);
         panel.add(phoneLabel, new GridBagConstraints(0, 0, 1, 1, 0, 0, NORTHWEST, NONE, new Insets(0, 2, 2, 2), 0, 0));
         // Add Connected Label
         connectedLabel = new JLabel(CONNECTED);
@@ -183,7 +181,6 @@ public class JingleRoom extends JPanel {
         hangUpButton.setEnabled(true);
         muteButton.setEnabled(true);
         setStatus(CONNECTED, false);
-
         // Add a notification to ChatRoom if one exists.
         if (chatRoom != null) {
             final SimpleDateFormat formatter = new SimpleDateFormat("h:mm a");
@@ -208,12 +205,10 @@ public class JingleRoom extends JPanel {
         muteButton.setOpaque(false);
 
         setStatus("Call Ended", redColor);
-
         // Add a notification to ChatRoom if one exists.
         if (chatRoom != null) {
             final SimpleDateFormat formatter = new SimpleDateFormat("h:mm a");
             String time = formatter.format(new Date());
-
             chatRoom.getTranscriptWindow().insertNotificationMessage("Call ended at " + time, ChatManager.NOTIFICATION_COLOR);
         }
     }
@@ -252,7 +247,6 @@ public class JingleRoom extends JPanel {
         muteButton.invalidate();
         muteButton.validate();
         muteButton.repaint();
-
         // Notify state change
         SparkManager.getChatManager().notifySparkTabHandlers(chatRoom);
     }

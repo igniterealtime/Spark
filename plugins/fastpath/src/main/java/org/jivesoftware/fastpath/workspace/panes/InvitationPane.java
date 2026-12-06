@@ -88,11 +88,10 @@ public class InvitationPane {
         inviterLabel.setFont(new Font("Dialog", Font.BOLD, 11));
         final WrappedLabel inviterValueLabel = new WrappedLabel();
 
-        String nickname = SparkManager.getUserManager().getUserNicknameFromJID(inviter);
-        inviterValueLabel.setText(nickname);
+        String displayName = SparkManager.getUserManager().getDisplayName(inviter);
+        inviterValueLabel.setText(displayName);
         transcriptAlert.add(inviterLabel, new GridBagConstraints(0, 1, 1, 1, 0.0, 0.0, GridBagConstraints.NORTHWEST, GridBagConstraints.NONE, new Insets(2, 2, 2, 2), 0, 0));
         transcriptAlert.add(inviterValueLabel, new GridBagConstraints(1, 1, 3, 1, 1.0, 0.0, GridBagConstraints.NORTHWEST, GridBagConstraints.HORIZONTAL, new Insets(2, 2, 2, 2), 0, 0));
-
 
         final JLabel nameLabel = new JLabel(FpRes.getString("room") + ":");
         nameLabel.setFont(new Font("Dialog", Font.BOLD, 11));
@@ -214,7 +213,6 @@ public class InvitationPane {
         chatRoom.setTabTitle(title);
         chatRoom.setTabIcon(SparkRes.getImageIcon(SparkRes.Icon.FASTPATH_IMAGE_16x16));
         chatRoom.getChatWindowPanel().add(transcriptAlert, new GridBagConstraints(0, 9, 1, 1, 1.0, 1.0, GridBagConstraints.NORTHWEST, GridBagConstraints.BOTH, new Insets(1, 0, 1, 0), 0, 0));
-
         // set invisible
         chatRoom.getSplitPane().getRightComponent().setVisible(false);
         chatRoom.getBottomPanel().setVisible(false);
@@ -274,7 +272,6 @@ public class InvitationPane {
                     FillableForm form = muc.getConfigurationForm().getFillableForm();
                     List<String> listStrings = JidUtil.toStringList(list);
                     form.setAnswer(MUC_ROOMCONFIG_ROOMOWNERS, listStrings);
-
                     // new DataFormDialog(groupChat, form);
                     muc.sendConfigurationForm(form);
                 }

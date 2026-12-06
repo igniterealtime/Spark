@@ -33,7 +33,6 @@ import org.jivesoftware.sparkimpl.settings.local.LocalPreferences;
 import org.jivesoftware.sparkimpl.settings.local.SettingsManager;
 import org.jxmpp.jid.BareJid;
 import org.jxmpp.jid.EntityBareJid;
-import org.jxmpp.jid.Jid;
 
 import javax.swing.*;
 import java.awt.*;
@@ -382,8 +381,8 @@ final class InvitationDialog extends JPanel {
         for (var jid : invitedJids) {
             try {
                 chatRoom.getMultiUserChat().invite(jid, message);
-                String nickname = SparkManager.getUserManager().getUserNicknameFromJID(jid);
-                chatRoom.getTranscriptWindow().insertNotificationMessage(Res.getString("message.invited", nickname), NOTIFICATION_COLOR);
+                String displayName = SparkManager.getUserManager().getDisplayName(jid);
+                chatRoom.getTranscriptWindow().insertNotificationMessage(Res.getString("message.invited", displayName), NOTIFICATION_COLOR);
             } catch (InterruptedException ie) {
                 Thread.currentThread().interrupt();
                 return;

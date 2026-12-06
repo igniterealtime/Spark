@@ -150,12 +150,8 @@ public final class OnlineAgents extends JPanel {
                 Collections.sort(agentList);
                 for ( EntityBareJid agent : agentList )
                 {
-                    String nickname = SparkManager.getUserManager().getUserNicknameFromJID( agent );
-                    if ( nickname == null )
-                    {
-                        nickname = agent.toString();
-                    }
-                    ContactItem item = new ContactItem( nickname, nickname, agent )
+                    String displayName = SparkManager.getUserManager().getDisplayName( agent );
+                    ContactItem item = new ContactItem( displayName, displayName, agent )
                     {
                         @Override
                         public String getToolTipText()
@@ -182,7 +178,6 @@ public final class OnlineAgents extends JPanel {
         if (!presence.isAvailable()) {
             return FpRes.getString("message.user.not.logged.in");
         }
-
         AgentStatus agentStatus = presence.getExtension(AgentStatus.class);
         List<AgentStatus.ChatInfo> list = agentStatus.getCurrentChats();
 
@@ -239,7 +234,6 @@ public final class OnlineAgents extends JPanel {
         if (!ModelUtil.hasLength(userJID)) {
             return;
         }
-
         SwingWorker worker = new SwingWorker() {
             final ChatManager chatManager = SparkManager.getChatManager();
             ChatRoom chatRoom;
@@ -279,14 +273,10 @@ public final class OnlineAgents extends JPanel {
     public class OnlineAgentListener implements AgentRosterListener {
         @Override
         public void agentAdded(final EntityBareJid agent) {
-            String nickname = SparkManager.getUserManager().getUserNicknameFromJID(agent);
-            if (nickname == null) {
-                nickname = agent.toString();
-            }
-
+            String displayName = SparkManager.getUserManager().getDisplayName(agent);
             Presence agentPresence = agentRoster.getPresence(agent);
             if (agentPresence.isAvailable()) {
-                ContactItem item = new ContactItem(nickname,nickname, agent) {
+                ContactItem item = new ContactItem(displayName,displayName, agent) {
 					@Override
                     public String getToolTipText() {
                         Presence agentPresence = agentRoster.getPresence(agent);
@@ -322,11 +312,8 @@ public final class OnlineAgents extends JPanel {
             else {
                 if (presence.getType() == Presence.Type.available) {
                     EntityBareJid agent = presence.getFrom().asEntityBareJidOrThrow();
-                    String nickname = SparkManager.getUserManager().getUserNicknameFromJID(agent);
-                    if (nickname == null) {
-                        nickname = agent.toString();
-                    }
-                    ContactItem contactItem = new ContactItem(nickname,nickname, presence.getFrom().asBareJid());
+                    String displayName = SparkManager.getUserManager().getDisplayName(agent);
+                    ContactItem contactItem = new ContactItem(displayName,displayName, presence.getFrom().asBareJid());
                     contactItem.setPresence(presence);
                     contactGroup.addContactItem(contactItem);
                 }

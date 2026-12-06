@@ -110,7 +110,6 @@ public class UserManager {
         // Default to node if nothing.
         String username = SparkManager.getSessionManager().getUsername();
         username = XmppStringUtils.unescapeLocalpart(username);
-
         return username;
     }
     
@@ -127,10 +126,8 @@ public class UserManager {
                 vcardNickname = fullName;
             }
         }
-        
         return vcardNickname;
     }
-
 
     /**
      * Return a Collection of all user jids found in the specified room.
@@ -140,16 +137,14 @@ public class UserManager {
      *                for the bare jid.
      * @return a Collection of jids found in the room.
      */
+    @Deprecated
     public Collection<String> getUserJidsInRoom(EntityBareJid room, boolean fullJID) {
+        //FIXME should it be implemented or removed?
         return new ArrayList<>();
     }
 
     /**
      * Checks to see if the user is an owner of the specified room.
-     *
-     * @param groupChatRoom the group chat room.
-     * @param nickname      the user's nickname.
-     * @return true if the user is an owner.
      */
     public boolean isOwner(GroupChatRoom groupChatRoom, Resourcepart nickname)
     {
@@ -164,7 +159,10 @@ public class UserManager {
      */
     public boolean isOwner(Occupant occupant)
     {
-        return occupant != null && occupant.getAffiliation() == MUCAffiliation.owner;
+        if (occupant == null) {
+            return false;
+        }
+        return occupant.getAffiliation() == MUCAffiliation.owner;
     }
 
     /**
@@ -173,15 +171,15 @@ public class UserManager {
      */
     public boolean isMember(Occupant occupant)
     {
-        return occupant != null && ( occupant.getAffiliation() == MUCAffiliation.owner || occupant.getAffiliation() == MUCAffiliation.member || occupant.getAffiliation() == MUCAffiliation.admin );
+        if (occupant == null) {
+            return false;
+        }
+        MUCAffiliation affiliation = occupant.getAffiliation();
+        return affiliation == MUCAffiliation.owner || affiliation == MUCAffiliation.member || affiliation == MUCAffiliation.admin;
     }
 
     /**
      * Checks to see if the Occupant is a moderator.
-     *
-     * @param groupChatRoom the group chat room.
-     * @param nickname      the nickname of the user.
-     * @return true if the user is a moderator.
      */
     public boolean isModerator(GroupChatRoom groupChatRoom, Resourcepart nickname)
     {
@@ -190,12 +188,12 @@ public class UserManager {
 
     /**
      * Checks to see if the Occupant is a moderator.
-     *
-     * @param occupant the Occupant of a room.
-     * @return true if the user is a moderator.
      */
     public boolean isModerator(Occupant occupant) {
-        return occupant != null && occupant.getRole() == MUCRole.moderator;
+        if (occupant == null) {
+            return false;
+        }
+        return occupant.getRole() == MUCRole.moderator;
     }
 
     /**
@@ -239,7 +237,10 @@ public class UserManager {
      */
     public boolean isAdmin(Occupant occupant)
     {
-        return occupant != null && occupant.getAffiliation() == MUCAffiliation.admin;
+        if (occupant == null) {
+            return false;
+        }
+        return occupant.getAffiliation() == MUCAffiliation.admin;
     }
 
     public boolean hasVoice(GroupChatRoom groupChatRoom, Resourcepart nickname) {
@@ -253,31 +254,26 @@ public class UserManager {
     /**
      * Resolves display name from a contact list or JID
      */
-    public String getUserNicknameFromJID(BareJid jid) {
+    public String getDisplayName(BareJid jid) {
         ContactList contactList = SparkManager.getWorkspace().getContactList();
         ContactItem item = contactList.getContactItemByJID(jid);
         if (item != null) {
             return item.getDisplayName();
         }
-
         return unescapeJID(jid);
     }
 
-    public Resourcepart getUserNicknameAsResourcepartFromJID(BareJid jid) {
-        return Resourcepart.fromOrThrowUnchecked(getUserNicknameFromJID(jid));
+    public Resourcepart getDisplayNameAsResourcepart(BareJid jid) {
+        return Resourcepart.fromOrThrowUnchecked(getDisplayName(jid));
     }
 
     /**
      * Escapes a complete JID by examining the Node itself and escaping when necessary.
-     *
-     * @param jid the users JID
-     * @return the escaped JID.
      */
     public static String escapeJID(String jid) {
         if (jid == null) {
             return null;
         }
-
         String node = XmppStringUtils.parseLocalpart(jid);
         if (node == null || node.isEmpty()) {
             return jid;
@@ -294,15 +290,11 @@ public class UserManager {
 
     /**
      * Unescapes a complete JID by examining the node itself and unescaping when necessary.
-     *
-     * @param jid the users jid.
-     * @return the unescaped JID.
      */
     public static String unescapeJID(BareJid jid) {
         if (jid == null) {
             return null;
         }
-
         Localpart node = jid.getLocalpartOrNull();
         Domainpart restOfJID = jid.getDomain();
         return node != null ? XmppStringUtils.unescapeLocalpart(node.toString()) + '@' + restOfJID : restOfJID.toString();
@@ -311,9 +303,6 @@ public class UserManager {
     /**
      * Returns the full jid w/ resource of a user by their display name
      * in the ContactList.
-     *
-     * @param displayName the displayed name of the user.
-     * @return the full jid w/ resource of the user.
      */
     public EntityFullJid getJIDFromDisplayName(CharSequence displayName) {
         ContactList contactList = SparkManager.getWorkspace().getContactList();
@@ -321,15 +310,11 @@ public class UserManager {
         if (item != null) {
             return getFullJID(item.getJid());
         }
-
         return null;
     }
 
     /**
      * Returns the full jid (with resource) based on the user's jid.
-     *
-     * @param bareJid the users bare JID.
-     * @return the full JID with resource.
      */
     public EntityFullJid getFullJID(BareJid bareJid) {
         Presence presence = PresenceManager.getPresence(bareJid);
@@ -337,22 +322,18 @@ public class UserManager {
         return jid.asEntityFullJidIfPossible();
     }
 
-
     public void searchContacts(String contact, final JFrame parent) {
         // Caches parent glass pane for later restoration
         if (parents.get(parent) == null && parent.getGlassPane() !=null) {
         	parents.put(parent, parent.getGlassPane());
         }
-
         // Make sure we are using the default glass pane
         final Component glassPane = parents.get(parent);
         parent.setGlassPane(glassPane);
 
         final Map<String, ContactItem> contactMap = new HashMap<>();
         final List<ContactItem> contacts = new ArrayList<>();
-
         final ContactList contactList = SparkManager.getWorkspace().getContactList();
-
         for (ContactGroup contactGroup : contactList.getContactGroups()) {
             contactGroup.clearSelection();
             for (ContactItem contactItem : contactGroup.getContactItems()) {
@@ -366,7 +347,6 @@ public class UserManager {
         contacts.sort(CONTACT_ITEM_COMPARATOR);
 
         final JContactItemField contactField = new JContactItemField( new ArrayList<>( contacts ));
-
 
         JPanel layoutPanel = new JPanel();
         layoutPanel.setLayout(new GridBagLayout());
