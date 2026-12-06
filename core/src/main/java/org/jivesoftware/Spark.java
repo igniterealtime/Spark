@@ -204,7 +204,7 @@ public final class Spark {
         }
         Map<String, String> arguments = new HashMap<>(args.length);
         // check for old URL encoded style arguments e.g. username=juliet&server=capulet.lit&password=secret
-        if (args.length == 1 && !args[0].startsWith("xmpp:") && !args[0].startsWith("--")) {
+        if (args.length == 1 && !args[0].startsWith("xmpp:") && !args[0].startsWith("https://xmpp.link/#") && !args[0].startsWith("--")) {
             // write to stderr because the log folder is not initialized yet
             System.err.println("Use of deprecated URL encoded argument. Instead use --username=LOGIN --server=DOMAIN --password=PASSWORD");
             String[] parts = args[0].split("&");
@@ -237,7 +237,7 @@ public final class Spark {
             }
             // the last argument can be an XMPP URI
             String lastArg = args[args.length - 1].trim();
-            if (lastArg.startsWith("xmpp:")) {
+            if (lastArg.startsWith("xmpp:") || lastArg.startsWith("https://xmpp.link/#")) {
                 arguments.put("uri", lastArg);
             }
         }

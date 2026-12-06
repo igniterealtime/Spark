@@ -100,6 +100,10 @@ public class UriManager {
         if (xmppUri == null) {
             return;
         }
+        // replace https://xmpp.link/ with xmpp:
+        if (xmppUri.startsWith("https://xmpp.link/#")) {
+            xmppUri = "xmpp:" + xmppUri.substring("https://xmpp.link/#".length());
+        }
         if (!xmppUri.startsWith("xmpp:")) {
             return;
         }
