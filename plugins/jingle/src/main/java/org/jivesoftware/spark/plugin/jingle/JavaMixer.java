@@ -1,12 +1,11 @@
 /**
- * Copyright (C) 2004-2011 Jive Software. All rights reserved.
- * <p>
+ * Copyright (C) 2004-2011 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
- * <p>
- * http://www.apache.org/licenses/LICENSE-2.0
- * <p>
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
@@ -14,8 +13,6 @@
  * limitations under the License.
  */
 package org.jivesoftware.spark.plugin.jingle;
-
-import org.jivesoftware.spark.util.log.Log;
 
 import javax.sound.sampled.*;
 import javax.swing.tree.DefaultMutableTreeNode;
@@ -34,9 +31,7 @@ import java.awt.*;
  *
  * @author Thiago Camargo
  */
-
 public class JavaMixer {
-
     private static final Line.Info[] EMPTY_PORT_INFO_ARRAY = new Line.Info[0];
     DefaultMutableTreeNode root = new DefaultMutableTreeNode("Sound Mixers", true);
     JTree tree = new JTree(root);
@@ -44,7 +39,8 @@ public class JavaMixer {
     public JavaMixer() {
         List<Mixer> portMixers = getPortMixers();
         if (portMixers.isEmpty()) {
-            Log.warning("No Mixers Found.");
+            System.err.println("No Mixers Found.");
+            return;
         }
         for (Mixer mixer : portMixers) {
             JavaMixer.MixerNode mixerNode = new JavaMixer.MixerNode(mixer);
@@ -213,9 +209,9 @@ public class JavaMixer {
                             }
                         }
                     } catch (LineUnavailableException e) {
-                        Log.warning("Audio line unavailable: " + e.getMessage());
+                        System.err.println("Audio line unavailable: " + e.getMessage());
                     } catch (Exception e) {
-                        Log.error("Audio line: ", e);
+                        System.err.println("Audio line: " + e.getMessage());
                     }
                 }
                 if (port != null) {
@@ -312,7 +308,7 @@ public class JavaMixer {
         return null;
     }
 
-    public class MixerNode extends DefaultMutableTreeNode {
+    public static class MixerNode extends DefaultMutableTreeNode {
         private final Mixer mixer;
 
         public MixerNode(Mixer mixer) {
@@ -326,7 +322,7 @@ public class JavaMixer {
 
     }
 
-    public class PortNode extends DefaultMutableTreeNode {
+    public static class PortNode extends DefaultMutableTreeNode {
         private final Line port;
 
         public PortNode(Line port) {
@@ -395,7 +391,7 @@ public class JavaMixer {
 
     }
 
-    public class BooleanControlButtonModel extends DefaultButtonModel {
+    public static class BooleanControlButtonModel extends DefaultButtonModel {
         private final BooleanControl control;
 
         public BooleanControlButtonModel(BooleanControl control) {
@@ -414,7 +410,7 @@ public class JavaMixer {
         }
     }
 
-    public class FloatControlBoundedRangeModel extends DefaultBoundedRangeModel {
+    public static class FloatControlBoundedRangeModel extends DefaultBoundedRangeModel {
         private final FloatControl control;
         private final float factor;
 

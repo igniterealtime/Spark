@@ -6,6 +6,7 @@ import org.jivesoftware.smack.parsing.SmackParsingException;
 import org.jivesoftware.smack.provider.IqProvider;
 import org.jivesoftware.smack.xml.XmlPullParser;
 import org.jivesoftware.smack.xml.XmlPullParserException;
+import org.jivesoftware.spark.phone.client.action.PhoneActionIQ.ActionType;
 import org.jxmpp.JxmppContext;
 
 import java.io.IOException;
@@ -21,8 +22,8 @@ public class PhoneActionIQProvider extends IqProvider<PhoneActionIQ> {
             throws XmlPullParserException, IOException, SmackParsingException {
 
         final String type = parser.getAttributeValue(null, "type");
-        final PhoneActionIQ iq = new PhoneActionIQ(type != null ? type : PhoneActionIQ.DIAL);
-
+        var actionType = type != null ? ActionType.valueOf(type) : ActionType.DIAL;
+        PhoneActionIQ iq = new PhoneActionIQ(actionType);
         while (true) {
             XmlPullParser.Event event = parser.next();
             if (event == XmlPullParser.Event.START_ELEMENT) {

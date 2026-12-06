@@ -5,6 +5,7 @@ import org.jivesoftware.smack.parsing.SmackParsingException;
 import org.jivesoftware.smack.provider.ExtensionElementProvider;
 import org.jivesoftware.smack.xml.XmlPullParser;
 import org.jivesoftware.smack.xml.XmlPullParserException;
+import org.jivesoftware.spark.phone.client.event.PhoneEventExtension.EventType;
 import org.jxmpp.JxmppContext;
 
 import java.io.IOException;
@@ -45,6 +46,6 @@ public class PhoneEventPacketExtensionProvider extends ExtensionElementProvider<
             }
         }
 
-        return new PhoneEventExtension(type, callID, device, callerID, callerIDName);
+        return new PhoneEventExtension(EventType.valueOf(type), callID, device, callerID, callerIDName);
     }
 }

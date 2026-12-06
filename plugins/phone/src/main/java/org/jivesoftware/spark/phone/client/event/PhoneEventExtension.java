@@ -23,19 +23,15 @@ public class PhoneEventExtension implements ExtensionElement {
     public static final QName QNAME = new QName(NAMESPACE, ELEMENT);
 
     /** Event types used by the Asterisk-IM plugin, as they appear in the 'type' attribute. */
-    public static final String RING = "RING";
-    public static final String ON_PHONE = "ON_PHONE";
-    public static final String HANG_UP = "HANG_UP";
-    public static final String DIALED = "DIALED";
+    public enum EventType {RING, ON_PHONE, HANG_UP, DIALED}
 
-    private final String type;
+    private final EventType type;
     private final String callID;
     private final String device;
     private final String callerID;
     private final String callerIDName;
 
-    public PhoneEventExtension(String type, String callID, String device, String callerID,
-                               String callerIDName) {
+    public PhoneEventExtension(EventType type, String callID, String device, String callerID, String callerIDName) {
         this.type = type;
         this.callID = callID;
         this.device = device;
@@ -43,7 +39,7 @@ public class PhoneEventExtension implements ExtensionElement {
         this.callerIDName = callerIDName;
     }
 
-    public String getType() {
+    public EventType getType() {
         return type;
     }
 

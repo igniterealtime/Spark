@@ -37,17 +37,25 @@ import javax.media.CaptureDeviceManager;
 import javax.media.format.AudioFormat;
 import javax.media.format.H263Format;
 import javax.sound.sampled.AudioSystem;
-import javax.swing.*;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JSpinner;
+import javax.swing.JTextField;
+import javax.swing.SpinnerNumberModel;
 import java.awt.*;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Vector;
 
 public class MediaPreferencePanel extends JPanel {
-    private Vector<CaptureDeviceInfo> vectorAudioDevices;
-    private Vector<CaptureDeviceInfo> vectorVideoDevices;
-    private final Vector<AudioSystem> vectorAudioSystem = new Vector<>();
-    private final Vector<CaptureDeviceInfo> vectorPlaybackDevices = new Vector<>();
+    private List<CaptureDeviceInfo> vectorAudioDevices;
+    private List<CaptureDeviceInfo> vectorVideoDevices;
+    private final List<AudioSystem> vectorAudioSystem = new Vector<>();
+    private final List<CaptureDeviceInfo> vectorPlaybackDevices = new Vector<>();
 
     private final JComboBox<String> audioDevice = new JComboBox<>();
     private final JComboBox<String> audioSystem = new JComboBox<>();
@@ -111,8 +119,8 @@ public class MediaPreferencePanel extends JPanel {
         playbackDevice.removeAllItems();
         audioSystem.removeAllItems();
 
-        vectorPlaybackDevices.removeAllElements();
-        vectorAudioSystem.removeAllElements();
+        vectorPlaybackDevices.clear();
+        vectorAudioSystem.clear();
 
 //        LibJitsi.start();
 

@@ -1,12 +1,11 @@
 /**
- * Copyright (C) 2004-2011 Jive Software. All rights reserved.
- * <p>
+ * Copyright (C) 2004-2011 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
- * <p>
- * http://www.apache.org/licenses/LICENSE-2.0
- * <p>
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
@@ -40,14 +39,13 @@ import org.jivesoftware.spark.util.ModelUtil;
 import org.jivesoftware.spark.util.log.Log;
 import org.jxmpp.jid.BareJid;
 import org.jxmpp.jid.Jid;
-import org.jxmpp.jid.impl.JidCreate;
-import org.jxmpp.util.XmppStringUtils;
 
 import static java.awt.GridBagConstraints.*;
 import static java.awt.GridBagConstraints.BOTH;
 import static java.awt.GridBagConstraints.CENTER;
 import static java.awt.GridBagConstraints.HORIZONTAL;
 import static java.awt.GridBagConstraints.NORTHWEST;
+import static org.jivesoftware.spark.plugin.jingle.JingleRes.*;
 
 public class IncomingCallUI extends JPanel {
     private final JLabel avatarLabel = new JLabel();
@@ -60,17 +58,16 @@ public class IncomingCallUI extends JPanel {
     private final VCard vcard;
     private final BareJid jid;
 
-
     public IncomingCallUI(Jid jidAddr) {
         setLayout(new GridBagLayout());
         jid = jidAddr.asBareJid();
         vcard = SparkManager.getVCardManager().getVCard(jid);
 
         final JLabel topLabel = new JLabel();
-        topLabel.setIcon(JinglePhoneRes.getImageIcon("INCOMING_CALL_IMAGE"));
+        topLabel.setIcon(INCOMING_CALL_IMAGE);
         topLabel.setHorizontalTextPosition(JLabel.RIGHT);
         topLabel.setFont(new Font("Dialog", Font.BOLD, 15));
-        topLabel.setText(JingleResources.getString("label.voice.request.from"));
+        topLabel.setText(JingleRes.getString("label.voice.request.from"));
         topLabel.setForeground(Color.DARK_GRAY);
         // Add Top Label
         add(topLabel, new GridBagConstraints(0, 0, 1, 1, 1.0, 0.0, CENTER, HORIZONTAL, new Insets(5, 5, 5, 5), 0, 0));
@@ -116,14 +113,14 @@ public class IncomingCallUI extends JPanel {
 
     private void addButtons() {
         // Build Accept Button
-        acceptButton = new RolloverButton("      " + JingleResources.getString("button.accept"), JinglePhoneRes.getImageIcon("TOASTER_ACCEPT_BUTTON"));
+        acceptButton = new RolloverButton("      " + JingleRes.getString("button.accept"), TOASTER_ACCEPT_BUTTON);
         acceptButton.setHorizontalTextPosition(JLabel.CENTER);
         acceptButton.setFont(new Font("Dialog", Font.BOLD, 11));
         acceptButton.setForeground(new Color(91, 175, 41));
         acceptButton.setMargin(new Insets(0, 0, 0, 0));
 
         // Build Reject Button
-        rejectButton = new RolloverButton("      " + JingleResources.getString("button.accept"), JinglePhoneRes.getImageIcon("TOASTER_REJECT_BUTTON"));
+        rejectButton = new RolloverButton("      " + JingleRes.getString("button.accept"), TOASTER_REJECT_BUTTON);
         rejectButton.setHorizontalTextPosition(JLabel.CENTER);
         rejectButton.setFont(new Font("Dialog", Font.BOLD, 11));
         rejectButton.setForeground(new Color(153, 32, 10));
@@ -221,4 +218,3 @@ public class IncomingCallUI extends JPanel {
         g.drawImage(cache, 0, 0, getWidth(), getHeight(), null);
     }
 }
-

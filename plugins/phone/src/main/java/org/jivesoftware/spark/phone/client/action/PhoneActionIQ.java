@@ -15,28 +15,24 @@ import javax.xml.namespace.QName;
  *     &lt;/phone-action&gt;
  * &lt;/iq&gt;
  * </pre>
- * Note that the plugin compares the 'type' attribute against the uppercase enum name, so
- * "DIAL" is required — "dial" is answered with feature-not-implemented.
  */
 public class PhoneActionIQ extends IQ {
-
     public static final String ELEMENT = "phone-action";
     public static final String NAMESPACE = "http://jivesoftware.com/xmlns/phone";
     public static final QName QNAME = new QName(NAMESPACE, ELEMENT);
 
-    public static final String DIAL = "DIAL";
-    public static final String FORWARD = "FORWARD";
+    public enum ActionType {DIAL, FORWARD}
 
-    private final String actionType;
+    private final ActionType actionType;
     private String extension;
     private String jid;
 
-    public PhoneActionIQ(String actionType) {
+    public PhoneActionIQ(ActionType actionType) {
         super(ELEMENT, NAMESPACE);
         this.actionType = actionType;
     }
 
-    public String getActionType() {
+    public ActionType getActionType() {
         return actionType;
     }
 

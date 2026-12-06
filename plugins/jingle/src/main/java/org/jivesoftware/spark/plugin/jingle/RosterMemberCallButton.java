@@ -1,6 +1,5 @@
 /**
- * Copyright (C) 2004-2011 Jive Software. All rights reserved.
- * <p>
+ * Copyright (C) 2004-2011 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -22,10 +21,10 @@ import java.awt.Image;
 import java.awt.Insets;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
-
 import javax.swing.Icon;
 import javax.swing.JButton;
 
+import static org.jivesoftware.spark.plugin.jingle.JingleRes.*;
 import static org.jivesoftware.spark.util.GraphicUtils.DEFAULT_CURSOR;
 import static org.jivesoftware.spark.util.GraphicUtils.HAND_CURSOR;
 
@@ -39,11 +38,10 @@ public class RosterMemberCallButton extends JButton implements MouseListener {
     private boolean selected;
 
     public RosterMemberCallButton(Image image, String text) {
-        super();
         this.text = text;
-        normalIcon = JinglePhoneRes.getImageIcon("ROSTERPANEL_BUTTON");
-        hoverIcon = JinglePhoneRes.getImageIcon("ROSTERPANEL_BUTTON_HOVER");
-        downIcon = JinglePhoneRes.getImageIcon("ROSTERPANEL_BUTTON_DOWN");
+        normalIcon = ROSTERPANEL_BUTTON;
+        hoverIcon = ROSTERPANEL_BUTTON_HOVER;
+        downIcon = ROSTERPANEL_BUTTON_DOWN;
         backgroundImage = image;
 
         setIcon(normalIcon);
@@ -52,16 +50,14 @@ public class RosterMemberCallButton extends JButton implements MouseListener {
     }
 
     /**
-     * Decorates the button with the approriate UI configurations.
+     * Decorates the button with the appropriate UI configurations.
      */
     private void decorate() {
         setBorderPainted(false);
         setOpaque(true);
-
         setContentAreaFilled(false);
         setMargin(new Insets(0, 0, 0, 0));
     }
-
 
     @Override
     public void mouseClicked(MouseEvent e) {
@@ -97,13 +93,8 @@ public class RosterMemberCallButton extends JButton implements MouseListener {
 
     public void setButtonSelected(boolean selected) {
         this.selected = selected;
-        if (selected) {
-            setIcon(downIcon);
-        } else {
-            setIcon(normalIcon);
-        }
+        setIcon(selected ? downIcon : normalIcon);
     }
-
 
     @Override
     public void paintComponent(Graphics g) {

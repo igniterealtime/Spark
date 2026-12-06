@@ -1,12 +1,11 @@
 /**
- * Copyright (C) 2004-2011 Jive Software. All rights reserved.
- * <p>
+ * Copyright (C) 2004-2011 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
- * <p>
- * http://www.apache.org/licenses/LICENSE-2.0
- * <p>
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
@@ -24,6 +23,9 @@ import org.jivesoftware.spark.plugin.jingle.JingleStateManager.JingleRoomState;
 
 import java.awt.Color;
 import java.awt.Component;
+
+import static org.jivesoftware.spark.plugin.jingle.JingleRes.ANSWER_PHONE_IMAGE;
+import static org.jivesoftware.spark.plugin.jingle.JingleRes.HANG_UP_PHONE_16x16_IMAGE;
 
 /**
  * Handles the tab handling for all Jingle calls.
@@ -63,11 +65,11 @@ public class JingleTabHandler extends SparkTabHandler {
         if (isTyping) {
             tab.setIcon(SparkRes.getImageIcon(SparkRes.Icon.SMALL_MESSAGE_EDIT_IMAGE));
         } else if (JingleRoomState.ringing == state) {
-            tab.setIcon(JinglePhoneRes.getImageIcon("ANSWER_PHONE_IMAGE"));
+            tab.setIcon(ANSWER_PHONE_IMAGE);
         } else if (JingleRoomState.inJingleCall == state) {
             tab.setIcon(SparkRes.getImageIcon(SparkRes.Icon.HEADSET_IMAGE));
         } else if (JingleRoomState.callWasEnded == state) {
-            tab.setIcon(JinglePhoneRes.getImageIcon("HANG_UP_PHONE_16x16_IMAGE"));
+            tab.setIcon(HANG_UP_PHONE_16x16_IMAGE);
         }
 
         if (!chatFrameFocused || !isSelectedTab) {

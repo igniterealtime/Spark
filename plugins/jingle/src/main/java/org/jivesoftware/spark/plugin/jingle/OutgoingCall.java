@@ -1,12 +1,11 @@
 /**
- * Copyright (C) 2004-2011 Jive Software. All rights reserved.
- * <p>
+ * Copyright (C) 2004-2011 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
- * <p>
- * http://www.apache.org/licenses/LICENSE-2.0
- * <p>
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
@@ -14,25 +13,6 @@
  * limitations under the License.
  */
 package org.jivesoftware.spark.plugin.jingle;
-
-import java.awt.Color;
-import java.awt.Cursor;
-import java.awt.Font;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
-import java.awt.Insets;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
-import java.text.SimpleDateFormat;
-import java.util.Date;
-import java.util.TimerTask;
-
-import javax.swing.BorderFactory;
-import javax.swing.JButton;
-import javax.swing.JComponent;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.SwingUtilities;
 
 import org.jivesoftware.resource.Res;
 import org.jivesoftware.smack.SmackException;
@@ -49,12 +29,22 @@ import org.jivesoftware.spark.ui.ChatRoom;
 import org.jivesoftware.spark.ui.ChatRoomClosingListener;
 import org.jivesoftware.spark.ui.ContactItem;
 import org.jivesoftware.spark.ui.ContactList;
+import org.jivesoftware.spark.util.GraphicUtils;
 import org.jivesoftware.spark.util.SwingTimerTask;
 import org.jivesoftware.spark.util.TaskEngine;
 import org.jivesoftware.spark.util.log.Log;
 import org.jxmpp.jid.EntityFullJid;
 
-import static org.jivesoftware.spark.plugin.jingle.Ringing.*;
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.TimerTask;
+
+import static java.awt.GridBagConstraints.*;
+import static org.jivesoftware.spark.plugin.jingle.Ringing.stopRinging;
 import static org.jivesoftware.spark.util.GraphicUtils.DEFAULT_CURSOR;
 import static org.jivesoftware.spark.util.GraphicUtils.HAND_CURSOR;
 
@@ -81,14 +71,14 @@ public class OutgoingCall extends JPanel implements JingleSessionListener, ChatR
         setLayout(new GridBagLayout());
 
         setBackground(new Color(250, 249, 242));
-        add(imageLabel, new GridBagConstraints(0, 0, 1, 3, 0.0, 0.0, GridBagConstraints.NORTHWEST, GridBagConstraints.NONE, new Insets(5, 5, 5, 5), 0, 0));
+        add(imageLabel, new GridBagConstraints(0, 0, 1, 3, 0.0, 0.0, NORTHWEST, NONE, new Insets(5, 5, 5, 5), 0, 0));
 
-        add(titleLabel, new GridBagConstraints(1, 0, 2, 1, 1.0, 0.0, GridBagConstraints.NORTHWEST, GridBagConstraints.NONE, new Insets(5, 5, 5, 5), 0, 0));
+        add(titleLabel, new GridBagConstraints(1, 0, 2, 1, 1.0, 0.0, NORTHWEST, NONE, new Insets(5, 5, 5, 5), 0, 0));
         titleLabel.setFont(new Font("Dialog", Font.BOLD, 11));
         titleLabel.setForeground(new Color(211, 174, 102));
 
         cancelButton.setText(Res.getString("cancel"));
-        add(cancelButton, new GridBagConstraints(2, 3, 1, 1, 0.0, 0.0, GridBagConstraints.WEST, GridBagConstraints.NONE, new Insets(0, 5, 0, 5), 0, 0));
+        add(cancelButton, new GridBagConstraints(2, 3, 1, 1, 0.0, 0.0, WEST, NONE, new Insets(0, 5, 0, 5), 0, 0));
 
         cancelButton.setForeground(new Color(73, 113, 196));
         cancelButton.setFont(new Font("Dialog", Font.BOLD, 11));
@@ -128,7 +118,7 @@ public class OutgoingCall extends JPanel implements JingleSessionListener, ChatR
 
         ContactList contactList = SparkManager.getWorkspace().getContactList();
         ContactItem contactItem = contactList.getContactItemByJID(jid);
-        titleLabel.setText(JingleResources.getString("label.outgoing.voicechat", contactItem.getNickname()));
+        titleLabel.setText(JingleRes.getString("label.outgoing.voicechat", contactItem.getNickname()));
 
 
         cancelButton.addMouseListener(new MouseAdapter() {
@@ -181,7 +171,7 @@ public class OutgoingCall extends JPanel implements JingleSessionListener, ChatR
         stopRinging();
 
         jingleRoom = new JingleRoom(session, chatRoom);
-        chatRoom.getChatPanel().add(jingleRoom, new GridBagConstraints(1, 1, 1, 1, 0.05, 1.0, GridBagConstraints.CENTER, GridBagConstraints.BOTH, new Insets(5, 5, 5, 5), 0, 0));
+        chatRoom.getChatPanel().add(jingleRoom, new GridBagConstraints(1, 1, 1, 1, 0.05, 1.0, CENTER, BOTH, new Insets(5, 5, 5, 5), 0, 0));
         chatRoom.getChatPanel().invalidate();
         chatRoom.getChatPanel().validate();
         chatRoom.getChatPanel().repaint();
@@ -292,35 +282,33 @@ public class OutgoingCall extends JPanel implements JingleSessionListener, ChatR
         mediaReceivedTask = new SwingTimerTask() {
             @Override
             public void doRun() {
-                if (mediaReceived) {
+                if (mediaReceived || session == null) {
                     return;
                 }
-                if (session != null) {
-                    try {
-                        session.terminate("No Media Received. This may be caused by firewall configuration problems.");
-                    } catch (InterruptedException ie) {
-                        Thread.currentThread().interrupt();
-                        cancel();
-                        return;
-                    } catch (Exception e) {
-                        Log.error(e);
-                    }
+                try {
+                    session.terminate("No Media Received. This may be caused by firewall configuration problems.");
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    cancel();
+                    return;
+                } catch (Exception e) {
+                    Log.error(e);
                 }
             }
         };
         TaskEngine.getInstance().schedule(mediaReceivedTask, WAIT_FOR_MEDIA_DELAY, WAIT_FOR_MEDIA_DELAY);
-        SwingUtilities.invokeLater(() -> updateOutgoingCallPanel());
+        SwingUtilities.invokeLater(this::updateOutgoingCallPanel);
     }
 
     @Override
     public void sessionDeclined(String string, JingleSession jingleSession) {
         showCallEndedState("The Session was rejected.");
-        SwingUtilities.invokeLater(() -> updateOutgoingCallPanel());
+        SwingUtilities.invokeLater(this::updateOutgoingCallPanel);
     }
 
     @Override
     public void sessionRedirected(String string, JingleSession jingleSession) {
-        SwingUtilities.invokeLater(() -> updateOutgoingCallPanel());
+        SwingUtilities.invokeLater(this::updateOutgoingCallPanel);
     }
 
     @Override
@@ -336,7 +324,7 @@ public class OutgoingCall extends JPanel implements JingleSessionListener, ChatR
         if (PhoneManager.isUseStaticLocator() && PhoneManager.isUsingMediaLocator()) {
             PhoneManager.setUsingMediaLocator(false);
         }
-        SwingUtilities.invokeLater(() -> updateOutgoingCallPanel());
+        SwingUtilities.invokeLater(this::updateOutgoingCallPanel);
     }
 
     @Override
@@ -346,7 +334,7 @@ public class OutgoingCall extends JPanel implements JingleSessionListener, ChatR
             PhoneManager.setUsingMediaLocator(false);
         }
 
-        SwingUtilities.invokeLater(() -> updateOutgoingCallPanel());
+        SwingUtilities.invokeLater(this::updateOutgoingCallPanel);
     }
 
     private static class CallButton extends JButton {
@@ -355,7 +343,7 @@ public class OutgoingCall extends JPanel implements JingleSessionListener, ChatR
         }
 
         /**
-         * Decorates the button with the approriate UI configurations.
+         * Decorates the button with the appropriate UI configurations.
          */
         private void decorate() {
             setBorderPainted(false);

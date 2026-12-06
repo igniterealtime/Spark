@@ -42,18 +42,6 @@ public class JMFInit extends Frame implements Runnable {
 
         Thread detectThread = new Thread(this);
         detectThread.run();
-
-        /*
-         * int slept = 0; while (!done && slept < 60 * 1000 * 2) { try {
-         * Thread.currentThread().sleep(500); } catch (InterruptedException ie) { }
-         * slept += 500; }
-         *
-         * if (!done) { console.error("Detection is taking too long!
-         * Aborting!"); message("Detection is taking too long! Aborting!"); }
-         *
-         * try { Thread.currentThread().sleep(2000); } catch
-         * (InterruptedException ie) { }
-         */
     }
 
     public static void start(boolean visible) {
@@ -68,18 +56,17 @@ public class JMFInit extends Frame implements Runnable {
     }
 
     private void updateTemp(String[] args) {
-        if (args != null && args.length > 0) {
-            String tempDir = args[0];
-
-            Log.warning("Setting cache directory to " + tempDir);
-            try {
-                Registry.set("secure.cacheDir", tempDir);
-                Registry.commit();
-
-                Log.warning("Updated registry");
-            } catch (Exception e) {
-                Log.warning("Couldn't update registry!");
-            }
+        if (args == null || args.length == 0) {
+            return;
+        }
+        String tempDir = args[0];
+        Log.debug("Setting cache directory to " + tempDir);
+        try {
+            Registry.set("secure.cacheDir", tempDir);
+            Registry.commit();
+            Log.debug("Updated registry");
+        } catch (Exception e) {
+            Log.warning("Couldn't update registry!");
         }
     }
 
@@ -89,7 +76,7 @@ public class JMFInit extends Frame implements Runnable {
         try {
             Class<?> dsauto = Class.forName("DirectSoundAuto");
             dsauto.newInstance();
-            Log.warning("Finished detecting DirectSound capturer");
+            Log.debug("Finished detecting DirectSound capturer");
         } catch (ThreadDeath td) {
             throw td;
         } catch (Exception ignored) {
@@ -99,7 +86,7 @@ public class JMFInit extends Frame implements Runnable {
         try {
             Class<?> jsauto = Class.forName("JavaSoundAuto");
             jsauto.newInstance();
-            Log.warning("Finished detecting javasound capturer");
+            Log.debug("Finished detecting JavaSound capturer");
         } catch (ThreadDeath td) {
             throw td;
         } catch (Exception ignored) {
@@ -167,8 +154,7 @@ public class JMFInit extends Frame implements Runnable {
             Renderer rend = (Renderer) cls.newInstance();
             try {
                 // Set the format and open the device
-                AudioFormat af = new AudioFormat(AudioFormat.LINEAR, 44100, 16,
-                    2);
+                AudioFormat af = new AudioFormat(AudioFormat.LINEAR, 44100, 16, 2);
                 rend.setInputFormat(af);
                 rend.open();
                 Format[] inputFormats = rend.getSupportedInputFormats();
@@ -176,10 +162,9 @@ public class JMFInit extends Frame implements Runnable {
                 PlugInManager.addPlugIn(dar, inputFormats, new Format[0], plType);
                 // Move it to the top of the list
                 Vector<String> rendList = PlugInManager.getPlugInList(null, null, plType);
-                int listSize = rendList.size();
-                if (rendList.elementAt(listSize - 1).equals(dar)) {
-                    rendList.removeElementAt(listSize - 1);
-                    rendList.insertElementAt(dar, 0);
+                if (rendList.get(rendList.size() - 1).equals(dar)) {
+                    rendList.remove(rendList.size() - 1);
+                    rendList.add(0, dar);
                     PlugInManager.setPlugInList(rendList, plType);
                     PlugInManager.commit();
                     Log.debug("registered");
@@ -189,8 +174,7 @@ public class JMFInit extends Frame implements Runnable {
                 Log.error("Error ", t);
             }
         } catch (Throwable tt) {
-            // Nothing to do
-            Log.error(tt.getMessage());
+            Log.error(tt);
         }
     }
 
@@ -207,20 +191,18 @@ public class JMFInit extends Frame implements Runnable {
                 && !((ExclusiveUse) rend).isExclusive()) {
                 // sol8+, DAR supports mixing
                 Vector<String> rendList = PlugInManager.getPlugInList(null, null, plType);
-                int listSize = rendList.size();
                 boolean found = false;
-                String rname;
-                for (int i = 0; i < listSize; i++) {
-                    rname = rendList.elementAt(i);
+                for (int i = 0; i < rendList.size(); i++) {
+                    String rname = rendList.get(i);
                     if (rname.equals(dar)) { // DAR is in the registry
                         found = true;
-                        rendList.removeElementAt(i);
+                        rendList.remove(i);
                         break;
                     }
                 }
 
                 if (found) {
-                    rendList.insertElementAt(dar, 0);
+                    rendList.add(0, dar);
                     PlugInManager.setPlugInList(rendList, plType);
                     PlugInManager.commit();
                 }
@@ -230,19 +212,5 @@ public class JMFInit extends Frame implements Runnable {
             Log.error(tt);
         }
     }
-
-//    private void createGUI() {
-//        TextArea textBox = new TextArea(5, 50);
-//        add("Center", textBox);
-//        textBox.setEditable(false);
-//        addNotify();
-//        pack();
-//
-//        int scrWidth = (int) Toolkit.getDefaultToolkit().getScreenSize().getWidth();
-//        int scrHeight = (int) Toolkit.getDefaultToolkit().getScreenSize().getHeight();
-//
-//        setLocation((scrWidth - getWidth()) / 2, (scrHeight - getHeight()) / 2);
-//        setVisible(visible);
-//    }
 
 }

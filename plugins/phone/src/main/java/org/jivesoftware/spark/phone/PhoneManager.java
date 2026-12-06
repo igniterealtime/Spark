@@ -25,6 +25,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 import javax.media.CaptureDeviceInfo;
 import javax.media.CaptureDeviceManager;
+import javax.media.Manager;
 import javax.media.MediaLocator;
 import javax.media.format.AudioFormat;
 import javax.media.format.VideoFormat;
@@ -46,6 +47,7 @@ import org.jivesoftware.spark.ui.ContactItem;
 import org.jivesoftware.spark.ui.ContactList;
 import org.jivesoftware.spark.ui.rooms.ChatRoomImpl;
 import org.jivesoftware.spark.util.SwingWorker;
+import org.jivesoftware.spark.util.log.Log;
 import org.jivesoftware.sparkimpl.plugin.phone.JMFInit;
 
 /**
@@ -85,22 +87,23 @@ public class PhoneManager implements ChatRoomListener, ContextMenuListener {
     }
 
     public static MediaLocator getMediaLocator(String locator) {
-        System.out.println("locator: " + locator);
-
-        Vector<CaptureDeviceInfo> vectorAudioDevices = CaptureDeviceManager.getDeviceList(new AudioFormat(AudioFormat.LINEAR));
+        Log.debug("locator: " + locator);
+        @SuppressWarnings("unchecked")
+        var vectorAudioDevices = (List<CaptureDeviceInfo>) CaptureDeviceManager.getDeviceList(new AudioFormat(AudioFormat.LINEAR));
         for (CaptureDeviceInfo infoCaptureDevice : vectorAudioDevices) {
-            System.out.println(infoCaptureDevice.getLocator() + "-" + locator);
+            Log.debug(infoCaptureDevice.getLocator() + "-" + locator);
             if (infoCaptureDevice.getLocator().toString().equals(locator)) {
-                System.out.println("Found: " + locator);
+                Log.debug("Found: " + locator);
                 return infoCaptureDevice.getLocator();
             }
         }
 
-        Vector<CaptureDeviceInfo> vectorVideoDevices = CaptureDeviceManager.getDeviceList(new VideoFormat(VideoFormat.RGB));
+        @SuppressWarnings("unchecked")
+        var vectorVideoDevices =  (List<CaptureDeviceInfo>) CaptureDeviceManager.getDeviceList(new VideoFormat(VideoFormat.RGB));
         for (CaptureDeviceInfo infoCaptureDevice : vectorVideoDevices) {
-            System.out.println(infoCaptureDevice.getLocator() + "-" + locator);
+            Log.debug(infoCaptureDevice.getLocator() + "-" + locator);
             if (infoCaptureDevice.getLocator().toString().equals(locator)) {
-                System.out.println("Found: " + locator);
+                Log.debug("Found: " + locator);
                 return infoCaptureDevice.getLocator();
             }
         }
@@ -121,9 +124,9 @@ public class PhoneManager implements ChatRoomListener, ContextMenuListener {
     public static DataSource getDataSource(String locator) {
         if (ds == null) {
             try {
-                ds = javax.media.Manager.createDataSource(getMediaLocator(locator));
+                ds = Manager.createDataSource(getMediaLocator(locator));
             } catch (Exception e) {
-                e.printStackTrace();
+                Log.error("Error creating data source", e);
                 return null;
             }
         }
@@ -133,9 +136,9 @@ public class PhoneManager implements ChatRoomListener, ContextMenuListener {
     public static DataSource getDataSource(MediaLocator locator) {
         if (ds == null) {
             try {
-                ds = javax.media.Manager.createDataSource(locator);
+                ds = Manager.createDataSource(locator);
             } catch (Exception e) {
-                e.printStackTrace();
+                Log.error("Error creating data source", e);
                 return null;
             }
         }

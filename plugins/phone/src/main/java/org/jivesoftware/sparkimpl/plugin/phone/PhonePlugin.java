@@ -55,7 +55,6 @@ public class PhonePlugin implements Plugin {
     public static Presence offPhonePresence;
     public static Presence onPhonePresence;
     private DialPanel dialPanel;
-    //    private Alert incomingDialog;
     private JFrame dialDialog;
 
     public static PhoneClient getPhoneClient() {
@@ -214,13 +213,14 @@ public class PhonePlugin implements Plugin {
     }
 
     private static void displayIncomingCallNotification(IncomingCall incomingCall) {
-        if (!SettingsManager.getLocalPreferences().isDisableAsteriskToasterPopup()) {
-            SparkToaster toasterManager = new SparkToaster();
-            toasterManager.setTitle(Res.getString("title.incoming.call"));
-            toasterManager.setDisplayTime(15000);
-            toasterManager.showToaster(SparkRes.getImageIcon(SparkRes.Icon.ON_PHONE_IMAGE));
-            toasterManager.setComponent(incomingCall);
+        if (SettingsManager.getLocalPreferences().isDisableAsteriskToasterPopup()) {
+            return;
         }
+        SparkToaster toasterManager = new SparkToaster();
+        toasterManager.setTitle(Res.getString("title.incoming.call"));
+        toasterManager.setDisplayTime(15000);
+        toasterManager.showToaster(SparkRes.getImageIcon(SparkRes.Icon.ON_PHONE_IMAGE));
+        toasterManager.setComponent(incomingCall);
     }
 
 
@@ -285,7 +285,7 @@ public class PhonePlugin implements Plugin {
             }
 
             // Restore the presence the user had before the call. Without this Spark stays
-            // "On the phone" for ever once a call ends.
+            // "On the phone" forever once a call ends.
             //
             // The original implementation reconciled this against UserIdlePlugin's
             // desktop-lock and idle state. That is not restored here: it called

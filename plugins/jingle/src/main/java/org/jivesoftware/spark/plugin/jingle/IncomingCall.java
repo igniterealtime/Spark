@@ -1,12 +1,11 @@
 /**
- * Copyright (C) 2004-2011 Jive Software. All rights reserved.
- * <p>
+ * Copyright (C) 2004-2011 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
- * <p>
- * http://www.apache.org/licenses/LICENSE-2.0
- * <p>
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
@@ -39,13 +38,15 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.TimerTask;
 
-import static org.jivesoftware.spark.plugin.jingle.Ringing.*;
+import static java.awt.GridBagConstraints.BOTH;
+import static java.awt.GridBagConstraints.CENTER;
+import static org.jivesoftware.spark.plugin.jingle.Ringing.startRinging;
+import static org.jivesoftware.spark.plugin.jingle.Ringing.stopRinging;
 
 /**
  * Incoming call handles a single incoming Jingle call.
  */
 public class IncomingCall implements JingleSessionListener, ChatRoomClosingListener {
-
     private static final long WAIT_FOR_MEDIA_DELAY = 20000;
     private SparkToaster toasterManager;
     private ChatRoom chatRoom;
@@ -58,11 +59,9 @@ public class IncomingCall implements JingleSessionListener, ChatRoomClosingListe
 
     /**
      * Initializes a new IncomingCall with the required JingleSession.
-     *
-     * @param request the <code>JingleSessionRequest</code>
      */
     public IncomingCall(final JingleSessionRequest request) {
-        notificationUI = new GenericNotification(JingleResources.getString("label.establishing.call"), SparkRes.getImageIcon(SparkRes.Icon.BUSY_IMAGE));
+        notificationUI = new GenericNotification(JingleRes.getString("label.establishing.call"), SparkRes.getImageIcon(SparkRes.Icon.BUSY_IMAGE));
         // Accept the request
         try {
             session = request.accept();
@@ -92,15 +91,13 @@ public class IncomingCall implements JingleSessionListener, ChatRoomClosingListe
 
             final JingleRoom roomUI = new JingleRoom(session, chatRoom);
             Insets insets = new Insets(5, 5, 5, 5);
-            chatRoom.getChatPanel().add(roomUI, new GridBagConstraints(1, 1, 1, 1, 0.05, 1.0, GridBagConstraints.CENTER, GridBagConstraints.BOTH, insets, 0, 0));
+            chatRoom.getChatPanel().add(roomUI, new GridBagConstraints(1, 1, 1, 1, 0.05, 1.0, CENTER, BOTH, insets, 0, 0));
             chatRoom.getChatPanel().invalidate();
             chatRoom.getChatPanel().validate();
             chatRoom.getChatPanel().repaint();
             callMap.put(chatRoom, roomUI);
-
             // Add state
             JingleStateManager.getInstance().addJingleSession(chatRoom, JingleStateManager.JingleRoomState.inJingleCall);
-
             // Notify state change
             SparkManager.getChatManager().notifySparkTabHandlers(chatRoom);
         });
@@ -144,7 +141,6 @@ public class IncomingCall implements JingleSessionListener, ChatRoomClosingListe
         if (toasterManager != null) {
             toasterManager.close();
         }
-
         if (session != null) {
             try {
                 session.terminate();
@@ -161,8 +157,6 @@ public class IncomingCall implements JingleSessionListener, ChatRoomClosingListe
 
     /**
      * Returns the <code>JingleSession</code> associated with this incoming call.
-     *
-     * @return the session.
      */
     public JingleSession getSession() {
         return session;
@@ -176,8 +170,6 @@ public class IncomingCall implements JingleSessionListener, ChatRoomClosingListe
     /**
      * Notifies user of an incoming call. The UI allows for users to either accept or reject
      * the incoming session.
-     *
-     * @param request the JingleSession.
      */
     private void showIncomingCall(final JingleSessionRequest request) {
         toasterManager = new SparkToaster();
@@ -192,7 +184,6 @@ public class IncomingCall implements JingleSessionListener, ChatRoomClosingListe
         toasterManager.hideTitle();
 
         incomingCall.getAcceptButton().addActionListener(e -> acceptSession(request));
-
         incomingCall.getRejectButton().addActionListener(e -> rejectIncomingCall());
 
         startRinging();
@@ -212,17 +203,12 @@ public class IncomingCall implements JingleSessionListener, ChatRoomClosingListe
 
     /**
      * Accepts a <code>JingleSessionRequest</code>.
-     *
-     * @param request the request.
      */
     private void acceptSession(JingleSessionRequest request) {
         toasterManager.close();
-
         stopRinging();
-
         // Start the call
         session.startIncoming();
-
         if (chatRoom == null) {
             chatRoom = SparkManager.getChatManager().getChatRoom(request.getFrom().asEntityBareJidOrThrow());
             SparkManager.getChatManager().getChatContainer().activateChatRoom(chatRoom);
@@ -240,7 +226,6 @@ public class IncomingCall implements JingleSessionListener, ChatRoomClosingListe
 
     @Override
     public void sessionEstablished(PayloadType payloadType, TransportCandidate transportCandidate, TransportCandidate transportCandidate1, JingleSession jingleSession) {
-
         established = true;
         mediaReceivedTask = new SwingTimerTask() {
             @Override

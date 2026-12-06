@@ -1,12 +1,11 @@
 /**
- * Copyright (C) 2004-2011 Jive Software. All rights reserved.
- * <p>
+ * Copyright (C) 2004-2011 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
- * <p>
- * http://www.apache.org/licenses/LICENSE-2.0
- * <p>
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
@@ -196,11 +195,10 @@ public class JinglePlugin implements Plugin, Phone, ConnectionListener {
             if (discoverInfo != null) {
                 // Get the discovered items of the queried XMPP entity
                 supportsJingle = discoverInfo.containsFeature(JINGLE_NAMESPACE);
-                jingleFeature.put(jid.toString(), supportsJingle);
             } else {
-                jingleFeature.put(jid.toString(), false);
                 supportsJingle = false;
             }
+            jingleFeature.put(jid.toString(), supportsJingle);
         }
 
         if (!supportsJingle) {
@@ -218,7 +216,7 @@ public class JinglePlugin implements Plugin, Phone, ConnectionListener {
             }
         };
 
-        action.putValue(Action.NAME, "<html><b>" + JingleResources.getString("label.computer.to.computer") + "</b></html>");
+        action.putValue(Action.NAME, "<html><b>" + JingleRes.getString("label.computer.to.computer") + "</b></html>");
         action.putValue(Action.SMALL_ICON, SparkRes.getImageIcon(SparkRes.Icon.COMPUTER_IMAGE_16x16));
         List<Action> actions = List.of(action);
         return actions;
@@ -285,8 +283,6 @@ public class JinglePlugin implements Plugin, Phone, ConnectionListener {
 
     /**
      * Notify the user that a new incoming jingle request has been received.
-     *
-     * @param request the <code>JingleSessionRequest</code>.
      */
     private void incomingJingleSession(JingleSessionRequest request) {
         if (PhoneManager.isUseStaticLocator() && PhoneManager.isUsingMediaLocator()) {

@@ -1,12 +1,11 @@
 /**
- * Copyright (C) 2004-2011 Jive Software. All rights reserved.
- * <p>
+ * Copyright (C) 2004-2011 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
- * <p>
- * http://www.apache.org/licenses/LICENSE-2.0
- * <p>
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
@@ -15,29 +14,6 @@
  */
 package org.jivesoftware.spark.plugin.jingle;
 
-import java.awt.Color;
-import java.awt.Component;
-import java.awt.Dimension;
-import java.awt.Font;
-import java.awt.GradientPaint;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
-import java.awt.Insets;
-import java.awt.event.ActionEvent;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
-import java.awt.image.BufferedImage;
-import java.text.SimpleDateFormat;
-import java.util.Date;
-
-import javax.swing.BorderFactory;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-
-import org.jivesoftware.smack.SmackException;
-import org.jivesoftware.smack.XMPPException;
 import org.jivesoftware.smackx.jingleold.JingleSession;
 import org.jivesoftware.smackx.jingleold.media.JingleMediaManager;
 import org.jivesoftware.spark.ChatManager;
@@ -46,6 +22,17 @@ import org.jivesoftware.spark.component.RolloverButton;
 import org.jivesoftware.spark.component.tabbedPane.SparkTab;
 import org.jivesoftware.spark.ui.ChatRoom;
 import org.jivesoftware.spark.util.log.Log;
+
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.awt.image.BufferedImage;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+
+import static java.awt.GridBagConstraints.*;
+import static org.jivesoftware.spark.plugin.jingle.JingleRes.*;
 
 /**
  * The UI for calls with Roster members.
@@ -75,27 +62,25 @@ public class JingleRoom extends JPanel {
     public JingleRoom(JingleSession session, ChatRoom chatRoom) {
         this.session = session;
         this.chatRoom = chatRoom;
-        setLayout(new GridBagLayout());
-        setBorder(BorderFactory.createLineBorder(Color.lightGray));
         // Build Top Layer
         final JPanel topPanel = buildTopPanel();
-        add(topPanel, new GridBagConstraints(1, 5, 1, 1, 0.0, 0.0, GridBagConstraints.WEST, GridBagConstraints.HORIZONTAL, new Insets(2, 2, 2, 2), 0, 0));
         // Build Control Panel
         final JPanel controlPanel = buildControlPanel();
-        add(controlPanel, new GridBagConstraints(1, 6, 1, 1, 1.0, 1.0, GridBagConstraints.CENTER, GridBagConstraints.BOTH, new Insets(2, 2, 2, 2), 0, 0));
         // Add Previous Conversation
         historyPanel = new PreviousConversationPanel();
         historyPanel.addPreviousConversations("");
-        //  add(historyPanel, new GridBagConstraints(1, 8, 1, 1, 0.0, 1.0, GridBagConstraints.SOUTH, GridBagConstraints.BOTH, new Insets(2, 2, 2, 2), 0, 100));
+        setLayout(new GridBagLayout());
+        setBorder(BorderFactory.createLineBorder(Color.lightGray));
+        Insets insets = new Insets(2, 2, 2, 2);
+        add(topPanel, new GridBagConstraints(1, 5, 1, 1, 0, 0, WEST, HORIZONTAL, insets, 0, 0));
+        add(controlPanel, new GridBagConstraints(1, 6, 1, 1, 1, 1, CENTER, BOTH, insets, 0, 0));
+        //  add(historyPanel, new GridBagConstraints(1, 8, 1, 1, 0, 1, SOUTH, BOTH, insets, 0, 100));
         // Setup default settings
         setupDefaults();
     }
 
-
     /**
      * Builds the information block.
-     *
-     * @return the UI representing the Information Block.
      */
     private JPanel buildTopPanel() {
         final JPanel panel = new JPanel(new GridBagLayout());
@@ -104,37 +89,30 @@ public class JingleRoom extends JPanel {
         JLabel phoneLabel = new JLabel();
         phoneLabel.setFont(new Font("Arial", Font.BOLD, 13));
         phoneLabel.setForeground(new Color(64, 103, 162));
-        panel.add(phoneLabel, new GridBagConstraints(0, 0, 1, 1, 0.0, 0.0, GridBagConstraints.NORTHWEST, GridBagConstraints.NONE, new Insets(0, 2, 2, 2), 0, 0));
-
+        panel.add(phoneLabel, new GridBagConstraints(0, 0, 1, 1, 0, 0, NORTHWEST, NONE, new Insets(0, 2, 2, 2), 0, 0));
         // Add Connected Label
         connectedLabel = new JLabel(CONNECTED);
         connectedLabel.setFont(new Font("Arial", Font.BOLD, 13));
         connectedLabel.setHorizontalTextPosition(JLabel.CENTER);
         connectedLabel.setHorizontalAlignment(JLabel.CENTER);
-        panel.add(connectedLabel, new GridBagConstraints(0, 1, 2, 1, 1.0, 0.0, GridBagConstraints.CENTER, GridBagConstraints.HORIZONTAL, new Insets(2, 2, 2, 2), 0, 0));
-
+        panel.add(connectedLabel, new GridBagConstraints(0, 1, 2, 1, 1, 0, CENTER, HORIZONTAL, new Insets(2, 2, 2, 2), 0, 0));
         return panel;
     }
 
-    /**
-     * Builds the Control Panel.
-     *
-     * @return the control panel.
-     */
     private JPanel buildControlPanel() {
         // Add Control Panel
         final JPanel mainPanel = new JPanel(new GridBagLayout());
         mainPanel.setOpaque(false);
-
         // Add Volume Control
+        Insets insets = new Insets(2, 2, 2, 2);
         try {
             final ControlPanel inputPanel = new ControlPanel(new GridBagLayout());
             Component inputComp = mixer.getPrefferedInputVolume();
             if (inputComp != null) {
-                final JLabel inputIcon = new JLabel(JinglePhoneRes.getImageIcon("MICROPHONE_IMAGE"));
-                inputPanel.add(inputComp, new GridBagConstraints(0, 0, 1, 1, 0.0, 1.0, GridBagConstraints.CENTER, GridBagConstraints.VERTICAL, new Insets(2, 2, 2, 2), 0, 0));
-                inputPanel.add(inputIcon, new GridBagConstraints(0, 1, 1, 1, 0.0, 0.0, GridBagConstraints.CENTER, GridBagConstraints.NONE, new Insets(2, 2, 2, 2), 0, 0));
-                mainPanel.add(inputPanel, new GridBagConstraints(0, 0, 1, 1, 0.0, 0.2, GridBagConstraints.NORTHWEST, GridBagConstraints.VERTICAL, new Insets(2, 1, 2, 1), 0, 50));
+                final JLabel inputIcon = new JLabel(MICROPHONE_IMAGE);
+                inputPanel.add(inputComp, new GridBagConstraints(0, 0, 1, 1, 0, 1, CENTER, VERTICAL, insets, 0, 0));
+                inputPanel.add(inputIcon, new GridBagConstraints(0, 1, 1, 1, 0, 0, CENTER, NONE, insets, 0, 0));
+                mainPanel.add(inputPanel, new GridBagConstraints(0, 0, 1, 1, 0, 0.2, NORTHWEST, VERTICAL, new Insets(2, 1, 2, 1), 0, 50));
             }
         } catch (Exception e) {
             Log.error(e);
@@ -145,34 +123,32 @@ public class JingleRoom extends JPanel {
             final ControlPanel outputPanel = new ControlPanel(new GridBagLayout());
             Component outputControl = mixer.getPreferredMasterVolume();
             if (outputControl != null) {
-                final JLabel outputIcon = new JLabel(JinglePhoneRes.getImageIcon("SPEAKER_IMAGE"));
-                outputPanel.add(outputControl, new GridBagConstraints(0, 0, 1, 1, 0.0, 1.0, GridBagConstraints.CENTER, GridBagConstraints.VERTICAL, new Insets(2, 2, 2, 2), 0, 0));
-                outputPanel.add(outputIcon, new GridBagConstraints(0, 1, 1, 1, 0.0, 0.0, GridBagConstraints.CENTER, GridBagConstraints.NONE, new Insets(2, 2, 2, 2), 0, 0));
-                mainPanel.add(outputPanel, new GridBagConstraints(1, 0, 1, 1, 0.0, 0.2, GridBagConstraints.NORTHWEST, GridBagConstraints.VERTICAL, new Insets(2, 1, 2, 1), 0, 50));
+                final JLabel outputIcon = new JLabel(SPEAKER_IMAGE);
+                outputPanel.add(outputControl, new GridBagConstraints(0, 0, 1, 1, 0, 1, CENTER, VERTICAL, insets, 0, 0));
+                outputPanel.add(outputIcon, new GridBagConstraints(0, 1, 1, 1, 0, 0, CENTER, NONE, insets, 0, 0));
+                mainPanel.add(outputPanel, new GridBagConstraints(1, 0, 1, 1, 0, 0.2, NORTHWEST, VERTICAL, new Insets(2, 1, 2, 1), 0, 50));
             }
         } catch (Exception e) {
             Log.error(e);
         }
 
         // Build ControlPanel List
-
-        muteButton = new CallPanelButton(JinglePhoneRes.getImageIcon("MUTE_IMAGE").getImage(), "Mute");
-        muteButton.setToolTipText(JingleResources.getString("label.mute.call"));
+        muteButton = new CallPanelButton(MUTE_IMAGE.getImage(), "Mute");
+        muteButton.setToolTipText(JingleRes.getString("label.mute.call"));
 
         // Add Components to Main Panel
-        mainPanel.add(muteButton, new GridBagConstraints(2, 0, 1, 1, 0.0, 0.0, GridBagConstraints.CENTER, GridBagConstraints.HORIZONTAL, new Insets(2, 1, 2, 1), 0, 0));
+        mainPanel.add(muteButton, new GridBagConstraints(2, 0, 1, 1, 0, 0, CENTER, HORIZONTAL, new Insets(2, 1, 2, 1), 0, 0));
 
         // Add End Call button
-        hangUpButton = new RolloverButton("     End Call", JinglePhoneRes.getImageIcon("HANG_UP_PHONE_77x24_IMAGE"));
+        hangUpButton = new RolloverButton("     End Call", HANG_UP_PHONE_77x24_IMAGE);
         hangUpButton.setHorizontalTextPosition(JLabel.CENTER);
         hangUpButton.setFont(new Font("Dialog", Font.BOLD, 11));
         hangUpButton.setForeground(new Color(153, 32, 10));
         hangUpButton.setMargin(new Insets(0, 0, 0, 0));
-        mainPanel.add(hangUpButton, new GridBagConstraints(0, 1, 3, 1, 0.0, 0.8, GridBagConstraints.SOUTH, GridBagConstraints.NONE, new Insets(2, 2, 2, 2), 0, 0));
+        mainPanel.add(hangUpButton, new GridBagConstraints(0, 1, 3, 1, 0, 0.8, SOUTH, NONE, insets, 0, 0));
 
         return mainPanel;
     }
-
 
     public void setupDefaults() {
         muteButton.addMouseListener(new MouseAdapter() {
@@ -180,7 +156,6 @@ public class JingleRoom extends JPanel {
             public void mousePressed(MouseEvent mouseEvent) {
                 toggleMute();
             }
-
         });
         hangUpButton.addActionListener(actionEvent -> {
             hangUpButton.setEnabled(false);
@@ -244,11 +219,7 @@ public class JingleRoom extends JPanel {
     }
 
     private void setStatus(String status, boolean alert) {
-        if (alert) {
-            connectedLabel.setForeground(orangeColor);
-        } else {
-            connectedLabel.setForeground(greenColor);
-        }
+        connectedLabel.setForeground(alert ? orangeColor : greenColor);
         connectedLabel.setText(status);
     }
 
@@ -257,22 +228,19 @@ public class JingleRoom extends JPanel {
         connectedLabel.setText(status);
     }
 
-
     private void toggleMute() {
         if (transmitting) {
             transmitting = false;
-            muteButton.setToolTipText(JingleResources.getString("label.mute"));
+            muteButton.setToolTipText(JingleRes.getString("label.mute"));
             muteButton.setButtonSelected(false);
             setStatus(CONNECTED, false);
-
             // Change state
             JingleStateManager.getInstance().addJingleSession(chatRoom, JingleStateManager.JingleRoomState.inJingleCall);
         } else {
             transmitting = true;
-            muteButton.setToolTipText(JingleResources.getString("label.unmute"));
+            muteButton.setToolTipText(JingleRes.getString("label.unmute"));
             muteButton.setButtonSelected(true);
             setStatus("Muted", true);
-
             // Change state
             JingleStateManager.getInstance().addJingleSession(chatRoom, JingleStateManager.JingleRoomState.muted);
         }
@@ -289,11 +257,6 @@ public class JingleRoom extends JPanel {
         SparkManager.getChatManager().notifySparkTabHandlers(chatRoom);
     }
 
-
-    public void actionPerformed(ActionEvent e) {
-    }
-
-
     @Override
     public void paintComponent(Graphics g) {
         BufferedImage cache = new BufferedImage(2, getHeight(), BufferedImage.TYPE_INT_RGB);
@@ -304,7 +267,6 @@ public class JingleRoom extends JPanel {
         g2d.dispose();
         g.drawImage(cache, 0, 0, getWidth(), getHeight(), null);
     }
-
 
     @Override
     public Dimension getPreferredSize() {

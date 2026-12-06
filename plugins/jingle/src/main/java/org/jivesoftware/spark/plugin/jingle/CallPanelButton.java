@@ -1,6 +1,5 @@
 /**
- * Copyright (C) 2004-2011 Jive Software. All rights reserved.
- *
+ * Copyright (C) 2004-2011 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -25,6 +24,8 @@ import java.awt.event.MouseListener;
 
 import javax.swing.Icon;
 import javax.swing.JButton;
+
+import static org.jivesoftware.spark.plugin.jingle.JingleRes.*;
 import static org.jivesoftware.spark.util.GraphicUtils.DEFAULT_CURSOR;
 import static org.jivesoftware.spark.util.GraphicUtils.HAND_CURSOR;
 
@@ -41,9 +42,9 @@ public class CallPanelButton extends JButton implements MouseListener {
         super();
         this.text = text;
 
-        normalIcon = JinglePhoneRes.getImageIcon("CALLPANEL_BIG_BUTTON");
-        hoverIcon = JinglePhoneRes.getImageIcon("CALLPANEL_BIG_BUTTON_HOVER");
-        downIcon = JinglePhoneRes.getImageIcon("CALLPANEL_BIG_BUTTON_DOWN");
+        normalIcon = CALLPANEL_BIG_BUTTON;
+        hoverIcon = CALLPANEL_BIG_BUTTON_HOVER;
+        downIcon = CALLPANEL_BIG_BUTTON_DOWN;
         backgroundImage = image;
 
         setIcon(normalIcon);
@@ -53,7 +54,7 @@ public class CallPanelButton extends JButton implements MouseListener {
     }
 
     /**
-     * Decorates the button with the approriate UI configurations.
+     * Decorates the button with the appropriate UI configurations.
      */
     private void decorate() {
         setBorderPainted(false);
@@ -138,4 +139,3 @@ public class CallPanelButton extends JButton implements MouseListener {
         }
     }
 }
-

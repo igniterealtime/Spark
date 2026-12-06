@@ -1,12 +1,11 @@
 /**
- * Copyright (C) 2004-2011 Jive Software. All rights reserved.
- * <p>
+ * Copyright (C) 2004-2011 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
- * <p>
- * http://www.apache.org/licenses/LICENSE-2.0
- * <p>
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
@@ -28,10 +27,8 @@ import java.awt.Font;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 
-import static org.jivesoftware.sparkimpl.profile.VCardManager.getNumbersFromPhone;
-
 public class PreviousConversationPanel extends JPanel {
-    final JLabel previousLabel = new JLabel("Previous Conversations:");
+    private final JLabel previousLabel = new JLabel("Previous Conversations:");
     private final Color greenColor = new Color(91, 175, 41);
     private final JLabel currentCallLabel = new JLabel();
     private final JPanel timePanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 2, 0));
@@ -67,7 +64,6 @@ public class PreviousConversationPanel extends JPanel {
         durationLabel.stopTimer();
 
         // Build Time Panel
-
         timePanel.setOpaque(false);
 
         today.setForeground(Color.black);
@@ -154,7 +150,7 @@ public class PreviousConversationPanel extends JPanel {
         durationLabel.stopTimer();
 
         currentCallLabel.setForeground(Color.black);
-        currentCallLabel.setText(JingleResources.getString("label.call.ended"));
+        currentCallLabel.setText(JingleRes.getString("label.call.ended"));
 
         today.setText("Time: ");
     }
@@ -172,10 +168,10 @@ public class PreviousConversationPanel extends JPanel {
         statusLabel.setVisible(false);
 
         currentCallLabel.setForeground(Color.black);
-        currentCallLabel.setText(JingleResources.getString("label.call.ended"));
+        currentCallLabel.setText(JingleRes.getString("label.call.ended"));
 
         today.setText("Time: ");
-        currentCallLabel.setText(JingleResources.getString("label.call.transfer", user));
+        currentCallLabel.setText(JingleRes.getString("label.call.transfer", user));
 
         Date now = new Date();
         final SimpleDateFormat timeFormatter = new SimpleDateFormat("h:mm");
