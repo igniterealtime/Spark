@@ -9,8 +9,8 @@ import java.util.Map;
 
 import net.java.otr4j.OtrException;
 import net.java.otr4j.OtrKeyManager;
+import net.java.otr4j.OtrKeyManagerImpl;
 import net.java.otr4j.OtrKeyManagerImpl.DefaultPropertiesStore;
-import net.java.otr4j.session.Session;
 import net.java.otr4j.session.SessionID;
 
 import org.jivesoftware.smack.packet.Presence;

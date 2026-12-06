@@ -13,7 +13,7 @@
     <version>0.5</version>
 
     <name>OTR Plugin</name>
-    <description>Off-The-Record (OTR) message encryption.</description>
+    <description>Off-The-Record (OTR) end-to-end message encryption.</description>
 
     <contributors>
         <contributor>
@@ -30,7 +30,7 @@
         <dependency>
             <groupId>org.jitsi</groupId>
             <artifactId>org.otr4j</artifactId>
-            <version>0.23</version>
+            <version>0.24</version>
         </dependency>
     </dependencies>
     <build>
