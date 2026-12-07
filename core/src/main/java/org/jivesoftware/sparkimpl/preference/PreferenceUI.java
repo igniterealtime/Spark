@@ -38,7 +38,7 @@ public class PreferenceUI extends JLabel {
             listName = preference.getListName();
             toolTip = GraphicUtils.createToolTip(preference.getBriefDescription());
             icon = preference.getIcon();
-        } catch (Exception e) {
+        } catch (Throwable e) {
             Log.error(e);
         }
         this.setText(listName);

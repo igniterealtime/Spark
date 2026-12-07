@@ -56,7 +56,7 @@ public class NotificationsUI extends JPanel {
     	pn_spinner.add(new JLabel(Res.getString("label.display.time")));
     	pn_spinner.add(notificationDelay);
     	pn_spinner.add(new JLabel(Res.getString("label.seconds")));
-    	pn_spinner.setPreferredSize(new Dimension(190,45));
+    	pn_spinner.setPreferredSize(new Dimension(220,45));
     	 
     	JPanel pn_OnOffNotifications = new JPanel();
     	pn_OnOffNotifications.setLayout(new GridBagLayout());
