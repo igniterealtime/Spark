@@ -81,6 +81,7 @@ import java.util.concurrent.LinkedBlockingQueue;
 
 import static org.apache.commons.lang3.StringUtils.isBlank;
 import static org.jivesoftware.smack.packet.StanzaError.Condition.resource_constraint;
+import static org.jivesoftware.spark.util.JidUtils.escapeToEntityBareJid;
 import static org.jivesoftware.spark.util.TelephoneUtils.getNumbersFromPhone;
 
 /**
@@ -201,10 +202,8 @@ public class VCardManager {
             if (isBlank(jidToView)) {
                 return;
             }
-            BareJid bareJid;
-            try {
-                bareJid = JidCreate.entityBareFrom(jidToView);
-            } catch (XmppStringprepException ex){
+            BareJid bareJid = escapeToEntityBareJid(jidToView);
+            if (bareJid == null) {
                 JOptionPane.showMessageDialog(SparkManager.getMainWindow(), Res.getString("message.invalid.jabber.id"), Res.getString("title.error"), JOptionPane.ERROR_MESSAGE);
                 return;
             }
