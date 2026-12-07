@@ -26,7 +26,6 @@ import org.jivesoftware.smack.packet.Presence;
 import org.jivesoftware.smack.roster.packet.RosterPacket;
 import org.jivesoftware.spark.SparkManager;
 import org.jivesoftware.spark.UserManager;
-import org.jivesoftware.spark.component.RolloverButton;
 import org.jivesoftware.spark.component.TitlePanel;
 import org.jivesoftware.spark.util.ResourceUtils;
 import org.jivesoftware.spark.util.log.Log;
@@ -36,6 +35,7 @@ import org.jxmpp.jid.BareJid;
 import org.jxmpp.util.XmppStringUtils;
 
 import javax.swing.Icon;
+import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
@@ -46,11 +46,12 @@ import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.KeyStroke;
 
+import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.Frame;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
-import java.awt.Dimension;
 import java.awt.event.ActionListener;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
@@ -58,13 +59,14 @@ import java.awt.event.WindowEvent;
 import static java.awt.GridBagConstraints.BOTH;
 import static java.awt.GridBagConstraints.HORIZONTAL;
 import static java.awt.GridBagConstraints.NONE;
-import static java.awt.GridBagConstraints.NORTHEAST;
 import static java.awt.GridBagConstraints.NORTHWEST;
 import static java.awt.GridBagConstraints.SOUTH;
 import static java.awt.GridBagConstraints.WEST;
 import static java.awt.event.KeyEvent.VK_ESCAPE;
+import static java.lang.Math.max;
 import static javax.swing.JOptionPane.ERROR_MESSAGE;
 import static org.apache.commons.lang3.StringUtils.isBlank;
+import static org.jivesoftware.spark.util.GraphicUtils.makeSameSize;
 import static org.jivesoftware.spark.util.GroupUtils.loadGroupBox;
 import static org.jivesoftware.spark.util.RosterUtils.addContactToRoster;
 
@@ -74,9 +76,9 @@ import static org.jivesoftware.spark.util.RosterUtils.addContactToRoster;
  * @author Derek DeMoro
  */
 public class SubscriptionDialog {
-    private final RolloverButton acceptButton = new RolloverButton();
-    private final RolloverButton viewInfoButton = new RolloverButton();
-    private final RolloverButton denyButton = new RolloverButton();
+    private final JButton acceptButton = new JButton();
+    private final JButton viewInfoButton = new JButton();
+    private final JButton denyButton = new JButton();
     private final JPanel mainPanel = new JPanel();
     private final JCheckBox rosterBox = new JCheckBox();
     private final JTextField nicknameField = new JTextField();
@@ -87,10 +89,7 @@ public class SubscriptionDialog {
 
     public SubscriptionDialog() {
         mainPanel.setLayout(new GridBagLayout());
-        // Add Roster Addition
-        final JPanel rosterPanel = new JPanel();
-        rosterPanel.setLayout(new GridBagLayout());
-        // Add ResourceUtils
+        JPanel rosterPanel = new JPanel(new GridBagLayout());
         JLabel usernameLabel = new JLabel();
         ResourceUtils.resLabel(usernameLabel, nicknameField, Res.getString("label.username") + ":");
         JLabel nicknameLabel = new JLabel();
@@ -117,22 +116,23 @@ public class SubscriptionDialog {
         rosterPanel.add(groupLabel, new GridBagConstraints(0, 3, 1, 1, 0, 0, NORTHWEST, NONE, insets, 0, 0));
         rosterPanel.add(groupBox, new GridBagConstraints(1, 3, 1, 1, 1, 0, NORTHWEST, HORIZONTAL, insets, 0, 0));
         rosterPanel.add(new JLabel(), new GridBagConstraints(1, 4, 1, 1, 1, 1, SOUTH, BOTH, insets, 0, 0));
-        // Add Roster Panel to mainPanel
-        mainPanel.add(rosterPanel, new GridBagConstraints(2, 1, 5, 1, 1, 0, WEST, HORIZONTAL, insets, 0, 0));
+        mainPanel.add(rosterPanel, new GridBagConstraints(0, 1, 1, 1, 1, 0, WEST, HORIZONTAL, insets, 0, 0));
 
         ResourceUtils.resButton(viewInfoButton, Res.getString("button.profile"));
         viewInfoButton.setIcon(SparkRes.getImageIcon(SparkRes.Icon.TRANSFER_IMAGE_24x24));
 
-        // Add Buttons
         ResourceUtils.resButton(acceptButton, Res.getString("button.accept"));
-        acceptButton.setIcon(SparkRes.getImageIcon(SparkRes.Icon.USER1_ADD_16x16));
+        acceptButton.setIcon(SparkRes.getImageIcon(SparkRes.Icon.ADD_CONTACT_IMAGE));
 
         ResourceUtils.resButton(denyButton, Res.getString("button.deny"));
         denyButton.setIcon(SparkRes.getImageIcon(SparkRes.Icon.REJECT_INVITE_IMAGE));
 
-        mainPanel.add(acceptButton, new GridBagConstraints(3, 2, 1, 1, 1, 0, NORTHEAST, NONE, insets, 0, 5));
-        mainPanel.add(viewInfoButton, new GridBagConstraints(4, 2, 1, 1, 0, 0, NORTHEAST, NONE, insets, 0, 5));
-        mainPanel.add(denyButton, new GridBagConstraints(5, 2, 1, 1, 0, 1, NORTHEAST, NONE, insets, 0, 5));
+        JPanel actionPanel = new JPanel(new FlowLayout(FlowLayout.TRAILING, 8, 5));
+        actionPanel.add(viewInfoButton);
+        actionPanel.add(acceptButton);
+        actionPanel.add(denyButton);
+        makeSameSize(viewInfoButton, acceptButton, denyButton);
+        mainPanel.add(actionPanel, new GridBagConstraints(0, 2, 1, 1, 1, 0, WEST, HORIZONTAL, insets, 0, 0));
         loadGroupBox(groupBox);
     }
 
@@ -167,7 +167,7 @@ public class SubscriptionDialog {
         TitlePanel messageLabel = new TitlePanel("", message, icon);
 
         // Add Message Label
-        mainPanel.add(messageLabel, new GridBagConstraints(0, 0, 6, 1, 1, 0, WEST, HORIZONTAL, new Insets(0, 0, 0, 0), 0, 0));
+        mainPanel.add(messageLabel, new GridBagConstraints(0, 0, 1, 1, 1, 0, WEST, HORIZONTAL, new Insets(0, 0, 0, 0), 0, 0));
 
         UserManager userManager = SparkManager.getUserManager();
 
@@ -227,7 +227,7 @@ public class SubscriptionDialog {
             @Override
             public Dimension getPreferredSize() {
                 Dimension dim = super.getPreferredSize();
-                dim.width = 400;
+                dim.width = max(400, dim.width);
                 return dim;
             }
         };
@@ -246,6 +246,7 @@ public class SubscriptionDialog {
         dialog.setIconImage(SparkManager.getApplicationImage().getImage());
         dialog.getContentPane().add(mainPanel);
         dialog.pack();
+        dialog.setMinimumSize(dialog.getSize());
         dialog.setLocationRelativeTo(SparkManager.getMainWindow());
 
 

@@ -86,6 +86,7 @@ import static java.util.Objects.requireNonNull;
 import static javax.swing.JOptionPane.ERROR_MESSAGE;
 import static org.apache.commons.lang3.StringUtils.isBlank;
 import static org.jivesoftware.spark.util.GraphicUtils.addItemIfNotExists;
+import static org.jivesoftware.spark.util.GraphicUtils.makeSameSize;
 import static org.jivesoftware.spark.util.GroupUtils.loadGroupBox;
 import static org.jivesoftware.spark.util.JidUtils.escapeToEntityBareJid;
 import static org.jivesoftware.spark.util.RosterUtils.addContactToRoster;
@@ -282,16 +283,18 @@ public class RosterDialog {
         mainPanel.add(panel, BorderLayout.CENTER);
 
         JButton buttonAdd = new JButton(Res.getString("add"));
-
+        buttonAdd.setIcon(SparkRes.getImageIcon(SparkRes.Icon.ADD_CONTACT_IMAGE));
         buttonAdd.addActionListener( e -> addContactButton() );
 
         JButton buttonCancel = new JButton(Res.getString("cancel"));
+        buttonCancel.setIcon(SparkRes.getImageIcon(SparkRes.Icon.REJECT_INVITE_IMAGE));
         buttonCancel.addActionListener( e -> dialog.dispose() );
-
 
         JPanel panelButtons = new JPanel(new FlowLayout());
         panelButtons.add(buttonAdd);
         panelButtons.add(buttonCancel);
+        makeSameSize(buttonAdd, buttonCancel);
+
         mainPanel.add(panelButtons, BorderLayout.SOUTH);
 
         dialog = new JDialog(parent, Res.getString("title.add.contact"), false);
