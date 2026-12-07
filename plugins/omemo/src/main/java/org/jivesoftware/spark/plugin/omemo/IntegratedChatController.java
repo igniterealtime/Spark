@@ -1,30 +1,18 @@
 package org.jivesoftware.spark.plugin.omemo;
 
-import java.awt.Color;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
-import javax.swing.AbstractAction;
-import javax.swing.Action;
-import javax.swing.ActionMap;
-import javax.swing.InputMap;
-import javax.swing.JButton;
-import javax.swing.JComponent;
-import javax.swing.JOptionPane;
-import javax.swing.JToggleButton;
-import javax.swing.KeyStroke;
-import javax.swing.SwingUtilities;
-import javax.swing.SwingWorker;
-
+import org.jivesoftware.smack.packet.Message;
 import org.jivesoftware.smack.packet.MessageBuilder;
 import org.jivesoftware.spark.SparkManager;
 import org.jivesoftware.spark.ui.ChatInputEditor;
-import org.jivesoftware.spark.ui.MessageEventListener;
-import org.jivesoftware.smack.packet.Message;
-import org.jivesoftware.smackx.carbons.packet.CarbonExtension;
-import org.jivesoftware.smackx.omemo.element.OmemoElement;
-import org.jivesoftware.smackx.omemo.element.OmemoElement_VAxolotl;
 import org.jivesoftware.spark.ui.ChatRoom;
+import org.jivesoftware.spark.ui.MessageEventListener;
 import org.jivesoftware.spark.ui.rooms.ChatRoomImpl;
+import org.jivesoftware.spark.util.log.Log;
+
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
 
 import static java.awt.event.KeyEvent.VK_ENTER;
 import static org.jivesoftware.spark.plugin.omemo.OmemoPlugin.containsLegacyOmemo;
@@ -171,11 +159,11 @@ public final class IntegratedChatController implements MessageEventListener {
                     return;
                 }
                 if (failure != null) {
-                    plugin.reportError("Activation OMEMO impossible", failure);
+                    Log.error("Activation OMEMO impossible", failure);
                     JOptionPane.showMessageDialog(room,
                         "Activation OMEMO impossible.\n"
-                            + plugin.safeMessage(failure)
-                            + "\nAucun message en clair ne sera envoyé.",
+                            + failure + "\n" +
+                            "Aucun message en clair ne sera envoyé.",
                         "OMEMO",
                         JOptionPane.ERROR_MESSAGE);
                 } else {
@@ -230,8 +218,8 @@ public final class IntegratedChatController implements MessageEventListener {
                     room.scrollToBottom();
                     lockButton.setToolTipText("Message envoyé avec chiffrement OMEMO.");
                 } else {
-                    plugin.reportError("Envoi OMEMO impossible", failure);
-                    String details = plugin.safeMessage(failure);
+                    Log.error("Envoi OMEMO impossible", failure);
+                    String details = failure.getMessage();
                     if (plugin.isSimplePayloadCast(failure)) {
                         details =
                             "Le service PEP a renvoyé une ancienne charge "
@@ -247,7 +235,7 @@ public final class IntegratedChatController implements MessageEventListener {
 
                     JOptionPane.showMessageDialog(
                         room,
-                        "Unable to send via OMEMO.\n"  +
+                        "Unable to send via OMEMO.\n" +
                             details + "\n" +
                             "The message was not sent in clear text.",
                         "OMEMO",
@@ -366,7 +354,6 @@ public final class IntegratedChatController implements MessageEventListener {
                 .ofType(Message.Type.chat)
                 .addBody(null, body)
                 .build();
-
 
             /*
              * addToTranscript(String,...) does not render anything on screen in

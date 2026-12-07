@@ -15,6 +15,7 @@ import org.jivesoftware.smackx.omemo.OmemoService;
 import org.jivesoftware.smackx.omemo.listener.OmemoMessageListener;
 import org.jivesoftware.smackx.omemo.signal.SignalFileBasedOmemoStore;
 import org.jivesoftware.smackx.omemo.signal.SignalOmemoService;
+import org.jivesoftware.spark.SparkManager;
 import org.jivesoftware.spark.util.log.Log;
 import org.jxmpp.jid.BareJid;
 import org.jxmpp.jid.impl.JidCreate;
@@ -27,24 +28,20 @@ public final class OmemoRuntime implements AutoCloseable {
     }
 
     private final AbstractXMPPConnection connection;
-    private final File storePath;
     private final List<Listener> listeners = new CopyOnWriteArrayList<>();
 
     private OmemoManager manager;
     private OmemoMessageListener omemoListener;
 
-    public OmemoRuntime(AbstractXMPPConnection connection, File storePath) {
+    public OmemoRuntime(AbstractXMPPConnection connection) {
         this.connection = connection;
-        this.storePath = storePath;
     }
 
     public synchronized void initialize() throws Exception {
         if (manager != null) {
             return;
         }
-        if (connection == null || !connection.isAuthenticated()) {
-            throw new IllegalStateException("Spark doit être connecté avant l'initialisation OMEMO.");
-        }
+        File storePath = new File(SparkManager.getUserDirectory(), "omemo");
         if (!storePath.exists() && !storePath.mkdirs()) {
             throw new IllegalStateException("Impossible de créer le stockage OMEMO : " + storePath);
         }
@@ -77,7 +74,6 @@ public final class OmemoRuntime implements AutoCloseable {
                 }
                 String from = stanza.getFrom() == null ? "inconnu" : stanza.getFrom().asBareJid().toString();
                 emitStatus("Callback onOmemoMessageReceived — from=" + from + ", keyTransport=" + decryptedMessage.isKeyTransportMessage());
-
                 notifySecureMessage(from, decryptedMessage.getBody());
             }
 
@@ -87,7 +83,6 @@ public final class OmemoRuntime implements AutoCloseable {
                 Message carbonCopy,
                 Message wrappingMessage,
                 OmemoMessage.Received decryptedCarbonCopy) {
-
                 if (decryptedCarbonCopy == null
                     || decryptedCarbonCopy.isKeyTransportMessage()) {
                     return;

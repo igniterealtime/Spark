@@ -1,20 +1,20 @@
 package org.jivesoftware.spark.plugin.omemo;
 
+import org.jivesoftware.smackx.omemo.internal.OmemoDevice;
+import org.jivesoftware.smackx.omemo.trust.OmemoFingerprint;
+import org.jivesoftware.smackx.omemo.trust.OmemoTrustCallback;
+import org.jivesoftware.smackx.omemo.trust.TrustState;
+import org.jivesoftware.spark.util.log.Log;
+
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.Properties;
 
-import org.jivesoftware.smackx.omemo.internal.OmemoDevice;
-import org.jivesoftware.smackx.omemo.trust.OmemoTrustCallback;
-import org.jivesoftware.smackx.omemo.trust.TrustState;
-import org.jivesoftware.smackx.omemo.trust.OmemoFingerprint;
-import org.jivesoftware.spark.util.log.Log;
-
 /**
  * Local persistence of OMEMO trust decisions.
- * Alpha 0.11 policy: TOFU (Trust On First Use).
+ * TOFU (Trust On First Use).
  * A new fingerprint is accepted the first time it is encountered, and is
  * subsequently stored. Any later change results in a new entry, which must
  * be verified via the fingerprint management interface in a future version.
@@ -32,6 +32,10 @@ public final class PersistentTrustCallback implements OmemoTrustCallback {
         load();
     }
 
+    private static String key(OmemoDevice device, OmemoFingerprint fingerprint) {
+        return device.toString() + "|" + fingerprint.toString().toLowerCase();
+    }
+
     @Override
     public synchronized TrustState getTrust(OmemoDevice device, OmemoFingerprint fingerprint) {
         String key = key(device, fingerprint);
@@ -43,15 +47,8 @@ public final class PersistentTrustCallback implements OmemoTrustCallback {
                 Log.warning("État de confiance invalide pour " + key, invalidState);
             }
         }
-
         // TOFU: first observed impression accepted and then locked locally.
-        states.setProperty(key, TrustState.trusted.name());
-        try {
-            save();
-        } catch (IOException ex) {
-            Log.warning("Impossible d'enregistrer la décision TOFU.", ex);
-        }
-
+        setTrust(device, fingerprint, TrustState.trusted);
         return TrustState.trusted;
     }
 
@@ -64,12 +61,8 @@ public final class PersistentTrustCallback implements OmemoTrustCallback {
         try {
             save();
         } catch (IOException ex) {
-            Log.error( "Impossible d'enregistrer la décision de confiance.", ex);
+            Log.error("Impossible d'enregistrer la décision de confiance.", ex);
         }
-    }
-
-    private static String key(OmemoDevice device, OmemoFingerprint fingerprint) {
-        return device.toString() + "|" + fingerprint.toString().toLowerCase();
     }
 
     private void load() throws IOException {

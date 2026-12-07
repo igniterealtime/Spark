@@ -1,6 +1,6 @@
 package org.jivesoftware.spark.plugin.omemo.pref;
 
-import org.jivesoftware.Spark;
+import org.jivesoftware.spark.SparkManager;
 import org.jivesoftware.spark.plugin.omemo.util.OmemoRes;
 import org.jivesoftware.spark.preference.Preference;
 import org.jivesoftware.spark.util.log.Log;
@@ -16,7 +16,7 @@ import java.util.Properties;
 public class OmemoPreference implements Preference {
     public static final String NAMESPACE = "OMEMO";
     private OmemoPrefPanel panel;
-    private final File pluginSettingsFile = new File(Spark.getSparkUserHome(), "omemo.properties");
+    private final File pluginSettingsFile = new File(SparkManager.getUserDirectory(), "omemo.properties");
     private Properties props = new Properties();
 
     @Override

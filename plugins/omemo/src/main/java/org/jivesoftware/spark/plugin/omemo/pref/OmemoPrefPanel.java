@@ -13,25 +13,25 @@ public class OmemoPrefPanel extends JPanel {
     private final JCheckBox _blindTrust = new JCheckBox();
 
     public OmemoPrefPanel() {
-        setLayout(new GridBagLayout());
-        init();
-        buildGUI();
-    }
-
-    private void init() {
         _enableOmemo.setText(OmemoRes.getString("omemo.enable"));
         _blindTrust.setText(OmemoRes.getString("omemo.blindTrust"));
-        loadRemoteKeys();
-    }
-
-    private void loadRemoteKeys() {
-    }
-
-    private void buildGUI() {
+        setLayout(new GridBagLayout());
         setBorder(BorderFactory.createTitledBorder(OmemoRes.getString("omemo.settings")));
         Insets insets = new Insets(0, 0, 0, 0);
         add(_enableOmemo, new GridBagConstraints(0, 0, 1, 1, 1, 0, NORTHWEST, HORIZONTAL, insets, 0, 0));
         add(_blindTrust, new GridBagConstraints(0, 1, 1, 1, 1, 1, NORTHWEST, HORIZONTAL, insets, 0, 0));
+
+//        JMenuItem purge = new JMenuItem("Republier mes appareils OMEMO");
+//        purge.addActionListener(event -> purgeOwnDevices());
+
+        init();
+    }
+
+    private void init() {
+        loadRemoteKeys();
+    }
+
+    private void loadRemoteKeys() {
     }
 
     public boolean isOmemoEnabled() {
@@ -49,4 +49,7 @@ public class OmemoPrefPanel extends JPanel {
     public void setBlindTrust(boolean value) {
         _blindTrust.setSelected(value);
     }
+
+
+
 }
