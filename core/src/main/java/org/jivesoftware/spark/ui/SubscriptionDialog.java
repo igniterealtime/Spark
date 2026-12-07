@@ -17,6 +17,7 @@ package org.jivesoftware.spark.ui;
 
 import org.jivesoftware.Spark;
 import org.jivesoftware.resource.Res;
+import org.jivesoftware.resource.SparkRes;
 import org.jivesoftware.smack.SmackException;
 import org.jivesoftware.smack.packet.StanzaBuilder;
 import org.jivesoftware.smack.roster.Roster;
@@ -118,10 +119,16 @@ public class SubscriptionDialog {
         rosterPanel.add(new JLabel(), new GridBagConstraints(1, 4, 1, 1, 1, 1, SOUTH, BOTH, insets, 0, 0));
         // Add Roster Panel to mainPanel
         mainPanel.add(rosterPanel, new GridBagConstraints(2, 1, 5, 1, 1, 0, WEST, HORIZONTAL, insets, 0, 0));
+
+        ResourceUtils.resButton(viewInfoButton, Res.getString("button.profile"));
+        viewInfoButton.setIcon(SparkRes.getImageIcon(SparkRes.Icon.TRANSFER_IMAGE_24x24));
+
         // Add Buttons
         ResourceUtils.resButton(acceptButton, Res.getString("button.accept"));
-        ResourceUtils.resButton(viewInfoButton, Res.getString("button.profile"));
+        acceptButton.setIcon(SparkRes.getImageIcon(SparkRes.Icon.USER1_ADD_16x16));
+
         ResourceUtils.resButton(denyButton, Res.getString("button.deny"));
+        denyButton.setIcon(SparkRes.getImageIcon(SparkRes.Icon.REJECT_INVITE_IMAGE));
 
         mainPanel.add(acceptButton, new GridBagConstraints(3, 2, 1, 1, 1, 0, NORTHEAST, NONE, insets, 0, 5));
         mainPanel.add(viewInfoButton, new GridBagConstraints(4, 2, 1, 1, 0, 0, NORTHEAST, NONE, insets, 0, 5));
