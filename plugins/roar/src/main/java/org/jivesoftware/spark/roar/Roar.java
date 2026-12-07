@@ -20,9 +20,8 @@ import org.jivesoftware.spark.plugin.Plugin;
 
 /**
  * The Main Class of the Roar Plugin
- * 
- * @author Wolf Posdorfer
  *
+ * @author Wolf Posdorfer
  */
 public class Roar implements Plugin {
 
@@ -30,13 +29,10 @@ public class Roar implements Plugin {
 
     @Override
     public void initialize() {
-
         RoarPreference pref = new RoarPreference();
         SparkManager.getPreferenceManager().addPreference(pref);
-
         _listener = new RoarMessageListener();
         SparkManager.getChatManager().addGlobalMessageListener(_listener);
-
     }
 
     @Override
@@ -51,7 +47,6 @@ public class Roar implements Plugin {
 
     @Override
     public void uninstall() {
-
     }
 
 }

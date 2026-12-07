@@ -15,8 +15,6 @@
  */
 package org.jivesoftware.spark.roar;
 
-import java.awt.*;
-
 import org.jivesoftware.smack.packet.Message;
 import org.jivesoftware.spark.SparkManager;
 import org.jivesoftware.spark.roar.displaytype.PropertyBundle;
@@ -28,86 +26,75 @@ import org.jivesoftware.spark.ui.rooms.ChatRoomImpl;
 import org.jivesoftware.spark.ui.rooms.GroupChatRoom;
 import org.jivesoftware.spark.util.log.Log;
 
+import java.awt.*;
+
 /**
  * Message Listener<br>
- * 
+ *
  * @author Wolf Posdorfer
- * 
  */
 public class RoarMessageListener implements GlobalMessageListener {
-
-    private final RoarProperties _properties;
-
-    public RoarMessageListener() {
-        _properties = RoarProperties.getInstance();
-    }
+    private final RoarProperties _properties = RoarProperties.getInstance();
 
     @Override
     public void messageReceived(ChatRoom room, Message message) {
-
+        ChatRoom activeRoom;
         try {
-            ChatRoom activeroom = SparkManager.getChatManager().getChatContainer().getActiveChatRoom();
-            final int framestate = SparkManager.getChatManager().getChatContainer().getChatFrame().getState();
-            final boolean frameisactive = SparkManager.getChatManager().getChatContainer().getChatFrame().isActive();
+            activeRoom = SparkManager.getChatManager().getChatContainer().getActiveChatRoom();
+        } catch (ChatRoomNotFoundException ignored) {
+            return;
+        }
+        final int frameState = SparkManager.getChatManager().getChatContainer().getChatFrame().getState();
+        final boolean frameIsActive = SparkManager.getChatManager().getChatContainer().getChatFrame().isActive();
 
-            // If the message is for a chat that's currently active and showing, do not popup.
-            if (activeroom.equals(room) && framestate == Frame.NORMAL && frameisactive) {
-                Log.debug( "Surpressing popup: chat is currently active and showing.");
-                return;
-            }
-
-            // If the message is sent by the local user (potentially using a different client), do not popup.
-            if ( (room instanceof GroupChatRoom && message.getFrom().getResourceOrEmpty().equals(activeroom.getNickname()))
-                || SparkManager.getSessionManager().getJID().equals(message.getFrom())) {
-                Log.debug( "Surpressing popup: sender of message is the local user.");
-                return;
-            }
-
-            // When none of the exceptions above are true, do a popup!
-            decideForRoomAndMessage(room, message);
-
-        } catch (ChatRoomNotFoundException e) {
-            // i don't care
+        // If the message is for a chat that's currently active and showing, do not popup.
+        if (activeRoom.equals(room) && frameState == Frame.NORMAL && frameIsActive) {
+            Log.debug("Suppressing popup: chat is currently active and showing.");
+            return;
         }
 
+        // If the message is sent by the local user (potentially using a different client), do not popup.
+        if ((room instanceof GroupChatRoom && message.getFrom().getResourceOrEmpty().equals(activeRoom.getNickname()))
+            || SparkManager.getSessionManager().getJID().equals(message.getFrom())) {
+            Log.debug("Suppressing popup: sender of message is the local user.");
+            return;
+        }
+        // When none of the exceptions above are true, do a popup!
+        decideForRoomAndMessage(room, message);
     }
-    
+
     private void decideForRoomAndMessage(ChatRoom room, Message message) {
         final RoarDisplayType displayType = RoarProperties.getInstance().getDisplayTypeClass();
         if (room instanceof ChatRoomImpl && !isSingleRoomDisabled()) {
             displayType.messageReceived(room, message, getSingleBundle());
-        } else if (room instanceof GroupChatRoom && !isMutliRoomDisabled()) {
+        } else if (room instanceof GroupChatRoom && !isMultiRoomDisabled()) {
             displayType.messageReceived(room, message, isMultiRoomDifferent() ? getMultiBundle() : getSingleBundle());
         }
     }
 
-    
-    private boolean isSingleRoomDisabled()
-    {
+    private boolean isSingleRoomDisabled() {
         return _properties.getBoolean("roar.disable.single", false);
     }
-    
-    private boolean isMutliRoomDisabled()
-    {
+
+    private boolean isMultiRoomDisabled() {
         return _properties.getBoolean("group.disable", false);
     }
 
-    private boolean isMultiRoomDifferent()
-    {
+    private boolean isMultiRoomDifferent() {
         return _properties.getBoolean("group.different.enabled", false);
     }
-    
+
     private PropertyBundle getSingleBundle() {
         return new PropertyBundle(_properties.getBackgroundColor(), _properties.getHeaderColor(),
-                _properties.getTextColor(), _properties.getDuration());
+            _properties.getTextColor(), _properties.getDuration());
     }
-    
+
     private PropertyBundle getMultiBundle() {
         return new PropertyBundle(
-                _properties.getColor(RoarProperties.BACKGROUNDCOLOR_GROUP, _properties.getBackgroundColor()),
-                _properties.getColor(RoarProperties.HEADERCOLOR_GROUP, _properties.getHeaderColor()),
-                _properties.getColor(RoarProperties.TEXTCOLOR_GROUP, _properties.getTextColor()),
-                _properties.getDuration("group.duration"));
+            _properties.getColor(RoarProperties.BACKGROUNDCOLOR_GROUP, _properties.getBackgroundColor()),
+            _properties.getColor(RoarProperties.HEADERCOLOR_GROUP, _properties.getHeaderColor()),
+            _properties.getColor(RoarProperties.TEXTCOLOR_GROUP, _properties.getTextColor()),
+            _properties.getDuration("group.duration"));
     }
 
     @Override

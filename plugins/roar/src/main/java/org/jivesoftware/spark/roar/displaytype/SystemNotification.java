@@ -7,14 +7,13 @@ import org.jivesoftware.spark.ui.ChatRoom;
 
 /**
  * Provides OS-based notifications
- * 
+ *
  * @author Wolf Posdorfer
  */
 public class SystemNotification implements RoarDisplayType {
 
     @Override
     public void messageReceived(ChatRoom room, Message message, PropertyBundle bundle) {
-
         String nickname = RoarPopupHelper.getNickname(room, message);
         if (Spark.isMac()) {
             MacNotificationCenter.sendNotification(nickname, message.getBody());
@@ -22,17 +21,12 @@ public class SystemNotification implements RoarDisplayType {
             WindowsNotification.sendNotification(nickname, message.getBody());
         }
     }
-    
-    @Override
-    public void messageSent(ChatRoom room, Message message) {
-        // doesn't apply
-    }
 
     @Override
     public void closingRoarPanel(int x, int y) {
         // doesn't apply
     }
-    
+
     @Override
     public String toString() {
         return "SystemNotification";
@@ -47,7 +41,7 @@ public class SystemNotification implements RoarDisplayType {
     public String getLocalizedName() {
         return RoarResources.getString("roar.display.system");
     }
-    
+
     @Override
     public String getWarningMessage() {
         if (Spark.isMac()) {

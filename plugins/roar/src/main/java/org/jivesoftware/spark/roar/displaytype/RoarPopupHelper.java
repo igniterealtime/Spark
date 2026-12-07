@@ -8,8 +8,6 @@ import org.jivesoftware.spark.ui.ChatRoom;
 
 /**
  * Utility methods for popups
- * 
- * @author w.posdorfer
  */
 public final class RoarPopupHelper {
 
@@ -25,9 +23,9 @@ public final class RoarPopupHelper {
         }
 
         final JivePropertiesExtension extension = message.getExtension(JivePropertiesExtension.class);
-        final boolean broadcast = extension != null && extension.getProperty( "broadcast" ) != null;
+        final boolean broadcast = extension != null && extension.getProperty("broadcast") != null;
         if ((broadcast || message.getType() == Message.Type.normal || message.getType() == Message.Type.headline)
-                && message.getBody() != null) {
+            && message.getBody() != null) {
             displayName = Res.getString("broadcast") + " - " + displayName;
         }
         return displayName;

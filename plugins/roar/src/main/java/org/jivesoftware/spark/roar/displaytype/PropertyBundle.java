@@ -1,14 +1,13 @@
 package org.jivesoftware.spark.roar.displaytype;
 
-import java.awt.Color;
+import java.awt.*;
 
 /**
  * PropertyBundle passed to implementing classes of RoarDisplayType
- * 
+ *
  * @author Wolf Posdorfer
  */
 public class PropertyBundle {
-
     public final Color backgroundColor;
     public final Color headerColor;
     public final Color textColor;

@@ -15,61 +15,52 @@
  */
 package org.jivesoftware.spark.roar;
 
+import org.jivesoftware.Spark;
+import org.jivesoftware.spark.roar.displaytype.*;
 import org.jivesoftware.spark.util.log.Log;
 
-import java.awt.Color;
+import java.awt.*;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 import java.util.Properties;
 import java.util.stream.Collectors;
 
-import org.jivesoftware.Spark;
-import org.jivesoftware.spark.roar.displaytype.BottomRight;
-import org.jivesoftware.spark.roar.displaytype.SystemNotification;
-import org.jivesoftware.spark.roar.displaytype.RoarDisplayType;
-import org.jivesoftware.spark.roar.displaytype.SparkToasterHandler;
-import org.jivesoftware.spark.roar.displaytype.TopRight;
-
 /**
  * RoarProperties file stuff
- * 
+ *
  * @author Wolf Posdorfer
- * 
  */
 public class RoarProperties {
-    private final Properties props;
-    private File configFile;
-
     public static final String ACTIVE = "active";
     public static final String AMOUNT = "amount";
     public static final String ROARDISPLAYTYPE = "roardisplaytype";
-
     public static final String BACKGROUNDCOLOR = "backgroundcolor";
     public static final String HEADERCOLOR = "headercolor";
     public static final String TEXTCOLOR = "textcolor";
     public static final String DURATION = "duration";
-
     public static final String BACKGROUNDCOLOR_GROUP = "backgroundcolor.group";
     public static final String HEADERCOLOR_GROUP = "headercolor.group";
     public static final String TEXTCOLOR_GROUP = "textcolor.group";
     public static final String DURATION_GROUP = "duration.group";
-
     private static final Object LOCK = new Object();
     private static RoarProperties instance = null;
-    
+    private final Properties props;
     private final RoarDisplayType[] displayTypes = new RoarDisplayType[]{new TopRight(), new BottomRight(), new SparkToasterHandler(), new SystemNotification()};
-    
+    private File configFile;
 
-    /**
-     * returns the Instance of this Properties file
-     * 
-     * @return
-     */
+    private RoarProperties() {
+        props = new Properties();
+        try {
+            props.load(new FileInputStream(getConfigFile()));
+        } catch (IOException ignored) {
+            // Can't load ConfigFile
+        }
+    }
+
     public static RoarProperties getInstance() {
         synchronized (LOCK) {
             if (instance == null) {
@@ -79,21 +70,28 @@ public class RoarProperties {
         }
     }
 
-    private RoarProperties() {
-        this.props = new Properties();
+    /**
+     * Converts a {@link String} matching xxx,xxx,xxx to a {@link Color}<br>
+     * where xxx is a number from 0 to 255
+     */
+    public static Color convertString(String s) {
+        String[] arr = s.split(",");
+        return new Color(Integer.parseInt(arr[0]), Integer.parseInt(arr[1]), Integer.parseInt(arr[2]));
+    }
 
-        try {
-            props.load(new FileInputStream(getConfigFile()));
-        } catch (IOException e) {
-            // Can't load ConfigFile
-        }
-
+    /**
+     * Converts a {@link Color} to a {@link String} in this format:<br>
+     * <b>xxx,xxx,xxx</b> <br>
+     * where xxx is a number from 0 to 255
+     */
+    public static String convertColor(Color color) {
+        return color.getRed() + "," + color.getGreen() + "," + color.getBlue();
     }
 
     private File getConfigFile() {
-        if (configFile == null)
+        if (configFile == null) {
             configFile = new File(Spark.getSparkUserHome(), "roar.properties");
-
+        }
         return configFile;
     }
 
@@ -104,7 +102,7 @@ public class RoarProperties {
             Log.error(e);
         }
     }
-    
+
     public List<RoarDisplayType> getDisplayTypes() {
         return Arrays.stream(displayTypes).filter(RoarDisplayType::isSupported).collect(Collectors.toList());
     }
@@ -126,7 +124,7 @@ public class RoarProperties {
     }
 
     public Color getHeaderColor() {
-        return getColor(HEADERCOLOR, new Color(255,85,0));
+        return getColor(HEADERCOLOR, new Color(255, 85, 0));
     }
 
     public void setHeaderColor(Color c) {
@@ -158,17 +156,15 @@ public class RoarProperties {
         setAmount(AMOUNT, amount);
     }
 
-    public void setDisplayType(String classstring) {
-        System.out.println("setting displaytype to: "+ classstring);
-        props.setProperty(ROARDISPLAYTYPE, classstring);
-    }
-
     public String getDisplayType() {
         return props.getProperty(ROARDISPLAYTYPE, displayTypes[0].getName()); // TopRight is default
     }
 
-    public RoarDisplayType getDisplayTypeClass() {
+    public void setDisplayType(String classstring) {
+        props.setProperty(ROARDISPLAYTYPE, classstring);
+    }
 
+    public RoarDisplayType getDisplayTypeClass() {
         String stringInProperty = getDisplayType();
         for (RoarDisplayType type : displayTypes) {
             if (type.getName().equals(stringInProperty)) {
@@ -178,9 +174,6 @@ public class RoarProperties {
         return displayTypes[0]; // TopRight is default
     }
 
-    // ===============================================================================
-    // ===============================================================================
-    // ===============================================================================
     public boolean getBoolean(String property, boolean defaultValue) {
         return Boolean.parseBoolean(props.getProperty(property, Boolean.toString(defaultValue)));
     }
@@ -215,39 +208,6 @@ public class RoarProperties {
         } catch (Exception e) {
             return defaultcolor;
         }
-
-    }
-
-    public String getProperty(String property) {
-        return props.getProperty(property);
-    }
-
-    public void setProperty(String property, String value) {
-        props.setProperty(property, value);
-    }
-
-    /**
-     * Converts a {@link String} matching xxx,xxx,xxx to a {@link Color}<br>
-     * where xxx is a number from 0 to 255
-     * 
-     * @param s
-     * @return
-     */
-    public static Color convertString(String s) {
-        String[] arr = s.split(",");
-        return new Color(Integer.parseInt(arr[0]), Integer.parseInt(arr[1]), Integer.parseInt(arr[2]));
-    }
-
-    /**
-     * Converts a {@link Color} to a {@link String} in this format:<br>
-     * <b>xxx,xxx,xxx</b> <br>
-     * where xxx is a number from 0 to 255
-     * 
-     * @param color
-     * @return
-     */
-    public static String convertColor(Color color) {
-        return color.getRed() + "," + color.getGreen() + "," + color.getBlue();
     }
 
 }

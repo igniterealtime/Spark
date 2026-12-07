@@ -15,112 +15,101 @@
  */
 package org.jivesoftware.spark.roar.gui;
 
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
-import java.awt.Insets;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
-import java.util.HashMap;
-import java.util.List;
-
-import javax.swing.BorderFactory;
-import javax.swing.DefaultListModel;
-import javax.swing.JCheckBox;
-import javax.swing.JComboBox;
-import javax.swing.JComponent;
-import javax.swing.JLabel;
-import javax.swing.JList;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JSlider;
-import javax.swing.JTextField;
-import javax.swing.event.ChangeEvent;
-
 import org.jivesoftware.spark.component.VerticalFlowLayout;
 import org.jivesoftware.spark.roar.RoarProperties;
 import org.jivesoftware.spark.roar.RoarResources;
 import org.jivesoftware.spark.roar.displaytype.RoarDisplayType;
 import org.jivesoftware.spark.util.ColorPick;
 
+import javax.swing.*;
+import javax.swing.event.ChangeEvent;
+import java.awt.*;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.List;
+
+import static java.awt.GridBagConstraints.BOTH;
+import static java.awt.GridBagConstraints.NORTHWEST;
+import static org.jivesoftware.spark.roar.gui.RoarPreferencePanel.ColorTypes.*;
+
 /**
  * Super Awesome Preference Panel
- * 
+ *
  * @author Wolf Posdorfer
- * 
  */
 public class RoarPreferencePanel extends JPanel {
     private final JTextField _duration;
+    private final JLabel lblAmount = new JLabel(RoarResources.getString("roar.amount"));
     private final JTextField _amount;
     private final JCheckBox _enabledCheckbox;
+    private final JComboBox<String> _typeList;
+    private final JList<ColorTypes> _singleColorList;
+    private final ColorPick _singleColorPicker;
+    private final JLabel lblWarning = new JLabel("<html>placeholder :-)</html>");
+    private final JLabel lblLocation = new JLabel(RoarResources.getString("roar.location"));
 
-    private final JComboBox<String> _typelist;
-
-    private final JList<ColorTypes> _singleColorlist;
-    private final ColorPick _singleColorpicker;
-
-    private final HashMap<ColorTypes, Color> _colormap;
-
-    private final HashMap<String, Object> _components;
+    private final EnumMap<ColorTypes, Color> _colormap = new EnumMap<>(ColorTypes.class);
+    private final HashMap<String, Object> _components = new HashMap<>();
 
     private final Insets INSETS = new Insets(5, 5, 5, 5);
-    
+    private final JLabel lblDuration = new JLabel(RoarResources.getString("roar.duration"));
+    private final JLabel lblDurration = new JLabel(RoarResources.getString("roar.duration"));
+
     public RoarPreferencePanel() {
-        _components = new HashMap<>();
-        _colormap = new HashMap<>();
         for (ColorTypes e : ColorTypes.values()) {
             _colormap.put(e, Color.BLACK);
         }
-        this.setLayout(new BorderLayout());
+        setLayout(new BorderLayout());
 
         _duration = new JTextField();
         _amount = new JTextField();
         _enabledCheckbox = new JCheckBox(RoarResources.getString("roar.enabled"));
 
-        _singleColorpicker = new ColorPick(false);
-        _singleColorpicker.addChangeListener(this::stateChangedSingleColorPicker);
+        _singleColorPicker = new ColorPick(false);
+        _singleColorPicker.addChangeListener(this::stateChangedSingleColorPicker);
 
         DefaultListModel<ColorTypes> listModel = new DefaultListModel<>();
-        listModel.addElement(ColorTypes.BACKGROUNDCOLOR);
-        listModel.addElement(ColorTypes.HEADERCOLOR);
-        listModel.addElement(ColorTypes.TEXTCOLOR);
-        _singleColorlist = new JList<>(listModel);
+        listModel.addElement(BACKGROUNDCOLOR);
+        listModel.addElement(HEADERCOLOR);
+        listModel.addElement(TEXTCOLOR);
+        _singleColorList = new JList<>(listModel);
 
         List<RoarDisplayType> roarDisplayTypes = RoarProperties.getInstance().getDisplayTypes();
-        String[] _typelistdata = new String[ roarDisplayTypes.size() ];
+        String[] _typelistdata = new String[roarDisplayTypes.size()];
         for (int i = 0; i < roarDisplayTypes.size(); i++) {
             _typelistdata[i] = roarDisplayTypes.get(i).getLocalizedName();
         }
-            
-        _typelist = new JComboBox<>( _typelistdata );
-        _typelist.addActionListener( e -> {
+
+        _typeList = new JComboBox<>(_typelistdata);
+        _typeList.addActionListener(e -> {
             updateWarningLabel(getDisplayTypeClass().getWarningMessage());
-            
-            switch (_typelist.getSelectedIndex()){
+
+            switch (_typeList.getSelectedIndex()) {
                 case 2:
                     _amount.setEnabled(false);
-                    _singleColorlist.setEnabled(false);
-                    _singleColorpicker.setEnabled(false);
+                    _singleColorList.setEnabled(false);
+                    _singleColorPicker.setEnabled(false);
                     _duration.setEnabled(true);
                     break;
                 case 3:
                     _amount.setEnabled(false);
-                    _singleColorlist.setEnabled(false);
-                    _singleColorpicker.setEnabled(false);
+                    _singleColorList.setEnabled(false);
+                    _singleColorPicker.setEnabled(false);
                     _duration.setEnabled(false);
                     break;
                 default:
                     _amount.setEnabled(true);
-                    _singleColorlist.setEnabled(true);
-                    _singleColorpicker.setEnabled(true);
+                    _singleColorList.setEnabled(true);
+                    _singleColorPicker.setEnabled(true);
                     _duration.setEnabled(true);
                     break;
             }
         });
 
         add(makeGeneralSettingsPanel());
-        _singleColorlist.addMouseListener(new MouseAdapter() {
+        _singleColorList.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
                 colorListMouseClicked(e);
@@ -133,36 +122,25 @@ public class RoarPreferencePanel extends JPanel {
         generalPanel.setLayout(new GridBagLayout());
         generalPanel.setBorder(BorderFactory.createTitledBorder(RoarResources.getString("roar.settings")));
 
-        int rowcount = 0;
-        generalPanel.add(_enabledCheckbox,
-                new GridBagConstraints(0, rowcount, 1, 1, 0.0, 0.0, GridBagConstraints.NORTHWEST, GridBagConstraints.BOTH, INSETS, 0, 0));
+        int row = 0;
+        generalPanel.add(_enabledCheckbox, new GridBagConstraints(0, row, 1, 1, 0, 0, NORTHWEST, BOTH, INSETS, 0, 0));
 
-        rowcount++;
-        generalPanel.add(new JLabel(RoarResources.getString("roar.amount")),
-                new GridBagConstraints(0, rowcount, 1, 1, 0.0, 0.0, GridBagConstraints.NORTHWEST, GridBagConstraints.BOTH, INSETS, 0, 0));
-        generalPanel.add(_amount,
-                new GridBagConstraints(1, rowcount, 1, 1, 1.0, 0.0, GridBagConstraints.NORTHWEST, GridBagConstraints.BOTH, INSETS, 0, 0));
+        row++;
+        generalPanel.add(lblAmount, new GridBagConstraints(0, row, 1, 1, 0, 0, NORTHWEST, BOTH, INSETS, 0, 0));
+        generalPanel.add(_amount, new GridBagConstraints(1, row, 1, 1, 1, 0, NORTHWEST, BOTH, INSETS, 0, 0));
 
-        rowcount++;
-        generalPanel.add(new JLabel(RoarResources.getString("roar.location")),
-                new GridBagConstraints(0, rowcount, 1, 1, 0.0, 0.0, GridBagConstraints.NORTHWEST, GridBagConstraints.BOTH, INSETS, 0, 0));
-        generalPanel.add(_typelist,
-                new GridBagConstraints(1, rowcount, 1, 1, 0.8, 0.0, GridBagConstraints.NORTHWEST, GridBagConstraints.BOTH, INSETS, 0, 0));
-        
-        
-        rowcount++;
-        JLabel warningLabel = new JLabel("<html>placeholder :-)</html>");
-        generalPanel.add(warningLabel, 
-                new GridBagConstraints(1, rowcount, 1, 1, 1.0, 0.0, GridBagConstraints.NORTHWEST, GridBagConstraints.BOTH, INSETS, 0, 0));
-        rowcount++;
-        generalPanel.add(_singleColorlist,
-            new GridBagConstraints(0, rowcount, 1, 1, 0.0, 0.0, GridBagConstraints.NORTHWEST, GridBagConstraints.BOTH, INSETS, 0, 0));
-        generalPanel.add(_singleColorpicker,
-            new GridBagConstraints(1, rowcount, 1, 1, 1.0, 0.0, GridBagConstraints.NORTHWEST, GridBagConstraints.BOTH, INSETS, 0, 0));
+        row++;
+        generalPanel.add(lblLocation, new GridBagConstraints(0, row, 1, 1, 0, 0, NORTHWEST, BOTH, INSETS, 0, 0));
+        generalPanel.add(_typeList, new GridBagConstraints(1, row, 1, 1, 0.8, 0, NORTHWEST, BOTH, INSETS, 0, 0));
 
-        
-        _components.put("label.warning", warningLabel);
-        
+        row++;
+        generalPanel.add(lblWarning, new GridBagConstraints(1, row, 1, 1, 1, 0, NORTHWEST, BOTH, INSETS, 0, 0));
+        row++;
+        generalPanel.add(_singleColorList, new GridBagConstraints(0, row, 1, 1, 0, 0, NORTHWEST, BOTH, INSETS, 0, 0));
+        generalPanel.add(_singleColorPicker, new GridBagConstraints(1, row, 1, 1, 1, 0, NORTHWEST, BOTH, INSETS, 0, 0));
+
+        _components.put("label.warning", lblWarning);
+
         JPanel panel = new JPanel(new VerticalFlowLayout());
         panel.add(generalPanel);
         panel.add(makeSinglePanel());
@@ -178,15 +156,12 @@ public class RoarPreferencePanel extends JPanel {
         JCheckBox disableSingle = new JCheckBox(RoarResources.getString("roar.single.disable"));
 
         // row
-        int rowcount = 0;
-        singlePanel.add(new JLabel(RoarResources.getString("roar.duration")),
-                new GridBagConstraints(0, rowcount, 1, 1, 0.0, 0.0, GridBagConstraints.NORTHWEST, GridBagConstraints.BOTH, INSETS, 0, 0));
-        singlePanel.add(_duration,
-                new GridBagConstraints(1, rowcount, 1, 1, 1.0, 0.0, GridBagConstraints.NORTHWEST, GridBagConstraints.BOTH, INSETS, 0, 0));
+        int row = 0;
+        singlePanel.add(lblDuration, new GridBagConstraints(0, row, 1, 1, 0, 0, NORTHWEST, BOTH, INSETS, 0, 0));
+        singlePanel.add(_duration, new GridBagConstraints(1, row, 1, 1, 1, 0, NORTHWEST, BOTH, INSETS, 0, 0));
 
-        rowcount++;
-        singlePanel.add(disableSingle,
-                new GridBagConstraints(0, rowcount, 1, 1, 0.0, 0.0, GridBagConstraints.NORTHWEST, GridBagConstraints.BOTH, INSETS, 0, 0));
+        row++;
+        singlePanel.add(disableSingle, new GridBagConstraints(0, row, 1, 1, 0, 0, NORTHWEST, BOTH, INSETS, 0, 0));
 
         _components.put("roar.disable.single", disableSingle);
         return singlePanel;
@@ -201,21 +176,17 @@ public class RoarPreferencePanel extends JPanel {
         JCheckBox disableGroup = new JCheckBox(RoarResources.getString("roar.group.disable"));
         JTextField durationGroup = new JTextField();
 
-        enableDifferentGroup.addActionListener( e -> toggleDifferentSettingsForGroup(enableDifferentGroup.isSelected()) );
+        enableDifferentGroup.addActionListener(e -> toggleDifferentSettingsForGroup(enableDifferentGroup.isSelected()));
 
-        int rowcount = 0;
-        groupPanel.add(enableDifferentGroup,
-                new GridBagConstraints(0, rowcount, 1, 1, 0.0, 0.0, GridBagConstraints.NORTHWEST, GridBagConstraints.BOTH, INSETS, 0, 0));
+        int row = 0;
+        groupPanel.add(enableDifferentGroup, new GridBagConstraints(0, row, 1, 1, 0, 0, NORTHWEST, BOTH, INSETS, 0, 0));
 
-        rowcount++;
-        groupPanel.add(new JLabel(RoarResources.getString("roar.duration")),
-                new GridBagConstraints(0, rowcount, 1, 1, 0.0, 0.0, GridBagConstraints.NORTHWEST, GridBagConstraints.BOTH, INSETS, 0, 0));
-        groupPanel.add(durationGroup,
-                new GridBagConstraints(1, rowcount, 1, 1, 1.0, 0.0, GridBagConstraints.NORTHWEST, GridBagConstraints.BOTH, INSETS, 0, 0));
+        row++;
+        groupPanel.add(lblDurration, new GridBagConstraints(0, row, 1, 1, 0, 0, NORTHWEST, BOTH, INSETS, 0, 0));
+        groupPanel.add(durationGroup, new GridBagConstraints(1, row, 1, 1, 1, 0, NORTHWEST, BOTH, INSETS, 0, 0));
 
-        rowcount++;
-        groupPanel.add(disableGroup,
-                new GridBagConstraints(0, rowcount, 1, 1, 0.0, 0.0, GridBagConstraints.NORTHWEST, GridBagConstraints.BOTH, INSETS, 0, 0));
+        row++;
+        groupPanel.add(disableGroup, new GridBagConstraints(0, row, 1, 1, 0, 0, NORTHWEST, BOTH, INSETS, 0, 0));
 
         _components.put("group.different.enabled", enableDifferentGroup);
         _components.put("group.duration", durationGroup);
@@ -231,12 +202,12 @@ public class RoarPreferencePanel extends JPanel {
         _amount.setText("" + props.getMaximumPopups());
         setDisplayType(props.getDisplayType());
 
-        setColor(ColorTypes.BACKGROUNDCOLOR, props.getBackgroundColor());
-        setColor(ColorTypes.BACKGROUNDCOLOR_GROUP, props.getColor(RoarProperties.BACKGROUNDCOLOR_GROUP, props.getBackgroundColor()));
-        setColor(ColorTypes.HEADERCOLOR, props.getHeaderColor());
-        setColor(ColorTypes.HEADERCOLOR_GROUP, props.getColor(RoarProperties.HEADERCOLOR_GROUP, props.getHeaderColor()));
-        setColor(ColorTypes.TEXTCOLOR, props.getTextColor());
-        setColor(ColorTypes.TEXTCOLOR_GROUP, props.getColor(RoarProperties.TEXTCOLOR_GROUP, props.getTextColor()));
+        setColor(BACKGROUNDCOLOR, props.getBackgroundColor());
+        setColor(BACKGROUNDCOLOR_GROUP, props.getColor(RoarProperties.BACKGROUNDCOLOR_GROUP, props.getBackgroundColor()));
+        setColor(HEADERCOLOR, props.getHeaderColor());
+        setColor(HEADERCOLOR_GROUP, props.getColor(RoarProperties.HEADERCOLOR_GROUP, props.getHeaderColor()));
+        setColor(TEXTCOLOR, props.getTextColor());
+        setColor(TEXTCOLOR_GROUP, props.getColor(RoarProperties.TEXTCOLOR_GROUP, props.getTextColor()));
 
         retrieveComponent("roar.disable.single", JCheckBox.class).setSelected(props.getBoolean("roar.disable.single", false));
         _duration.setText("" + props.getDuration());
@@ -252,18 +223,18 @@ public class RoarPreferencePanel extends JPanel {
     public void storeValues() {
         RoarProperties props = RoarProperties.getInstance();
         props.setShowingPopups(_enabledCheckbox.isSelected());
-        props.setDisplayType(this.getDisplayType());
-        props.setMaximumPopups(this.getAmount());
+        props.setDisplayType(getDisplayType());
+        props.setMaximumPopups(getAmount());
 
-        props.setDuration(this.getDuration());
+        props.setDuration(getDuration());
         props.setDuration("group.duration", getIntFromTextField("group.duration"));
 
-        props.setBackgroundColor(getColor(ColorTypes.BACKGROUNDCOLOR));
-        props.setColor(RoarProperties.BACKGROUNDCOLOR_GROUP, getColor(ColorTypes.BACKGROUNDCOLOR_GROUP));
-        props.setTextColor(getColor(ColorTypes.TEXTCOLOR));
-        props.setColor(RoarProperties.TEXTCOLOR_GROUP, getColor(ColorTypes.TEXTCOLOR_GROUP));
-        props.setHeaderColor(getColor(ColorTypes.HEADERCOLOR));
-        props.setColor(RoarProperties.HEADERCOLOR_GROUP, getColor(ColorTypes.HEADERCOLOR_GROUP));
+        props.setBackgroundColor(getColor(BACKGROUNDCOLOR));
+        props.setColor(RoarProperties.BACKGROUNDCOLOR_GROUP, getColor(BACKGROUNDCOLOR_GROUP));
+        props.setTextColor(getColor(TEXTCOLOR));
+        props.setColor(RoarProperties.TEXTCOLOR_GROUP, getColor(TEXTCOLOR_GROUP));
+        props.setHeaderColor(getColor(HEADERCOLOR));
+        props.setColor(RoarProperties.HEADERCOLOR_GROUP, getColor(HEADERCOLOR_GROUP));
 
         props.setBoolean("roar.disable.single", retrieveComponent("roar.disable.single", JCheckBox.class).isSelected());
         props.setBoolean("group.different.enabled", retrieveComponent("group.different.enabled", JCheckBox.class).isSelected());
@@ -279,7 +250,6 @@ public class RoarPreferencePanel extends JPanel {
 
     private int getIntFromTextField(String key) {
         JTextField field = retrieveComponent(key, JTextField.class);
-
         try {
             return Integer.parseInt(field.getText());
         } catch (Exception e) {
@@ -289,8 +259,6 @@ public class RoarPreferencePanel extends JPanel {
 
     /**
      * returns the popup duration
-     * 
-     * @return int
      */
     public int getDuration() {
         try {
@@ -302,8 +270,6 @@ public class RoarPreferencePanel extends JPanel {
 
     /**
      * Amount of Windows on Screen
-     * 
-     * @return int
      */
     public int getAmount() {
         return Integer.parseInt(_amount.getText());
@@ -318,60 +284,55 @@ public class RoarPreferencePanel extends JPanel {
     }
 
     private void colorListMouseClicked(MouseEvent e) {
-        if (e.getSource() == _singleColorlist) {
-            ColorTypes key = _singleColorlist.getSelectedValue();
-            _singleColorpicker.setColor(_colormap.get(key));
+        if (e.getSource() == _singleColorList) {
+            ColorTypes key = _singleColorList.getSelectedValue();
+            _singleColorPicker.setColor(_colormap.get(key));
         }
+    }
+
+    public void updateWarningLabel(String text) {
+        retrieveComponent("label.warning", JLabel.class).setText("<html>" + text + "</html>");
+    }
+
+    public RoarDisplayType getDisplayTypeClass() {
+        String o = (String) _typeList.getSelectedItem();
+        for (RoarDisplayType type : RoarProperties.getInstance().getDisplayTypes()) {
+            if (type.getLocalizedName().equals(o)) {
+                return type;
+            }
+        }
+        return RoarProperties.getInstance().getDisplayTypes().get(0);
+        // topright is default
+    }
+
+    public String getDisplayType() {
+        return getDisplayTypeClass().getName();
     }
 
     public void setDisplayType(String t) {
         for (RoarDisplayType type : RoarProperties.getInstance().getDisplayTypes()) {
             if (type.getName().equals(t)) {
-                _typelist.setSelectedItem(type.getLocalizedName());
+                _typeList.setSelectedItem(type.getLocalizedName());
                 updateWarningLabel(type.getWarningMessage());
                 return;
             }
         }
     }
 
-    
-    public void updateWarningLabel(String text) {
-        retrieveComponent("label.warning", JLabel.class).setText("<html>" + text + "</html>");
-    }
-    
-    
-    public RoarDisplayType getDisplayTypeClass() {
-        String o = (String) _typelist.getSelectedItem();
-
-        for (RoarDisplayType type : RoarProperties.getInstance().getDisplayTypes()) {
-            if (type.getLocalizedName().equals(o)) {
-                return type;
-            }
-        }
-        return RoarProperties.getInstance().getDisplayTypes().get(0); 
-        // topright is default
-    }
-    
-    public String getDisplayType() {
-        return getDisplayTypeClass().getName();
-    }
-
     private void toggleDifferentSettingsForGroup(boolean isSelected) {
-
-        DefaultListModel<ColorTypes> model = (DefaultListModel<ColorTypes>) _singleColorlist.getModel();
+        DefaultListModel<ColorTypes> model = (DefaultListModel<ColorTypes>) _singleColorList.getModel();
         JTextField duration = retrieveComponent("group.duration", JTextField.class);
-
         if (isSelected) {
-            if (!model.contains(ColorTypes.BACKGROUNDCOLOR_GROUP)) {
-                model.addElement(ColorTypes.BACKGROUNDCOLOR_GROUP);
-                model.addElement(ColorTypes.HEADERCOLOR_GROUP);
-                model.addElement(ColorTypes.TEXTCOLOR_GROUP);
+            if (!model.contains(BACKGROUNDCOLOR_GROUP)) {
+                model.addElement(BACKGROUNDCOLOR_GROUP);
+                model.addElement(HEADERCOLOR_GROUP);
+                model.addElement(TEXTCOLOR_GROUP);
             }
             duration.setEnabled(true);
         } else {
-            model.removeElement(ColorTypes.BACKGROUNDCOLOR_GROUP);
-            model.removeElement(ColorTypes.HEADERCOLOR_GROUP);
-            model.removeElement(ColorTypes.TEXTCOLOR_GROUP);
+            model.removeElement(BACKGROUNDCOLOR_GROUP);
+            model.removeElement(HEADERCOLOR_GROUP);
+            model.removeElement(TEXTCOLOR_GROUP);
             duration.setEnabled(false);
             duration.setText(_duration.getText());
         }
@@ -379,17 +340,17 @@ public class RoarPreferencePanel extends JPanel {
 
     private void stateChangedSingleColorPicker(ChangeEvent e) {
         if (e.getSource() instanceof JSlider) {
-            _colormap.put( _singleColorlist.getSelectedValue(), _singleColorpicker.getColor());
+            _colormap.put(_singleColorList.getSelectedValue(), _singleColorPicker.getColor());
         }
     }
 
     public enum ColorTypes {
-        BACKGROUNDCOLOR(RoarResources.getString("roar.background")), 
-        HEADERCOLOR(RoarResources.getString("roar.header")), 
-        TEXTCOLOR(RoarResources.getString("roar.text")), 
-        
-        BACKGROUNDCOLOR_GROUP(RoarResources.getString("roar.background.group")), 
-        HEADERCOLOR_GROUP(RoarResources.getString("roar.header.group")), 
+        BACKGROUNDCOLOR(RoarResources.getString("roar.background")),
+        HEADERCOLOR(RoarResources.getString("roar.header")),
+        TEXTCOLOR(RoarResources.getString("roar.text")),
+
+        BACKGROUNDCOLOR_GROUP(RoarResources.getString("roar.background.group")),
+        HEADERCOLOR_GROUP(RoarResources.getString("roar.header.group")),
         TEXTCOLOR_GROUP(RoarResources.getString("roar.text.group"));
 
 

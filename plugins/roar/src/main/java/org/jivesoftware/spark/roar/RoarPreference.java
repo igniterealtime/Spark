@@ -15,21 +15,21 @@
  */
 package org.jivesoftware.spark.roar;
 
-import javax.swing.Icon;
-import javax.swing.ImageIcon;
-import javax.swing.JComponent;
-
 import org.jivesoftware.spark.preference.Preference;
 import org.jivesoftware.spark.roar.gui.RoarPreferencePanel;
 
+import javax.swing.*;
+
+import static java.util.Objects.requireNonNull;
+
 /**
  * Awesome Preference
- * 
+ *
  * @author Wolf Posdorfer
  */
 public class RoarPreference implements Preference {
-    private RoarPreferencePanel _prefPanel;
     private final RoarProperties _props = RoarProperties.getInstance();
+    private RoarPreferencePanel _prefPanel;
 
     @Override
     public String getTitle() {
@@ -39,7 +39,7 @@ public class RoarPreference implements Preference {
     @Override
     public Icon getIcon() {
         ClassLoader cl = getClass().getClassLoader();
-        return new ImageIcon(cl.getResource("roar.png"));
+        return new ImageIcon(requireNonNull(cl.getResource("roar.png")));
     }
 
     @Override
@@ -74,7 +74,7 @@ public class RoarPreference implements Preference {
     }
 
     @Override
-    public Object getData() {
+    public RoarProperties getData() {
         return _props;
     }
 }
