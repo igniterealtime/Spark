@@ -220,11 +220,11 @@ public class VCardViewer extends JPanel {
         String genderField = vcard.getField("GENDER");
         if (!isEmpty(genderField)) {
             String genderTitle;
-            switch (genderField) {
-                case "M":
+            switch (genderField.charAt(0)) {
+                case 'M':
                     genderTitle = Res.getString("label.gender.male");
                     break;
-                case "F":
+                case 'F':
                     genderTitle = Res.getString("label.gender.female");
                     break;
                 default:
