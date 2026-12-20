@@ -46,13 +46,19 @@ import org.jivesoftware.sparkimpl.updater.AcceptAllCertsConnectionManager;
 
 import javax.swing.*;
 import java.awt.*;
-import java.awt.event.*;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.io.*;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+
+import static java.awt.GridBagConstraints.BOTH;
+import static java.awt.GridBagConstraints.WEST;
 
 /**
  * Plugin Viewer Plugin.
@@ -61,232 +67,182 @@ import java.util.List;
  *
  * @author Derek DeMoro
  */
-public class PluginViewer extends JPanel implements Plugin
-{
+public class PluginViewer implements Plugin {
+    private static JDialog dialog;
+
+    private JPanel viewerPanel;
     private JTabbedPane tabbedPane;
-    private boolean loaded = false;
-    private final String retrieveListURL = Default.getString( Default.PLUGIN_REPOSITORY );
+    boolean loaded;
+    private String retrieveListURL;
     private JPanel installedPanel;
     private JPanel availablePanel;
     private JPanel deactivatedPanel;
-    private final LocalPreferences _prefs;
-    private List<String> _deactivatedPlugins;
+    private final LocalPreferences pref = SettingsManager.getLocalPreferences();
+    private List<String> deactivatedPlugins;
 
-    public PluginViewer()
-    {
-        _prefs = SettingsManager.getLocalPreferences();
-        _deactivatedPlugins = new ArrayList<>(_prefs.getDeactivatedPlugins());
-
-        EventQueue.invokeLater( () ->
-                                {
-                                    tabbedPane = new JTabbedPane();
-                                    installedPanel = new JPanel();
-                                    availablePanel = new JPanel();
-                                    deactivatedPanel = new JPanel();
-                                    setLayout( new GridBagLayout() );
-
-                                    installedPanel.setLayout( new VerticalFlowLayout(
-                                            VerticalFlowLayout.TOP, 0, 0, true, false ) );
-                                    installedPanel.setBackground( Color.white );
-
-                                    availablePanel.setLayout( new VerticalFlowLayout(
-                                            VerticalFlowLayout.TOP, 0, 0, true, false ) );
-                                    availablePanel.setBackground( Color.white );
-
-
-                                    // Add TabbedPane
-                                    add( tabbedPane, new GridBagConstraints( 0, 1, 2, 1, 1.0, 1.0,
-                                                                             GridBagConstraints.WEST, GridBagConstraints.BOTH,
-                                                                             new Insets( 5, 5, 5, 5 ), 0, 0 ) );
-
-                                    // Add Tabs
-                                    tabbedPane.addTab( Res.getString( "tab.installed.plugins" ),
-                                                       new JScrollPane( installedPanel ) );
-                                    if ( !Default.getBoolean( Default.INSTALL_PLUGINS_DISABLED ) )
-                                    {
-                                        tabbedPane.addTab( Res.getString( "tab.available.plugins" ),
-                                                           new JScrollPane( availablePanel ) );
-                                    }
-
-                                    loadInstalledPlugins();
-                                    loadDeactivatedPlugins();
-
-                                    tabbedPane.addChangeListener( changeEvent ->
-                                                                  {
-                                                                      if ( tabbedPane.getSelectedComponent().equals(
-                                                                              availablePanel.getParent().getParent() ) )
-                                                                      {
-                                                                          loadAvailablePlugins();
-                                                                          loaded = true;
-                                                                      }
-                                                                  } );
-                                } );
+    private static void resetCloseButtonSelection(Container container) {
+        for (Component component : container.getComponents()) {
+            if (component instanceof JOptionPane) {
+                ((JOptionPane) component).setValue(JOptionPane.UNINITIALIZED_VALUE);
+            } else if (component instanceof Container) {
+                resetCloseButtonSelection((Container) component);
+            }
+        }
     }
 
-    private void loadInstalledPlugins()
-    {
+    private void initializeViewer() {
+        retrieveListURL = Default.getString(Default.PLUGIN_REPOSITORY);
+        deactivatedPlugins = new ArrayList<>(pref.getDeactivatedPlugins());
+        viewerPanel = new JPanel(new GridBagLayout());
+        tabbedPane = new JTabbedPane();
+        installedPanel = new JPanel();
+        availablePanel = new JPanel();
+        deactivatedPanel = new JPanel();
+
+        installedPanel.setLayout(new VerticalFlowLayout(VerticalFlowLayout.TOP, 0, 0, true, false));
+        installedPanel.setBackground(Color.white);
+        availablePanel.setLayout(new VerticalFlowLayout(VerticalFlowLayout.TOP, 0, 0, true, false));
+        availablePanel.setBackground(Color.white);
+
+        Insets insets = new Insets(5, 5, 5, 5);
+        viewerPanel.add(tabbedPane, new GridBagConstraints(0, 1, 2, 1, 1, 1, WEST, BOTH, insets, 0, 0));
+        tabbedPane.addTab(Res.getString("tab.installed.plugins"), new JScrollPane(installedPanel));
+        if (!Default.getBoolean(Default.INSTALL_PLUGINS_DISABLED)) {
+            tabbedPane.addTab(Res.getString("tab.available.plugins"), new JScrollPane(availablePanel));
+        }
+
+        loadInstalledPlugins();
+        loadDeactivatedPlugins();
+        tabbedPane.addChangeListener(changeEvent -> {
+            if (tabbedPane.getSelectedComponent().equals(availablePanel.getParent().getParent())) {
+                loadAvailablePlugins();
+                loaded = true;
+            }
+        });
+    }
+
+    private void loadInstalledPlugins() {
         PluginManager pluginManager = PluginManager.getInstance();
         List<PublicPlugin> plugins = pluginManager.getPublicPlugins();
-        for ( PublicPlugin plugin : plugins )
-        {
-            final SparkPlugUI ui = new SparkPlugUI( plugin );
+        for (PublicPlugin plugin : plugins) {
+            final SparkPlugUI ui = new SparkPlugUI(plugin);
             ui.useLocalIcon();
-            installedPanel.add( ui );
-            addSparkPlugUIListener( ui );
+            installedPanel.add(ui);
+            addSparkPlugUIListener(ui);
         }
     }
 
-    /**
-     * Initializes the Deactivated Plugins Tab
-     */
-    private void loadDeactivatedPlugins()
-    {
-        deactivatedPanel.setLayout( new VerticalFlowLayout(
-                VerticalFlowLayout.TOP, 0, 0, true, false ) );
-        if ( !Default.getBoolean( Default.UNINSTALL_PLUGINS_DISABLED) )
-        {
-            tabbedPane.addTab( Res.getString( "tab.deactivated.plugins" ), new JScrollPane( deactivatedPanel ) );
+    private void loadDeactivatedPlugins() {
+        deactivatedPanel.setLayout(new VerticalFlowLayout(VerticalFlowLayout.TOP, 0, 0, true, false));
+        if (!Default.getBoolean(Default.UNINSTALL_PLUGINS_DISABLED)) {
+            tabbedPane.addTab(Res.getString("tab.deactivated.plugins"), new JScrollPane(deactivatedPanel));
         }
-        for ( final String s : _deactivatedPlugins )
-        {
-            PublicPlugin plg = new PublicPlugin();
-            plg.setName( s );
-            final SparkPlugUI ui = new SparkPlugUI( plg );
+        for (String pluginName : deactivatedPlugins) {
+            PublicPlugin plugin = new PublicPlugin();
+            plugin.setName(pluginName);
+            SparkPlugUI ui = new SparkPlugUI(plugin);
             ui.useLocalIcon();
-            deactivatedPanel.add( ui );
-            addDeactivatedListener( ui );
+            deactivatedPanel.add(ui);
+            addDeactivatedListener(ui);
         }
     }
-
 
     @Override
-	public void initialize()
-    {
-        // Add Plugins Menu
-        JMenuBar menuBar = SparkManager.getMainWindow().getJMenuBar();
-
-        // Get last menu which is help
-        JMenu sparkMenu = menuBar.getMenu( 0 );
-
-        JMenuItem viewPluginsMenu = new JMenuItem();
-
-        Action viewAction = new AbstractAction()
-        {
-            @Override
-			public void actionPerformed( ActionEvent e )
-            {
-                invokeViewer();
+    public void initialize() {
+        EventQueue.invokeLater(() -> {
+            if (Default.getBoolean(Default.DISABLE_PLUGINS_MENU_ITEM) || !Enterprise.containsFeature(Enterprise.PLUGINS_MENU_FEATURE)) {
+                return;
             }
-        };
 
-        viewAction.putValue( Action.NAME, Res.getString( "menuitem.plugins" ) );
-        viewAction.putValue(Action.SMALL_ICON, SparkRes.getImageIcon(SparkRes.Icon.PLUGIN_IMAGE));
-        viewPluginsMenu.setAction( viewAction );
-
-        // See if we should disable the "Plugins" menu item
-        if ( !Default.getBoolean( Default.DISABLE_PLUGINS_MENU_ITEM ) && Enterprise.containsFeature( Enterprise.PLUGINS_MENU_FEATURE ) )
-        {
-            sparkMenu.insert( viewPluginsMenu, 2 );
-        }
+            JMenu sparkMenu = SparkManager.getMainWindow().getJMenuBar().getMenu(0);
+            JMenuItem viewPluginsMenu = new JMenuItem(Res.getString("menuitem.plugins"), SparkRes.getImageIcon(SparkRes.Icon.PLUGIN_IMAGE));
+            viewPluginsMenu.addActionListener(event -> showViewer());
+            sparkMenu.insert(viewPluginsMenu, 2);
+        });
     }
 
-    private boolean uninstall( final PublicPlugin plugin )
-    {
-        int ok = JOptionPane.showConfirmDialog( installedPanel, Res.getString( "message.prompt.plugin.uninstall", plugin.getName() ), Res.getString( "title.confirmation" ), JOptionPane.YES_NO_OPTION );
-        if ( ok == JOptionPane.YES_OPTION )
-        {
-
-            // DOENST DELETE ANYMORE, Plugin will be added to a 'do-not-load-list'
-            // Delete main jar.
-            // File pluginDir = plugin.getPluginDir();
-            // File pluginJAR = new File(plugin.getPluginDir().getParentFile(),
-            // pluginDir.getName() + ".jar");
-            // File mainpluginJar = new
-            // File(Spark.getBinDirectory().getParent()+"/plugins/"+pluginJAR.getName());
-            // pluginJAR.delete();
-            // mainpluginJar.delete();
-
-            _deactivatedPlugins.add(plugin.getName());
-            _prefs.setDeactivatedPlugins( _deactivatedPlugins );
-
-            final SparkPlugUI ui = new SparkPlugUI( plugin );
-            deactivatedPanel.add( ui );
-            addDeactivatedListener( ui );
-
-            JOptionPane.showMessageDialog( this, Res.getString( "message.restart.spark.changes" ), Res.getString( "title.reminder" ), JOptionPane.INFORMATION_MESSAGE );
-            PluginManager.getInstance().removePublicPlugin( plugin );
-            return true;
+    private boolean uninstall(PublicPlugin plugin) {
+        int answer = JOptionPane.showConfirmDialog(installedPanel,
+            Res.getString("message.prompt.plugin.uninstall", plugin.getName()),
+            Res.getString("title.confirmation"), JOptionPane.YES_NO_OPTION);
+        if (answer != JOptionPane.YES_OPTION) {
+            return false;
         }
 
-        return false;
+        deactivatedPlugins.add(plugin.getName());
+        pref.setDeactivatedPlugins(deactivatedPlugins);
+
+        SparkPlugUI ui = new SparkPlugUI(plugin);
+        deactivatedPanel.add(ui);
+        addDeactivatedListener(ui);
+        JOptionPane.showMessageDialog(viewerPanel, Res.getString("message.restart.spark.changes"),
+            Res.getString("title.reminder"), JOptionPane.INFORMATION_MESSAGE);
+        PluginManager.getInstance().removePublicPlugin(plugin);
+        return true;
     }
 
-    private void invokeViewer()
-    {
-        final JDialog dialog = MessageDialog.createComponent( Res.getString( "title.plugins" ), "", null, new PluginViewer(), SparkManager.getMainWindow(), false );
+    private void showViewer() {
+        if (dialog == null) {
+            initializeViewer();
+            dialog = MessageDialog.createComponent(
+                Res.getString("title.plugins"), "", null, viewerPanel,
+                SparkManager.getMainWindow(), false);
 
-        final Rectangle bounds = LayoutSettingsManager.getLayoutSettings().getPluginViewerBounds();
-        if ( bounds == null || bounds.width <= 0 || bounds.height <= 0 )
-        {
-            // Use default settings.
-            dialog.setSize( 600, 600 );
-            dialog.setLocationRelativeTo( SparkManager.getMainWindow() );
-        }
-        else
-        {
-            dialog.setBounds( bounds );
-        }
-
-        dialog.addComponentListener( new ComponentAdapter()
-        {
-            @Override
-            public void componentResized( ComponentEvent e )
-            {
-                LayoutSettingsManager.getLayoutSettings().setPluginViewerBounds( dialog.getBounds() );
+            Rectangle bounds = LayoutSettingsManager.getLayoutSettings().getPluginViewerBounds();
+            if (bounds == null || bounds.width <= 0 || bounds.height <= 0) {
+                dialog.setSize(600, 600);
+                dialog.setLocationRelativeTo(SparkManager.getMainWindow());
+            } else {
+                dialog.setBounds(bounds);
             }
 
-            @Override
-            public void componentMoved( ComponentEvent e )
-            {
-                LayoutSettingsManager.getLayoutSettings().setPluginViewerBounds( dialog.getBounds() );
-            }
-        } );
+            dialog.addComponentListener(new ComponentAdapter() {
+                @Override
+                public void componentResized(ComponentEvent event) {
+                    LayoutSettingsManager.getLayoutSettings().setPluginViewerBounds(dialog.getBounds());
+                }
 
+                @Override
+                public void componentMoved(ComponentEvent event) {
+                    LayoutSettingsManager.getLayoutSettings().setPluginViewerBounds(dialog.getBounds());
+                }
+
+                @Override
+                public void componentHidden(ComponentEvent event) {
+                    dialog = null;
+                }
+            });
+        }
+
+        resetCloseButtonSelection(dialog.getContentPane());
         dialog.setVisible(true);
         dialog.toFront();
         dialog.requestFocus();
     }
 
     @Override
-	public void shutdown()
-    {
-
+    public void shutdown() {
     }
 
     @Override
-	public boolean canShutDown()
-    {
+    public boolean canShutDown() {
         return false;
     }
 
-    private void loadAvailablePlugins()
-    {
+    private void loadAvailablePlugins() {
         availablePanel.removeAll();
         availablePanel.invalidate();
         availablePanel.validate();
         availablePanel.repaint();
 
-        JLabel label = new JLabel( Res.getString( "message.loading.please.wait" ) );
-        availablePanel.add( label );
+        JLabel label = new JLabel(Res.getString("message.loading.please.wait"));
+        availablePanel.add(label);
 
-
-        SwingWorker worker = new SwingWorker()
-        {
+        SwingWorker worker = new SwingWorker() {
             Collection<PublicPlugin> pluginList = null;
 
             @Override
-			public Object construct()
-            {
+            public Object construct() {
                 final HttpGet request = new HttpGet(retrieveListURL);
                 try (final CloseableHttpClient httpClient =
                          HttpClients.custom().useSystemProperties()
@@ -298,7 +254,7 @@ public class PluginViewer extends JPanel implements Plugin
                             return null;
                         }
                         final HttpEntity entity = response.getEntity();
-                        pluginList = getPluginList( entity.getContent() );
+                        pluginList = getPluginList(entity.getContent());
                         EntityUtils.consume(entity);
                         return "ok";
                     });
@@ -309,17 +265,15 @@ public class PluginViewer extends JPanel implements Plugin
             }
 
             @Override
-			public void finished()
-            {
+            public void finished() {
                 final PluginManager pluginManager = PluginManager.getInstance();
-                if ( pluginList == null )
-                {
+                if (pluginList == null) {
                     availablePanel.removeAll();
                     availablePanel.invalidate();
                     availablePanel.validate();
                     availablePanel.repaint();
 
-                    JOptionPane.showMessageDialog( availablePanel, Res.getString( "message.plugins.not.available" ), Res.getString( "title.error" ), JOptionPane.ERROR_MESSAGE );
+                    JOptionPane.showMessageDialog(availablePanel, Res.getString("message.plugins.not.available"), Res.getString("title.error"), JOptionPane.ERROR_MESSAGE);
                     return;
                 }
                 availablePanel.removeAll();
@@ -340,99 +294,81 @@ public class PluginViewer extends JPanel implements Plugin
         worker.start();
     }
 
-    private void downloadPlugin( final PublicPlugin plugin )
-    {
+    private void downloadPlugin(PublicPlugin plugin) {
         if (StringUtils.isEmpty(plugin.getDownloadURL())) {
-            Log.warning( "Unable to download plugin " + plugin.getName() + " due to missing download URL.");
+            Log.warning("Unable to download plugin " + plugin.getName() + " due to missing download URL.");
             return;
         }
-        final HttpGet request = new HttpGet(plugin.getDownloadURL());
-        try (final CloseableHttpClient httpClient =
-                 HttpClients.custom().useSystemProperties()
-                     .setConnectionManager(AcceptAllCertsConnectionManager.getInstance())
-                     .build()
-        ) {
+        HttpGet request = new HttpGet(plugin.getDownloadURL());
+        try (CloseableHttpClient httpClient = HttpClients.custom().useSystemProperties()
+            .setConnectionManager(AcceptAllCertsConnectionManager.getInstance()).build()) {
             httpClient.execute(request, response -> {
                 if (response.getCode() != 200) {
                     return null;
                 }
-                final HttpEntity entity = response.getEntity();
-                try
-                {
+                HttpEntity entity = response.getEntity();
+                try {
                     InputStream stream = entity.getContent();
-                    URL url = new URL( plugin.getDownloadURL() );
+                    URL url = new URL(plugin.getDownloadURL());
                     String directoryName = URLFileSystem.getFileName(url).replaceFirst("-\\d+(\\.\\d+)*-spark-plugin\\.jar$", "");
                     String name1 = directoryName + ".jar";
 
-                    File pluginDownload = new File( PluginManager.PLUGINS_DIRECTORY, name1 );
+                    File pluginDownload = new File(PluginManager.PLUGINS_DIRECTORY, name1);
                     File pluginDir = new File(PluginManager.PLUGINS_DIRECTORY, directoryName);
                     plugin.setPluginDir(pluginDir);
 
-                    FileOutputStream out = new FileOutputStream( pluginDownload );
-                    copy( stream, out );
-                    out.close();
+                    try (FileOutputStream out = new FileOutputStream(pluginDownload)) {
+                        copy(stream, out);
+                    }
 
                     PluginManager.getInstance().addPlugin(plugin);
 
-                    // Remove SparkPlugUI
-                    // Clear all selections
-                    Component[] comps = availablePanel.getComponents();
-                    for ( Component comp : comps )
-                    {
-                        if ( comp instanceof SparkPlugUI )
-                        {
-                            SparkPlugUI sparkPlug = (SparkPlugUI) comp;
-                            if (sparkPlug.getPlugin().getName().equals(plugin.getName()))
-                            {
-                                availablePanel.remove( sparkPlug );
-
-                                _deactivatedPlugins.remove( sparkPlug.getPlugin().getName() );
-                                _prefs.setDeactivatedPlugins( _deactivatedPlugins );
-
-                                sparkPlug.showOperationButton();
-                                installedPanel.add( sparkPlug );
-                                installedPanel.invalidate();
-                                installedPanel.repaint();
-                                availablePanel.invalidate();
-                                availablePanel.invalidate();
-                                availablePanel.validate();
-                                availablePanel.repaint();
-                            }
+                    for (Component component : availablePanel.getComponents()) {
+                        if (!(component instanceof SparkPlugUI)) {
+                            continue;
                         }
+
+                        SparkPlugUI sparkPlug = (SparkPlugUI) component;
+                        if (!sparkPlug.getPlugin().getName().equals(plugin.getName())) {
+                            continue;
+                        }
+
+                        availablePanel.remove(sparkPlug);
+                        deactivatedPlugins.remove(sparkPlug.getPlugin().getName());
+                        pref.setDeactivatedPlugins(deactivatedPlugins);
+                        sparkPlug.showOperationButton();
+                        installedPanel.add(sparkPlug);
+                        installedPanel.invalidate();
+                        installedPanel.repaint();
+                        availablePanel.invalidate();
+                        availablePanel.validate();
+                        availablePanel.repaint();
                     }
-                }
-                catch ( Exception ex )
-                {
-                    // Nothing to do
+                } catch (Exception ex) {
                     Log.error(ex);
                 }
                 return null;
             });
         } catch (Exception e) {
-            Log.error( e );
+            Log.error(e);
         }
     }
 
 
-    public Collection<PublicPlugin> getPluginList( InputStream response )
-    {
+    public Collection<PublicPlugin> getPluginList(InputStream response) {
         final List<PublicPlugin> pluginList = new ArrayList<>();
         SAXReader saxReader = SAXReader.createDefault();
         Document pluginXML;
 
-        try
-        {
-            pluginXML = saxReader.read( response );
-        }
-        catch ( DocumentException e )
-        {
-            Log.error( e );
+        try {
+            pluginXML = saxReader.read(response);
+        } catch (DocumentException e) {
+            Log.error(e);
             return Collections.emptyList();
         }
 
-        List<? extends Node> plugins = pluginXML.selectNodes( "/plugins/plugin" );
-        for ( Node plugin1 : plugins )
-        {
+        List<? extends Node> plugins = pluginXML.selectNodes("/plugins/plugin");
+        for (Node plugin1 : plugins) {
             Element plugin = (Element) plugin1;
             PublicPlugin publicPlugin = PluginManager.getInstance().parsePluginXml(plugin);
             if (publicPlugin != null) {
@@ -450,71 +386,56 @@ public class PluginViewer extends JPanel implements Plugin
      * @param in Stream to copy from.
      * @param out Stream to copy to.
      */
-    private void copy( final InputStream in, final OutputStream out )
-    {
-        while ( true )
-        {
-            try
-            {
-                final byte[] buffer = new byte[ 4096 ];
-                int bytesRead = in.read( buffer );
-                if ( bytesRead < 0 )
-                {
+    private void copy(final InputStream in, final OutputStream out) {
+        while (true) {
+            try {
+                final byte[] buffer = new byte[4096];
+                int bytesRead = in.read(buffer);
+                if (bytesRead < 0) {
                     break;
                 }
-                out.write( buffer, 0, bytesRead );
-            }
-            catch ( IOException e )
-            {
-                Log.error( e );
+                out.write(buffer, 0, bytesRead);
+            } catch (IOException e) {
+                Log.error(e);
             }
         }
     }
 
 
-    private void addSparkPlugUIListener( final SparkPlugUI ui )
-    {
-        ui.addMouseListener( new MouseAdapter()
-        {
+    private void addSparkPlugUIListener(final SparkPlugUI ui) {
+        ui.addMouseListener(new MouseAdapter() {
             @Override
-			public void mouseClicked( MouseEvent mouseEvent )
-            {
+            public void mouseClicked(MouseEvent mouseEvent) {
                 // Clear all selections
                 Component[] comps = installedPanel.getComponents();
-                for ( Component comp : comps )
-                {
-                    if ( comp instanceof SparkPlugUI )
-                    {
+                for (Component comp : comps) {
+                    if (comp instanceof SparkPlugUI) {
                         SparkPlugUI sparkPlug = (SparkPlugUI) comp;
-                        sparkPlug.setSelected( false );
+                        sparkPlug.setSelected(false);
                     }
                 }
 
                 // Clear all selections
                 comps = availablePanel.getComponents();
-                for ( Component comp : comps )
-                {
-                    if ( comp instanceof SparkPlugUI )
-                    {
+                for (Component comp : comps) {
+                    if (comp instanceof SparkPlugUI) {
                         SparkPlugUI sparkPlug = (SparkPlugUI) comp;
-                        sparkPlug.setSelected( false );
+                        sparkPlug.setSelected(false);
                     }
                 }
 
-                ui.setSelected( true );
+                ui.setSelected(true);
 
                 final PluginManager pluginManager = PluginManager.getInstance();
-                ui.getInstallButton().addMouseListener( new MouseAdapter()
-                {
+                ui.getInstallButton().addMouseListener(new MouseAdapter() {
                     @Override
-                    public void mouseClicked( MouseEvent e )
-                    {
-                        boolean isInstalled = pluginManager.isInstalled( ui.getPlugin() );
+                    public void mouseClicked(MouseEvent e) {
+                        boolean isInstalled = pluginManager.isInstalled(ui.getPlugin());
                         if (!isInstalled) {
-                            downloadPlugin( ui.getPlugin() );
+                            downloadPlugin(ui.getPlugin());
                         }
                     }
-                } );
+                });
                 ui.getDeactivateButton().addMouseListener(new MouseAdapter() {
                     @Override
                     public void mouseClicked(MouseEvent e) {
@@ -531,53 +452,38 @@ public class PluginViewer extends JPanel implements Plugin
                     }
                 });
             }
-        } );
+        });
     }
 
-    /**
-     * Adds the MouseClick Listener to the PluginPreview <br>
-     * Adds the MouseClick Listener to the InstallButton
-     * @param ui
-     */
-    private void addDeactivatedListener( final SparkPlugUI ui )
-    {
-
-        ui.addMouseListener( new MouseAdapter()
-        {
+    private void addDeactivatedListener(SparkPlugUI ui) {
+        ui.addMouseListener(new MouseAdapter() {
             @Override
-            public void mouseClicked( MouseEvent e )
-            {
-                for ( Component c : deactivatedPanel.getComponents() )
-                {
-                    if ( c instanceof SparkPlugUI )
-                    {
-                        ( (SparkPlugUI) c ).setSelected( false );
+            public void mouseClicked(MouseEvent event) {
+                for (Component component : deactivatedPanel.getComponents()) {
+                    if (component instanceof SparkPlugUI) {
+                        ((SparkPlugUI) component).setSelected(false);
                     }
                 }
-                ui.setSelected( true );
+                ui.setSelected(true);
             }
-        } );
+        });
 
-        ui.getInstallButton().addActionListener(e -> {
+        ui.getInstallButton().addActionListener(event -> {
             deactivatedPanel.remove(ui);
-
-            _deactivatedPlugins.remove(ui.getPlugin().getName());
-            _prefs.setDeactivatedPlugins(_deactivatedPlugins);
-
+            deactivatedPlugins.remove(ui.getPlugin().getName());
+            pref.setDeactivatedPlugins(deactivatedPlugins);
             deactivatedPanel.repaint();
             deactivatedPanel.revalidate();
-            JOptionPane.showMessageDialog( this, Res.getString( "message.restart.spark.changes" ), Res.getString( "title.reminder" ), JOptionPane.INFORMATION_MESSAGE );
+            JOptionPane.showMessageDialog(viewerPanel, Res.getString("message.restart.spark.changes"),
+                Res.getString("title.reminder"), JOptionPane.INFORMATION_MESSAGE);
         });
     }
 
     @Override
-	public void uninstall()
-    {
-        // Do nothing.
+    public void uninstall() {
     }
 
-    public boolean isLoaded()
-    {
+    public boolean isLoaded() {
         return loaded;
     }
 }
