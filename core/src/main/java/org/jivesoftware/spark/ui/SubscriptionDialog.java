@@ -171,10 +171,9 @@ public class SubscriptionDialog {
 
         UserManager userManager = SparkManager.getUserManager();
 
-        String username = userManager.getNickname(jid);
-        username = username == null ? XmppStringUtils.parseLocalpart(jid.asUnescapedString()) : username;
         usernameLabelValue.setText(jid.asUnescapedString());
-        nicknameField.setText(username);
+        String displayName = userManager.getNickname(jid);
+        nicknameField.setText(displayName);
 
         acceptButton.addActionListener(e -> {
             if (!rosterBox.isSelected()) {

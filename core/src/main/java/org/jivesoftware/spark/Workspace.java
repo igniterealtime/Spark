@@ -416,24 +416,9 @@ public class Workspace extends JPanel implements StanzaListener {
         if (contact != null) {
             nickname = contact.getDisplayName();
         } else {
-            Localpart localpart = bareJID.getLocalpartOrNull();
-            if (localpart != null) {
-                nickname = localpart.toString();
-            }
-        }
-        if (nickname == null) {
             // Attempt to load VCard from users who we are not subscribed to.
             VCard vCard = SparkManager.getVCardManager().getVCard(bareJID);
-            if (vCard != null && vCard.getError() == null) {
-                String fullName = vCard.getField("FN");
-                String userNickname = vCard.getNickName();
-                if (ModelUtil.hasLength(userNickname)) {
-                    nickname = userNickname;
-                }
-                else if (ModelUtil.hasLength(fullName)) {
-                    nickname = fullName;
-                }
-            }
+            nickname = SparkManager.getUserManager().getBestDisplayName(bareJID, vCard);
         }
 
         SparkManager.getChatManager().createChatRoom(bareJID, nickname, nickname);

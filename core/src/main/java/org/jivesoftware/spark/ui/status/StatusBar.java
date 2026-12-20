@@ -409,23 +409,12 @@ public class StatusBar extends JPanel implements VCardListener {
 
     protected void updateVCardInformation(final VCard vCard) {
         SwingUtilities.invokeLater(() -> {
-            if (vCard.getError() == null) {
-                String fullName = vCard.getField("FN");
-                String nickname = vCard.getNickName();
-                if (ModelUtil.hasLength(fullName)) {
-                    setNickname(fullName);
-                } else if (ModelUtil.hasLength(nickname)) {
-                    setNickname(nickname);
-                } else {
-                    nickname = SparkManager.getSessionManager().getUsername();
-                    setNickname(nickname);
-                }
-            } else {
-                String nickname = SparkManager.getSessionManager().getUsername();
-                setNickname(nickname);
+            var myBareJid = SparkManager.getSessionManager().getUserBareAddress();
+            String myDisplayName = SparkManager.getUserManager().getBestDisplayName(myBareJid, vCard);
+            setNickname(myDisplayName);
+            if (vCard.getError() != null) {
                 return;
             }
-
             byte[] avatarBytes = null;
             try {
                 avatarBytes = vCard.getAvatar();

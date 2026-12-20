@@ -91,42 +91,50 @@ public class UserManager {
     public String getNickname() {
         final VCardManager vCardManager = SparkManager.getVCardManager();
         VCard vcard = vCardManager.getVCard();
-        if (vcard == null) {
-            return SparkManager.getSessionManager().getUsername();
-        }
-        else {
-            String nickname = vcard.getNickName();
-            if (ModelUtil.hasLength(nickname)) {
-                return nickname;
-            }
-            else {
-                String firstName = vcard.getFirstName();
-                if (ModelUtil.hasLength(firstName)) {
-                    return firstName;
-                }
-            }
-        }
-
-        // Default to node if nothing.
-        String username = SparkManager.getSessionManager().getUsername();
-        username = XmppStringUtils.unescapeLocalpart(username);
-        return username;
+        return getBestNickname(SparkManager.getSessionManager().getUserBareAddress(), vcard);
     }
     
     public String getNickname(BareJid jid) {
-    	String vcardNickname = null;
         VCard vCard = SparkManager.getVCardManager().getVCard(jid);
+        return getBestNickname(jid, vCard);
+    }
+
+    public String getBestNickname(BareJid jid, VCard vCard) {
         if (vCard != null && vCard.getError() == null) {
-            String fullName = vCard.getField("FN");
             String nickname = vCard.getNickName();
-            if (ModelUtil.hasLength(nickname)) {
-                vcardNickname = nickname;
+            if (!isBlank(nickname)) {
+                return nickname;
             }
-            else if (ModelUtil.hasLength(fullName)) {
-                vcardNickname = fullName;
+            String firstName = vCard.getFirstName();
+            if (!isBlank(firstName)) {
+                return firstName;
             }
         }
-        return vcardNickname;
+        // Default to localpart from jid if nothing
+        return jid.hasLocalpart() ? jid.getLocalpartOrNull().asUnescapedString() : jid.asUnescapedString();
+    }
+
+    public String getBestDisplayName(BareJid jid, VCard vCard) {
+        if (vCard != null && vCard.getError() == null) {
+            String fullName = vCard.getField("FN");
+            if (!isBlank(fullName)) {
+                return fullName;
+            }
+            String firstName = vCard.getFirstName();
+            String lastName = vCard.getLastName();
+            if (!isBlank(firstName) && !isBlank(firstName)) {
+                return firstName + " " + lastName;
+            }
+            if (!isBlank(firstName)) {
+                return firstName;
+            }
+            String nickname = vCard.getNickName();
+            if (!isBlank(nickname)) {
+                return nickname;
+            }
+        }
+        // Default to localpart from jid if nothing
+        return jid.hasLocalpart() ? jid.getLocalpartOrNull().asUnescapedString() : jid.asUnescapedString();
     }
 
     /**

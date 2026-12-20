@@ -214,18 +214,15 @@ public class RosterDialog {
         if (publicBox.isSelected()) {
             return;
         }
-        String nickname = nicknameField.getText();
-        if (isBlank(nickname)) {
+        String displayName = nicknameField.getText();
+        if (isBlank(displayName)) {
             BareJid bareJid = escapeToEntityBareJid(getJID());
             if (bareJid == null) {
                 return;
             }
-            nickname = SparkManager.getUserManager().getNickname(bareJid);
-            if (isBlank(nickname)) {
-                nickname = bareJid.getLocalpartOrThrow().asUnescapedString();
-            }
+            displayName = SparkManager.getUserManager().getNickname(bareJid);
         }
-        nicknameField.setText(nickname);
+        nicknameField.setText(displayName);
     }
 
     /**

@@ -321,19 +321,8 @@ public class VCardEditor {
                 Presence presence = SparkManager.getWorkspace().getStatusBar().getPresence();
                 Presence newPresence = StanzaBuilder.buildPresenceFrom(presence, (String) null)
                     .build();
-
                 // Change my own presence
                 SparkManager.getSessionManager().changePresence(newPresence);
-                // Change avatar in the status bar.
-                StatusBar statusBar = SparkManager.getWorkspace().getStatusBar();
-                statusBar.setAvatar(new ImageIcon(vcard.getAvatar()));
-            } else {
-                String fullName = vcard.getField("FN");
-                StatusBar statusBar = SparkManager.getWorkspace().getStatusBar();
-                if (ModelUtil.hasLength(fullName)) {
-                    statusBar.setNickname(fullName);
-                }
-                statusBar.setAvatar(null);
             }
             // Notify listeners
             SparkManager.getVCardManager().notifyVCardListeners();
