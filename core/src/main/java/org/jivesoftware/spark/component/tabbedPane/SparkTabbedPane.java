@@ -56,7 +56,6 @@ public class SparkTabbedPane extends JPanel {
     }
 
     public SparkTabbedPane(final int type) {
-
         pane = buildTabbedPane(type);
         pane.setTabLayoutPolicy(JTabbedPane.WRAP_TAB_LAYOUT);
         setLayout(new BorderLayout());
@@ -147,19 +146,15 @@ public class SparkTabbedPane extends JPanel {
     }
 
     public void setTitleAt(int index, String title) {
-        // k33ptoo commented out to allow first tab to show x number of unread messages
-        //if (index > 0) {
             Component com = pane.getTabComponentAt(index);
             if (com instanceof TabPanel) {
                 TabPanel panel = (TabPanel) com;
                 panel.setTitle(title);
                 pane.setTitleAt(index, title);
             }
-        //}
     }
 
     public void setTitleColorAt(int index, Color color) {
-
         Component com = pane.getTabComponentAt(index);
         if (com instanceof TabPanel) {
             TabPanel panel = (TabPanel) com;
@@ -248,7 +243,7 @@ public class SparkTabbedPane extends JPanel {
             if (comp instanceof SparkTab) {
                 SparkTab tab = (SparkTab) comp;
                 if (tab.getComponent() == component) {
-                    return pane.indexOfComponent(tab);
+                    return getTabPosition(tab);
                 }
             }
         }
@@ -351,7 +346,10 @@ public class SparkTabbedPane extends JPanel {
     }
 
     public void close(SparkTab sparktab) {
-        int closeTabNumber = pane.indexOfComponent(sparktab);
+        int closeTabNumber = getTabPosition(sparktab);
+        if (closeTabNumber < 0) {
+            return;
+        }
         pane.removeTabAt(closeTabNumber);
         fireTabRemoved(sparktab, sparktab.getComponent(), closeTabNumber);
 
