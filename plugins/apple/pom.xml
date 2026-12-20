@@ -12,7 +12,7 @@
     <artifactId>apple</artifactId>
     <version>4.0</version>
 
-    <name>Apple Plugin</name>
+    <name>Apple</name>
     <description>Provides Mac OS X features for Spark.</description>
 
     <contributors>

@@ -12,7 +12,7 @@
     <artifactId>translator</artifactId>
     <version>3.0</version>
 
-    <name>Translator Plugin</name>
+    <name>Translator</name>
     <description>Translates messages between users using LibreTranslate Service.</description>
 
     <contributors>

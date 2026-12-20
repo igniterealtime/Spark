@@ -12,7 +12,7 @@
 
     <artifactId>omemo</artifactId>
     <version>0.14.2</version>
-    <name>Spark OMEMO Plugin</name>
+    <name>OMEMO</name>
     <description>OMEMO end-to-end message encryption.</description>
 
     <contributors>

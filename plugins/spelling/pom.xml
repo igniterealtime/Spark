@@ -12,7 +12,7 @@
     <artifactId>spelling</artifactId>
     <version>0.9</version>
 
-    <name>Spellchecker Plugin</name>
+    <name>Spellchecker</name>
     <description>Orthography Spellchecker with Hunspell dictionaries.</description>
 
     <contributors>

@@ -12,7 +12,7 @@
     <artifactId>otr</artifactId>
     <version>0.5</version>
 
-    <name>OTR Plugin</name>
+    <name>OTR</name>
     <description>Off-The-Record (OTR) end-to-end message encryption.</description>
 
     <contributors>

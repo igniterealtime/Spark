@@ -29,10 +29,8 @@ import java.util.*;
 import static org.jivesoftware.sparkimpl.plugin.manager.Enterprise.PLUGINS_BLACKLIST_NODE;
 
 public class Default {
-    private static final Properties prb;
-
+    private static final Properties prb = new Properties();
     private static final Map<String,Object> customMap = new HashMap<>();
-
     private static final Map<String,ImageIcon> cache = new HashMap<>();
 
     public static final String MAIN_IMAGE = "MAIN_IMAGE";
@@ -150,7 +148,6 @@ public class Default {
     private static final ClassLoader cl = SparkRes.class.getClassLoader();
 
     static {
-        prb = new Properties();
         try
         {
             InputStream resourceAsStream = cl.getResourceAsStream( "default.properties" );
@@ -253,20 +250,18 @@ public class Default {
         ArrayList<String> list = new ArrayList<>();
 
         // Load the blacklist from the (local) configuration.
-        String pluginlist = getString(Default.PLUGIN_BLACKLIST).replace(" ", "").toLowerCase();
-        StringTokenizer tokenizer = new StringTokenizer(pluginlist, ",");
-
+        String pluginList = getString(Default.PLUGIN_BLACKLIST).replace(" ", "");
+        StringTokenizer tokenizer = new StringTokenizer(pluginList, ",");
         while (tokenizer.hasMoreTokens()) {
             final String pluginName = tokenizer.nextToken();
             Log.debug("Local config plugin blacklist: " + pluginName);
-            list.add(pluginName);
+            list.add(pluginName.trim());
         }
 
-        StringTokenizer clazztokenz = new StringTokenizer(
-            getString(Default.PLUGIN_BLACKLIST_CLASS).replace(" ", ""), ",");
-
-        while (clazztokenz.hasMoreTokens()) {
-            final String pluginClass = clazztokenz.nextToken();
+        String disabledPluginClasses = getString(Default.PLUGIN_BLACKLIST_CLASS).replace(" ", "");
+        StringTokenizer classTokens = new StringTokenizer(disabledPluginClasses, ",");
+        while (classTokens.hasMoreTokens()) {
+            String pluginClass = classTokens.nextToken();
             Log.debug("Local config plugin blacklist: " + pluginClass);
             list.add(pluginClass);
         }

@@ -65,6 +65,7 @@ import java.util.jar.JarFile;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
+import static java.util.stream.Collectors.toList;
 import static org.apache.commons.lang3.StringUtils.isBlank;
 import static org.apache.commons.lang3.StringUtils.isEmpty;
 import static org.jivesoftware.sparkimpl.plugin.InternalPlugins.getInternalPlugins;
@@ -77,7 +78,7 @@ import static org.jivesoftware.sparkimpl.plugin.InternalPlugins.getInternalPlugi
 public class PluginManager implements MainWindowListener
 {
     public static final Map<String, String> INCOMPATIBLE_PLUGINS = Map.of(
-//        normalizePluginName("OTR Plugin"), "0.4 Beta"
+        // since Spark 3.1.0 the plugin is built-in
         normalizePluginName("Http File Upload Plugin"), ""
     );
 
@@ -93,8 +94,12 @@ public class PluginManager implements MainWindowListener
 
     private PluginClassLoader classLoader;
 
-    private final Collection<String> blacklistPlugins = Default.getPluginBlacklist();
-    private final List<String> deactivatedPlugins = SettingsManager.getLocalPreferences().getDeactivatedPlugins();
+    private final Collection<String> blacklistPlugins = normalizePluginNames(Default.getPluginBlacklist());
+    private final Collection<String> deactivatedPlugins = normalizePluginNames(SettingsManager.getLocalPreferences().getDeactivatedPlugins());
+
+    private static Collection<String> normalizePluginNames(Collection<String> names) {
+        return names.stream().map(PluginManager::normalizePluginName).collect(toList());
+    }
 
     public static PluginManager getInstance()
     {
@@ -285,7 +290,8 @@ public class PluginManager implements MainWindowListener
 
     static String normalizePluginName( String value )
     {
-        return value.replaceAll( "[^0-9a-zA-Z]", "" ).toLowerCase();
+        return value.toLowerCase().replaceAll("[^0-9a-z]", "")
+            .replace("plugin", "");
     }
 
     /**
@@ -327,7 +333,7 @@ public class PluginManager implements MainWindowListener
                 return null;
             }
             // Don't load the plugin if it's on the Blacklist
-            if (deactivatedPlugins.contains(publicPlugin.getName())) {
+            if (deactivatedPlugins.contains(lower)) {
                 Log.warning("Not loading plugin " + publicPlugin.getName() + " as it is deactivated.");
                 return null;
             }
