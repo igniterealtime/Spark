@@ -22,6 +22,7 @@ import java.awt.FileDialog;
 import java.awt.Frame;
 import java.awt.GraphicsDevice;
 import java.awt.GraphicsEnvironment;
+import java.awt.Image;
 import java.awt.Rectangle;
 import java.awt.Robot;
 import java.awt.Toolkit;
@@ -33,10 +34,12 @@ import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
+import java.awt.image.MultiResolutionImage;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -99,7 +102,6 @@ public class SparkTransferManager {
 
     private FileTransferManager transferManager;
     private final Map<EntityBareJid, ArrayList<File>> waitMap = new HashMap<>();
-    private BufferedImage bufferedImage;
     private ImageSelectionPanel selectionPanel;
     private Robot robot;
 
@@ -264,7 +266,7 @@ public class SparkTransferManager {
                 try {
                     Thread.sleep(1000);
                     Rectangle area = new Rectangle(Toolkit.getDefaultToolkit().getScreenSize());
-                    return robot.createScreenCapture(area);
+                    return robot.createMultiResolutionScreenCapture(area);
                 } catch (InterruptedException ie) {
                     Thread.currentThread().interrupt();
                     return null;
@@ -280,8 +282,8 @@ public class SparkTransferManager {
 
             @Override
             public void finished() {
-                bufferedImage = (BufferedImage) get();
-                if (bufferedImage == null) {
+                MultiResolutionImage mrImage = (MultiResolutionImage) get();
+                if (mrImage == null) {
                     button.setEnabled(true);
                     if (mainWindowVisible) {
                         mainWindow.setVisible(true);
@@ -294,6 +296,12 @@ public class SparkTransferManager {
                     }
                     return;
                 }
+                // 2. Get the resolution variants:
+                //    index 0 = scaled (logical) size
+                //    index 1 = native (physical) resolution, if display scaling is active
+                List<Image> variants = mrImage.getResolutionVariants();
+                Image nativeImage = (variants.size() > 1) ? variants.get(1) : variants.get(0);
+                final BufferedImage bufferedImage = (BufferedImage) nativeImage;
 
                 final Frame frame = new Frame();
                 frame.setCursor(Cursor.getPredefinedCursor(Cursor.CROSSHAIR_CURSOR));
@@ -311,7 +319,6 @@ public class SparkTransferManager {
                         }
                         if (newImage != null) {
                             sendImage(newImage, room);
-                            bufferedImage = null;
                             selectionPanel.clear();
                         }
 
