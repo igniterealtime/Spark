@@ -348,28 +348,27 @@ public abstract class ChatRoom extends BackgroundPanel implements ActionListener
     /**
      * Sets the chat state, causing an update to be sent to all peers if the new
      * state warrants an update.
-     *
-     * @param state the chat state (never null).
      */
     public final void setChatState(ChatState state) {
         Objects.requireNonNull(state);
+        long now = System.currentTimeMillis();
         // Only sent out a chat state notification when it is different from the last one that was transmitted...
         final boolean isDifferentState = lastNotificationSent != state;
         // ... unless it's 'composing' - that can be repeated every so many seconds.
-        final boolean isStillComposing = state == ChatState.composing && System.currentTimeMillis() - lastNotificationSentTime > 2000;
-        final long now = System.currentTimeMillis();
-        if (isDifferentState || isStillComposing) {
-            try {
-                sendChatState(state);
-            } catch (InterruptedException ie) {
-                Thread.currentThread().interrupt();
-                return;
-            } catch (SmackException.NotConnectedException e) {
-                Log.warning("Unable to update the chat state to " + state, e);
-            }
-            lastNotificationSent = state;
-            lastNotificationSentTime = now;
+        boolean isStillComposing = state == ChatState.composing && now - lastNotificationSentTime > 2000;
+        if (!isDifferentState && !isStillComposing) {
+            return;
         }
+        try {
+            sendChatState(state);
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            return;
+        } catch (SmackException.NotConnectedException e) {
+            Log.warning("Unable to update the chat state to " + state, e);
+        }
+        lastNotificationSent = state;
+        lastNotificationSentTime = now;
     }
 
     /**

@@ -262,7 +262,7 @@ public final class SparkManager {
      * for XMPP specific operations such as notifying users that you have received their message or
      * inform a users that you are typing a message to them.
      *
-     * @return the MessageEventManager used in Spark.
+     * @deprecated SPARK-2307
      */
     public static MessageEventManager getMessageEventManager() {
         if (messageEventManager == null) {

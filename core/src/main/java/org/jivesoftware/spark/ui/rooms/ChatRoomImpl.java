@@ -760,8 +760,11 @@ public class ChatRoomImpl extends ChatRoom {
     @Override
     protected void sendChatState(ChatState state) throws SmackException.NotConnectedException, InterruptedException
     {
-        if ( !active )
-        {
+        if (!isActive() || !SparkManager.getConnection().isConnected()) {
+            return;
+        }
+        // don't send to offline users
+        if (presence == null || !PresenceManager.isAvailable(presence)) {
             return;
         }
         Message message = StanzaBuilder.buildMessage()

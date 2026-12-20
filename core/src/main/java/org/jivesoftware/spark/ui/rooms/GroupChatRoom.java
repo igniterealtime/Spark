@@ -29,6 +29,7 @@ import org.jivesoftware.smack.packet.Stanza;
 import org.jivesoftware.smack.packet.StanzaBuilder;
 import org.jivesoftware.smack.packet.StanzaError;
 import org.jivesoftware.smackx.chatstates.ChatState;
+import org.jivesoftware.smackx.chatstates.packet.ChatStateExtension;
 import org.jivesoftware.smackx.delay.packet.DelayInformation;
 import org.jivesoftware.smackx.muc.MultiUserChat;
 import org.jivesoftware.smackx.muc.ParticipantStatusListener;
@@ -93,7 +94,7 @@ public class GroupChatRoom extends ChatRoom {
     private String tabTitle;
     private boolean isActive = true;
     private Message lastMessage;
-    private boolean chatStatEnabled;
+    private boolean chatStatEnabled = true;
 
     public GroupChatRoom(final MultiUserChat chat) {
         this.chat = chat;
@@ -984,10 +985,6 @@ public class GroupChatRoom extends ChatRoom {
         }
     }
 
-    public boolean isChatStatEnabled() {
-        return chatStatEnabled;
-    }
-
     public void setChatStatEnabled(boolean chatStatEnabled) {
         this.chatStatEnabled = chatStatEnabled;
     }
@@ -1001,14 +998,16 @@ public class GroupChatRoom extends ChatRoom {
         if (state == ChatState.gone) {
             return;
         }
-
-        final Resourcepart myNickname = getNickname();
-        // Send composing notifications to all other occupants
-        for (final EntityFullJid occupant : chat.getOccupants()) {
-            final Resourcepart occupantNickname = occupant.getResourcepart();
-            if (occupantNickname != null && !occupantNickname.equals(myNickname)) {
-                SparkManager.getMessageEventManager().sendComposingNotification(occupant, "djn");
-            }
+        // For MUC send only composing
+        if (state != ChatState.composing && state != ChatState.paused) {
+            return;
         }
+        Message message = StanzaBuilder.buildMessage()
+            .ofType(Message.Type.groupchat)
+            .addExtension(new ChatStateExtension(state))
+            .to(getBareJid())
+            .from(SparkManager.getSessionManager().getJID())
+            .build();
+        SparkManager.getConnection().sendStanza(message);
     }
 }
