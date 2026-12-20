@@ -43,6 +43,7 @@ import org.jivesoftware.smack.packet.Message;
 import org.jivesoftware.smack.packet.StanzaBuilder;
 import org.jivesoftware.smackx.filetransfer.FileTransfer;
 import org.jivesoftware.smackx.filetransfer.FileTransfer.Status;
+import org.jivesoftware.smackx.filetransfer.FileTransferException;
 import org.jivesoftware.smackx.filetransfer.FileTransferManager;
 import org.jivesoftware.smackx.filetransfer.FileTransferNegotiator;
 import org.jivesoftware.smackx.filetransfer.OutgoingFileTransfer;
@@ -289,12 +290,17 @@ public class SendFileTransfer extends JPanel {
                 break;
             }
             case error: {
+                String detailedError = "";
                 if (transfer.getException() != null) {
-                    Log.error("Error occurred during file transfer.", transfer.getException());
+                    if (transfer.getException() instanceof FileTransferException.NoAcceptableTransferMechanisms) {
+                        detailedError = ": No acceptable transfer mechanisms";
+                    } else {
+                        Log.error("Error occurred during file transfer.", transfer.getException());
+                    }
                 }
                 progressBar.setVisible(false);
                 progressLabel.setVisible(false);
-                titleLabel.setText(Res.getString("message.unable.to.send.file", nickname));
+                titleLabel.setText(Res.getString("message.unable.to.send.file", nickname) + detailedError);
                 cancelButton.setVisible(false);
                 retryButton.setVisible(true);
                 showAlert(true);
