@@ -47,6 +47,7 @@ import java.awt.*;
 import java.awt.datatransfer.StringSelection;
 import java.awt.event.ActionEvent;
 import java.awt.event.MouseEvent;
+import java.awt.geom.Rectangle2D;
 import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileWriter;
@@ -100,6 +101,8 @@ public class TranscriptWindow extends ChatArea implements ContextMenuListener
         addMouseMotionListener(this);
         setDragEnabled(true);
         addContextMenuListener(this);
+        // Enables the tooltips that describe delivery statuses.
+        ToolTipManager.sharedInstance().registerComponent(this);
 
         // Make sure ctrl-c works
         getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(VK_C, CTRL_DOWN_MASK), "copy");
@@ -236,7 +239,7 @@ public class TranscriptWindow extends ChatArea implements ContextMenuListener
     }
 
     /**
-     * Adds a text message this transcript window.
+     * Adds a text message to this transcript window.
      *
      * Unless the provided message defines a timestamp (for instance, when a 'delay' extension is present), the message
      * timestamp is assumed to be 'now'.
@@ -250,7 +253,7 @@ public class TranscriptWindow extends ChatArea implements ContextMenuListener
     }
 
     /**
-     * Adds a text message this transcript window.
+     * Adds a text message to this transcript window.
      *
      * @param nickname   the nickname of the author of the message.
      * @param message    the message to insert.
@@ -258,6 +261,21 @@ public class TranscriptWindow extends ChatArea implements ContextMenuListener
      * @param background the color to use for the entire background (eg, to highlight).
      */
     public void insertMessage(CharSequence nickname, Message message, Color foreground, Color background) {
+        insertMessage(nickname, message, foreground, background, DeliveryStatus.NONE);
+    }
+
+    /**
+     * Adds a text message to this transcript window, and starts tracking its delivery to its recipient unless the status
+     * is {@link DeliveryStatus#NONE}. Track only messages that the local user sends, and update their status with
+     * {@link #setDeliveryStatus(String, DeliveryStatus)}.
+     *
+     * @param nickname       the nickname of the author of the message.
+     * @param message        the message to insert.
+     * @param foreground     the color to use for the nickname (excluding the message text) foreground.
+     * @param background     the color to use for the entire background (eg, to highlight).
+     * @param deliveryStatus the initial delivery status of the message.
+     */
+    public void insertMessage(CharSequence nickname, Message message, Color foreground, Color background, DeliveryStatus deliveryStatus) {
         String nicknameStr = nickname.toString();
         for (TranscriptWindowInterceptor interceptor : SparkManager.getChatManager().getTranscriptWindowInterceptors()) {
             try {
@@ -286,7 +304,59 @@ public class TranscriptWindow extends ChatArea implements ContextMenuListener
                 return;
             }
         }
-        add(new MessageEntry(sentDate, isDelayed, nicknameStr, foreground, body, messageColor, background));
+        add(new MessageEntry(sentDate, isDelayed, nicknameStr, foreground, body, messageColor, background, message.getStanzaId(), deliveryStatus));
+    }
+
+    /**
+     * Updates the delivery status of a message that this window tracks. As a displayed marker means that all messages
+     * up to that point were displayed, {@link DeliveryStatus#DISPLAYED} also applies to all earlier tracked messages.
+     * Updates for unknown messages, and updates that would move a status backward, are ignored.
+     *
+     * @param messageId the stanza id of the message.
+     * @param status    the new status.
+     * @return true if the status of any message changed.
+     */
+    public synchronized boolean setDeliveryStatus(String messageId, DeliveryStatus status) {
+        boolean changed = DeliveryStatus.update(entries, messageId, status);
+        if (changed) {
+            repaint();
+        }
+        return changed;
+    }
+
+    /**
+     * Returns a description of the delivery status when the mouse points at one, or else the default tooltip.
+     */
+    @Override
+    public String getToolTipText(MouseEvent event) {
+        DeliveryStatusIcon icon = findDeliveryStatusIcon(event.getPoint());
+        return icon != null ? icon.getDescription() : super.getToolTipText(event);
+    }
+
+    /**
+     * Finds the delivery status icon that is drawn at a point. The text position nearest to a point can belong to the
+     * character either before or after it, so both are checked against the area that the icon covers.
+     */
+    private DeliveryStatusIcon findDeliveryStatusIcon(Point point) {
+        int offset = viewToModel2D(point);
+        StyledDocument doc = getStyledDocument();
+        for (int candidate = Math.max(0, offset - 1); candidate <= offset && candidate < doc.getLength(); candidate++) {
+            Icon icon = StyleConstants.getIcon(doc.getCharacterElement(candidate).getAttributes());
+            if (!(icon instanceof DeliveryStatusIcon)) {
+                continue;
+            }
+            Rectangle2D bounds;
+            try {
+                bounds = modelToView2D(candidate);
+            } catch (BadLocationException e) {
+                continue;
+            }
+            if (bounds != null && point.x >= bounds.getX() && point.x < bounds.getX() + icon.getIconWidth()
+                && point.y >= bounds.getY() && point.y < bounds.getMaxY()) {
+                return (DeliveryStatusIcon) icon;
+            }
+        }
+        return null;
     }
 
     private static String getMessageBodyByLang(Message message) {

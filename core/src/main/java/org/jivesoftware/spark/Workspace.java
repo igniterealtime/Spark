@@ -60,6 +60,7 @@ import org.jivesoftware.spark.ui.CommandPanel;
 import org.jivesoftware.spark.ui.ContactItem;
 import org.jivesoftware.spark.ui.ContactList;
 import org.jivesoftware.spark.ui.conferences.ConferenceServices;
+import org.jivesoftware.spark.ui.rooms.ChatRoomImpl;
 import org.jivesoftware.spark.ui.status.StatusBar;
 import org.jivesoftware.spark.util.ModelUtil;
 import org.jivesoftware.spark.util.UIComponentRegistry;
@@ -401,6 +402,9 @@ public class Workspace extends JPanel implements StanzaListener {
         // Insert offline message
         room.getTranscriptWindow().insertMessage(nickname, message, ChatManager.FROM_COLOR);
         room.addToTranscript(message, true);
+        if (room instanceof ChatRoomImpl) {
+            ((ChatRoomImpl) room).markDisplayedWhenSeen(message);
+        }
         // Save the message to history immediately.
         SparkManager.getWorkspace().getTranscriptPlugin().persistChatRoom(room);
         // Send display and notified message back, but only to a contact who may see that the user is active. While the

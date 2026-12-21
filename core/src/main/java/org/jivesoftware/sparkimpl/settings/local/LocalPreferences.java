@@ -688,6 +688,22 @@ public class LocalPreferences {
         return getBoolean("buzzEnabled", true);
     }
 
+    /**
+     * Set whether contacts are told when the user has read their messages (XEP-0333 displayed markers).
+     */
+    public void setSendDisplayedMarkers(boolean enabled) {
+        setBoolean("sendDisplayedMarkers", enabled);
+    }
+
+    /**
+     * Checks whether contacts are told when the user has read their messages (XEP-0333 displayed markers). On by
+     * default, like in other popular clients (such as Conversations), as read receipts only work when both sides send
+     * them. Users can opt out, as XEP-0333 asks clients to allow.
+     */
+    public boolean isSendDisplayedMarkers() {
+        return getBoolean("sendDisplayedMarkers", true);
+    }
+
     public void setCloseUnreadMessageEnabled(boolean askBeforeCLosing) {
         setBoolean("closeUnreadMessage", askBeforeCLosing);
     }

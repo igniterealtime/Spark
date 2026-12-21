@@ -42,7 +42,7 @@ import static org.jivesoftware.spark.ui.preview.NetworkAddressPreview.insertAddr
  *
  * @author Guus der Kinderen, guus.der.kinderen@gmail.com
  */
-public class MessageEntry extends TimeStampedEntry
+public class MessageEntry extends TimeStampedEntry implements DeliveryStatus.Tracked
 {
     public static final String DIRECTIVE_CHARS = "*_~`";
     /**
@@ -55,6 +55,8 @@ public class MessageEntry extends TimeStampedEntry
     protected final Color messageColor;
     protected final Color backgroundColor;
     private final LocalPreferences pref = SettingsManager.getLocalPreferences();
+    private final String messageId;
+    private volatile DeliveryStatus deliveryStatus;
 
     /**
      * Creates a new entry using the default background color (white/transparent).
@@ -69,7 +71,26 @@ public class MessageEntry extends TimeStampedEntry
      */
     public MessageEntry( ZonedDateTime timestamp, boolean isDelayed, String prefix, Color prefixColor, String message, Color messageColor, Color backgroundColor )
     {
-        super( timestamp, isDelayed );
+        this(timestamp, isDelayed, prefix, prefixColor, message, messageColor, backgroundColor, null, DeliveryStatus.NONE);
+    }
+
+    /**
+     * Creates a new entry for a message whose delivery to its recipient can be tracked.
+     *
+     * @param timestamp The timestamp of the entry (cannot be null).
+     * @param isDelayed Set true if entry contain delayed delivery, historic timestamp.
+     * @param prefix The prefix of the message (typically, the name of the author of the message.
+     * @param prefixColor The color to be used for the timestamp and prefix text.
+     * @param message The message text itself.
+     * @param messageColor The color to be used for the message text.
+     * @param backgroundColor The color to be used for the entire entry (prefix as well ass message text).
+     * @param messageId The stanza id of the message, or null if it has none.
+     * @param deliveryStatus The initial delivery status; {@link DeliveryStatus#NONE} for a message that is not tracked.
+     */
+    public MessageEntry(ZonedDateTime timestamp, boolean isDelayed, String prefix, Color prefixColor, String message, Color messageColor, Color backgroundColor, String messageId, DeliveryStatus deliveryStatus) {
+        super(timestamp, isDelayed);
+        this.messageId = messageId;
+        this.deliveryStatus = Objects.requireNonNull(deliveryStatus);
         this.prefix = prefix == null ? "" : prefix;
         this.prefixColor = prefixColor;
         this.message = message;
@@ -95,6 +116,21 @@ public class MessageEntry extends TimeStampedEntry
         StyleConstants.setForeground( style, messageColor );
         StyleConstants.setBackground( style, backgroundColor );
         return style;
+    }
+
+    @Override
+    public String getMessageId() {
+        return messageId;
+    }
+
+    @Override
+    public DeliveryStatus getDeliveryStatus() {
+        return deliveryStatus;
+    }
+
+    @Override
+    public void setDeliveryStatus(DeliveryStatus deliveryStatus) {
+        this.deliveryStatus = Objects.requireNonNull(deliveryStatus);
     }
 
     /**

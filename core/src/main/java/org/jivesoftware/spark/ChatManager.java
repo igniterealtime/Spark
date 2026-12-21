@@ -1,5 +1,5 @@
 /**
- * Copyright (C) 2004-2011 Jive Software. All rights reserved.
+ * Copyright (C) 2004-2011 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -24,6 +24,7 @@ import org.jivesoftware.smack.packet.MessageBuilder;
 import org.jivesoftware.smack.packet.Presence;
 import org.jivesoftware.smackx.chatstates.ChatState;
 import org.jivesoftware.smackx.chatstates.ChatStateListener;
+import org.jivesoftware.smackx.chat_markers.element.ChatMarkersElements;
 import org.jivesoftware.smackx.chatstates.ChatStateManager;
 import org.jivesoftware.smackx.disco.packet.DiscoverInfo;
 import org.jivesoftware.smackx.muc.MultiUserChat;
@@ -105,6 +106,8 @@ public class ChatManager {
         // Add a Message Handler
         ChatStateManager chatStateManager = ChatStateManager.getInstance(SparkManager.getConnection());
         chatStateManager.addChatStateListener(new SmackChatStateListener());
+        // Spark processes displayed markers of the messages it sends (XEP-0333), which requires announcing support.
+        SparkManager.addFeature(ChatMarkersElements.NAMESPACE);
     }
 
     /**
