@@ -1,5 +1,5 @@
 /**
- * Copyright (C) 2004-2011 Jive Software. All rights reserved.
+ * Copyright (C) 2004-2011 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -53,10 +53,8 @@ public class RoarMessageListener implements GlobalMessageListener {
             return;
         }
 
-        // If the message is sent by the local user (potentially using a different client), do not popup.
-        if ((room instanceof GroupChatRoom && message.getFrom().getResourceOrEmpty().equals(activeRoom.getNickname()))
-            || SparkManager.getSessionManager().getJID().equals(message.getFrom())) {
-            Log.debug("Suppressing popup: sender of message is the local user.");
+        if (room.isOwnMessage(message)) {
+            // Ignore own message
             return;
         }
         // When none of the exceptions above are true, do a popup!

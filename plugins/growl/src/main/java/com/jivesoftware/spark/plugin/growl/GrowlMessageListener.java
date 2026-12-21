@@ -1,5 +1,5 @@
 /**
- * Copyright (C) 2004-2011 Jive Software. All rights reserved.
+ * Copyright (C) 2004-2011 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -44,6 +44,10 @@ public class GrowlMessageListener implements GlobalMessageListener
     @Override
     public void messageReceived(final ChatRoom chatRoom, final Message message )
     {
+        if (chatRoom.isOwnMessage(message)) {
+            // Ignore own message
+            return;
+        }
         SwingUtilities.invokeLater(() -> {
                                         final ChatFrame chatFrame = SparkManager.getChatManager().getChatContainer().getChatFrame();
                                         if ( !chatFrame.isInFocus() )

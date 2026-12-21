@@ -1,5 +1,5 @@
 /**
- * Copyright (C) 2004-2011 Jive Software. All rights reserved.
+ * Copyright (C) 2004-2011 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -74,8 +74,7 @@ public class SoundPlugin implements Plugin, MessageListener, ChatRoomListener {
         if (message.hasExtension(DelayInformation.class)) {
             return;
         }
-        // Ignore own messages
-        if (message.getFrom() == null || message.getFrom().asBareJid().equals(SparkManager.getSessionManager().getUserBareAddress())) {
+        if (message.getFrom() == null || room.isOwnMessage(message)) {
             return;
         }
         SparkManager.getSoundManager().playClip(MSG_INCOMING);

@@ -1,5 +1,5 @@
 /**
- * Copyright (C) 2004-2010 Jive Software. All rights reserved.
+ * Copyright (C) 2004-2010 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -90,6 +90,9 @@ public class SparkMeetPlugin implements Plugin, ChatRoomListener, GlobalMessageL
         Properties props = (Properties) prefManager.getPreferenceData(SparkMeetPreference.NAMESPACE);
         if (props.getProperty("url") != null) {
             url = props.getProperty("url");
+            if (!url.endsWith("/")) {
+                url = url + "/";
+            }
             Log.debug("Meet plugin: url from setting is " + url);
         }
 
@@ -170,6 +173,10 @@ public class SparkMeetPlugin implements Plugin, ChatRoomListener, GlobalMessageL
 
     @Override
     public void messageReceived(ChatRoom room, Message message) {
+        if (room.isOwnMessage(message)) {
+            // Ignore own message
+            return;
+        }
         try {
             Localpart roomId = room.getJid().getLocalpart();
             String body = message.getBody();
