@@ -642,7 +642,7 @@ public class ChatContainer extends SparkTabbedPane implements MessageListener, C
     public void messageReceived(ChatRoom room, Message message) {
         SparkManager.getWorkspace().getTranscriptPlugin().persistChatRoom(room);
         if (room.isOwnMessage(message)) {
-            Log.debug("Not counting own message " + message.getStanzaId() + " in room " + room.getBareJid() + " as unread, and not notifying.");
+            // Ignore own message
             return;
         }
         room.increaseUnreadMessageCount();

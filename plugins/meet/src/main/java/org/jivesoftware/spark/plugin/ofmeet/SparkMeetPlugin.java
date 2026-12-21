@@ -90,6 +90,9 @@ public class SparkMeetPlugin implements Plugin, ChatRoomListener, GlobalMessageL
         Properties props = (Properties) prefManager.getPreferenceData(SparkMeetPreference.NAMESPACE);
         if (props.getProperty("url") != null) {
             url = props.getProperty("url");
+            if (!url.endsWith("/")) {
+                url = url + "/";
+            }
             Log.debug("Meet plugin: url from setting is " + url);
         }
 
@@ -171,7 +174,7 @@ public class SparkMeetPlugin implements Plugin, ChatRoomListener, GlobalMessageL
     @Override
     public void messageReceived(ChatRoom room, Message message) {
         if (room.isOwnMessage(message)) {
-            Log.debug("Not checking own message " + message.getStanzaId() + " for a meeting invitation.");
+            // Ignore own message
             return;
         }
         try {

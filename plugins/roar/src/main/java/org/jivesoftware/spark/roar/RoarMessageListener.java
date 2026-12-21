@@ -53,9 +53,8 @@ public class RoarMessageListener implements GlobalMessageListener {
             return;
         }
 
-        // If the message is sent by the local user (potentially using a different client), do not popup.
         if (room.isOwnMessage(message)) {
-            Log.debug("Suppressing popup: sender of message is the local user.");
+            // Ignore own message
             return;
         }
         // When none of the exceptions above are true, do a popup!

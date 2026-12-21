@@ -45,7 +45,7 @@ public class GrowlMessageListener implements GlobalMessageListener
     public void messageReceived(final ChatRoom chatRoom, final Message message )
     {
         if (chatRoom.isOwnMessage(message)) {
-            Log.debug("Suppressing Growl notification: sender of message " + message.getStanzaId() + " is the local user.");
+            // Ignore own message
             return;
         }
         SwingUtilities.invokeLater(() -> {
