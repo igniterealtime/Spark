@@ -1,5 +1,5 @@
 /**
- * Copyright (C) 2004-2011 Jive Software. All rights reserved.
+ * Copyright (C) 2004-2011 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -631,17 +631,40 @@ public class ChatContainer extends SparkTabbedPane implements MessageListener, C
     }
 
     /**
-     * Used for Tray Notifications.
+     * Saves the transcript of the room and notifies the user of the message. Messages sent by the user are not counted
+     * as unread and are not passed to the registered {@link org.jivesoftware.spark.ChatMessageHandler}s.
      *
      * @param room the ChatRoom where the message was received.
      * @param message the message received.
      */
     @Override
     public void messageReceived(ChatRoom room, Message message) {
-        room.increaseUnreadMessageCount();
+        boolean isOwn = isOwnGroupChatMessage(message, room.getNickname());
+        if (isOwn) {
+            Log.debug("Not counting own message " + message.getStanzaId() + " in room " + room.getBareJid() + " as unread.");
+        } else {
+            room.increaseUnreadMessageCount();
+        }
         SparkManager.getWorkspace().getTranscriptPlugin().persistChatRoom(room);
         fireNotifyOnMessage(room, false, null, null);
-        ChatManager.getInstance().fireMessageReceived(message);
+        if (!isOwn) {
+            ChatManager.getInstance().fireMessageReceived(message);
+        }
+    }
+
+    /**
+     * Checks if a message is a group chat message that was sent by the user with the given nickname. A chat room sends
+     * every message back to its sender, so such a message is one that the local user sent.
+     *
+     * @param message the received message.
+     * @param myNickname the nickname of the local user in the room, possibly null.
+     * @return true if the message is a group chat message sent by the occupant with the given nickname.
+     */
+    static boolean isOwnGroupChatMessage(Message message, Resourcepart myNickname) {
+        if (myNickname == null || message.getType() != Message.Type.groupchat || message.getFrom() == null) {
+            return false;
+        }
+        return myNickname.equals(message.getFrom().getResourceOrNull());
     }
 
     /**
