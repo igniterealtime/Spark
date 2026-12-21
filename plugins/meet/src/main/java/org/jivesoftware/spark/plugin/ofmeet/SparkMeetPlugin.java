@@ -19,7 +19,9 @@ package org.jivesoftware.spark.plugin.ofmeet;
 import de.mxro.process.ProcessListener;
 import de.mxro.process.Spawn;
 import de.mxro.process.XProcess;
-import org.jitsi.util.OSUtils;
+import org.apache.commons.lang3.ArchUtils;
+import org.apache.commons.lang3.arch.Processor;
+import org.apache.commons.lang3.SystemUtils;
 import org.jivesoftware.Spark;
 import org.jivesoftware.smack.packet.IQ;
 import org.jivesoftware.smack.packet.Message;
@@ -276,7 +278,13 @@ public class SparkMeetPlugin implements Plugin, ChatRoomListener, GlobalMessageL
         }
 
         try {
-            electronThread = Spawn.startProcess(electronExePath + " --ignore-certificate-errors " + newUrl, electronHomePath, new ProcessListener() {
+            File electronExecutable = new File(electronExePath);
+            if (!electronExecutable.canExecute() && !electronExecutable.setExecutable(true, true)) {
+                Log.error("Unable to make Electron executable: " + electronExePath);
+                return;
+            }
+
+            electronThread = Spawn.startProcess(electronExePath + " --no-sandbox --ignore-certificate-errors " + newUrl, electronHomePath, new ProcessListener() {
 
                 @Override
                 public void onOutputLine(final String line) {
@@ -337,72 +345,66 @@ public class SparkMeetPlugin implements Plugin, ChatRoomListener, GlobalMessageL
     private void checkNatives()
     {
         Log.debug("Install Electron");
-                try
-                {
-                        //noinspection ResultOfMethodCallIgnored
-                        electronHomePath.mkdirs();
+        try {
+            //noinspection ResultOfMethodCallIgnored
+            electronHomePath.mkdirs();
 
-                        String jarFileSuffix = null;
+            Processor processor = ArchUtils.getProcessor();
+            if (processor == null || !processor.is64Bit()) {
+                Log.warning("Electron is not supported on 32-bit or unknown CPUs");
+                return;
+            }
 
-                        if(OSUtils.IS_LINUX32)
-                        {
-                            jarFileSuffix = "-linux-ia32.zip";
-                        }
-                        else if(OSUtils.IS_LINUX64)
-                        {
-                            jarFileSuffix = "-linux-x64.zip";
-                        }
-                        else if(OSUtils.IS_WINDOWS32)
-                        {
-                            jarFileSuffix = "-win32-ia32.zip";
-                        }
-                        else if(OSUtils.IS_WINDOWS64)
-                        {
-                            jarFileSuffix = "-win32-x64.zip";
-                        }
-                        else if(OSUtils.IS_MAC)
-                        {
-                            jarFileSuffix = "-darwin-x64.zip";
-                        }
+            String architecture;
+            if (processor.isAarch64()) {
+                architecture = "arm64";
+            } else if (processor.isX86()) {
+                architecture = "x64";
+            } else {
+                Log.warning("Electron is not supported on CPU architecture " + processor);
+                return;
+            }
 
-                        InputStream inputStream = new URL("https://github.com/electron/electron/releases/download/v37.2.3/electron-v37.2.3" + jarFileSuffix).openStream();
-                        ZipInputStream zipIn = new ZipInputStream(inputStream);
-                        ZipEntry entry = zipIn.getNextEntry();
+            String platform;
+            if (SystemUtils.IS_OS_LINUX) {
+                platform = "linux";
+            } else if (SystemUtils.IS_OS_WINDOWS) {
+                platform = "win32";
+            } else if (SystemUtils.IS_OS_MAC) {
+                platform = "darwin";
+            } else {
+                Log.warning("Electron is not supported on this operating system");
+                return;
+            }
 
-                        while (entry != null)
-                        {
-                            try
-                            {
-                                String filePath = electronHomePath + File.separator + entry.getName();
-
-                                Log.debug("writing file..." + filePath);
-
-                                if (!entry.isDirectory())
-                                {
-                                    File file = new File(filePath);
-                                    file.setReadable(true, true);
-                                    file.setWritable(true, true);
-                                    file.setExecutable(true, true);
-
-                                    new File(file.getParent()).mkdirs();
-
-                                    extractFile(zipIn, filePath);
-                                }
-                                zipIn.closeEntry();
-                                entry = zipIn.getNextEntry();
-                            }
-                            catch(Exception e) {
-                                Log.error("Error", e);
-                            }
-                        }
-                        zipIn.close();
-
-                        Log.debug("Native lib folder created and natives extracted");
+            String jarFileSuffix = "-" + platform + "-" + architecture + ".zip";
+            InputStream inputStream = new URL("https://github.com/electron/electron/releases/download/v45.8.2/electron-v45.8.2" + jarFileSuffix).openStream();
+            ZipInputStream zipIn = new ZipInputStream(inputStream);
+            ZipEntry entry = zipIn.getNextEntry();
+            while (entry != null) {
+                try {
+                    String filePath = electronHomePath + File.separator + entry.getName();
+                    Log.debug("writing file..." + filePath);
+                    if (!entry.isDirectory()) {
+                        File file = new File(filePath);
+                        new File(file.getParent()).mkdirs();
+                        extractFile(zipIn, filePath);
+                        file.setReadable(true, true);
+                        file.setWritable(true, true);
+                        file.setExecutable(true, true);
+                    }
+                    zipIn.closeEntry();
+                    entry = zipIn.getNextEntry();
+                } catch (Exception e) {
+                    Log.error("Error", e);
                 }
-                catch (Exception e)
-                {
-                    Log.error(e.getMessage(), e);
-                }
+            }
+            zipIn.close();
+
+            Log.debug("Native lib folder created and natives extracted");
+        } catch (Exception e) {
+            Log.error(e.getMessage(), e);
+        }
     }
 
     private void getElectronPath() {
