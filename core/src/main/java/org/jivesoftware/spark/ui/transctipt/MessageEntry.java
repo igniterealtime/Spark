@@ -97,30 +97,12 @@ public class MessageEntry extends TimeStampedEntry
         return style;
     }
 
+    /**
+     * Adds this message in the classic layout. Transcript windows use their own renderer instead.
+     */
     @Override
     protected void addTo(ChatArea chatArea) throws BadLocationException {
-        MutableAttributeSet messageStyle = getMessageStyle();
-        Document doc = chatArea.getDocument();
-        doc.insertString(doc.getLength(), getFormattedTimestamp() + prefix + ": ", getPrefixStyle());
-        // Special style used on the directives themselves.
-        MutableAttributeSet directiveStyle = applyMessageStyle('K', messageStyle);
-        for (Block block : asBlocks(message)) {
-            if (block.isPreformattedCodeBlock()) {
-                MutableAttributeSet codeStyle = applyMessageStyle('`', messageStyle);
-                for (String line : block.lines) {
-                    boolean isFence = line.trim().startsWith("```");
-                    doc.insertString(doc.getLength(), line, isFence ? directiveStyle : codeStyle);
-                }
-            } else {
-                // For now, quotes are not visually differentiated from non-quotes.
-                for (String line : block.lines) {
-                    insertSpans(chatArea, line, messageStyle);
-                }
-            }
-            doc.insertString(doc.getLength(), "\n", messageStyle);
-        }
-        // Enabling the 'setCaretPosition' line below causes Spark to freeze (often, not always) when trying to print the subject of a chatroom that's just being loaded.
-        // chatArea.setCaretPosition( doc.getLength() );
+        ClassicTranscriptRenderer.INSTANCE.renderMessage(chatArea, this);
     }
 
     /**

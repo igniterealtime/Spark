@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2004-2011 Jive Software. All rights reserved.
+ * Copyright (C) 2004-2011 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -85,6 +85,15 @@ public class TranscriptWindow extends ChatArea implements ContextMenuListener
     private final Color messageColor = (Color) UIManager.get("Message.foreground");
     private final Color historyColor = (Color) UIManager.get("History.foreground");
 
+    // Guarded by 'this'
+    private TranscriptStyle style = SettingsManager.getLocalPreferences().getTranscriptStyle();
+
+    /**
+     * The entry that was most recently added to the document, which renderers use as context (for example, to group
+     * consecutive messages of the same sender). Guarded by 'this'.
+     */
+    private TranscriptWindowEntry lastRendered;
+
     public TranscriptWindow() {
         setEditable(false);
         addMouseListener(this);
@@ -112,15 +121,78 @@ public class TranscriptWindow extends ChatArea implements ContextMenuListener
         // Clear and refill the UI component.
         try {
             entries.sort(Comparator.comparing(TranscriptWindowEntry::getTimestamp));
-            clear();
-            for (TranscriptWindowEntry e : entries) {
-                e.addTo(this);
-            }
+            renderAll();
         } catch (BadLocationException ex) {
             Log.error("An exception prevented chat content to be redrawn in the user interface!", ex);
         } finally {
             isReordingScheduled = false;
         }
+    }
+
+    /**
+     * Clears the document and adds all entries to it again, in their current order, marking the start of each new day.
+     */
+    private synchronized void renderAll() throws BadLocationException {
+        clearDocument();
+        TranscriptWindowEntry previous = null;
+        for (TranscriptWindowEntry entry : entries) {
+            if (previous != null && !entry.getTimestamp().toLocalDate().isEqual(previous.getTimestamp().toLocalDate())) {
+                render(new StartOfDayEntry(entry.getTimestamp()));
+            }
+            render(entry);
+            previous = entry;
+        }
+    }
+
+    /**
+     * Adds an entry to the end of the document, using the renderer of the current style.
+     */
+    private synchronized void render(TranscriptWindowEntry entry) throws BadLocationException {
+        style.getRenderer().render(this, entry, lastRendered);
+        lastRendered = entry;
+    }
+
+    /**
+     * Get the way in which this window lays out its entries.
+     */
+    public synchronized TranscriptStyle getTranscriptStyle() {
+        return style;
+    }
+
+    /**
+     * Changes the way in which this window lays out its entries, and lays out all entries that it holds again.
+     * Content that was written to the document directly, rather than through the methods of this window, is not kept.
+     */
+    public synchronized void setTranscriptStyle(TranscriptStyle style) {
+        Objects.requireNonNull(style);
+        if (this.style == style) {
+            return;
+        }
+        Log.debug("Changing the layout of a transcript window with " + entries.size() + " entries from " + this.style + " to " + style + ".");
+        this.style = style;
+        try {
+            renderAll();
+        } catch (BadLocationException ex) {
+            Log.error("An exception prevented chat content to be redrawn in the user interface!", ex);
+        }
+    }
+
+    /**
+     * Removes all content from this window, including the entries that it holds, so that laying out the window anew
+     * does not bring any of it back.
+     */
+    @Override
+    public synchronized void clear() {
+        entries.clear();
+        clearDocument();
+    }
+
+    /**
+     * Removes all content from the document, keeping the entries so that they can be laid out anew.
+     */
+    private synchronized void clearDocument() {
+        super.clear();
+        lastRendered = null;
     }
 
     protected synchronized void add(TranscriptWindowEntry entry) {
@@ -143,14 +215,14 @@ public class TranscriptWindow extends ChatArea implements ContextMenuListener
                 // The date appeared to have rolled over, since the last entry. Add a 'start-of-day' entry before we add the new entry.
                 final StartOfDayEntry startOfDayEntry = new StartOfDayEntry(entry.getTimestamp());
                 try {
-                    startOfDayEntry.addTo(this);
+                    render(startOfDayEntry);
                 } catch (BadLocationException ignored) {
                 }
             }
         }
         entries.add(entry);
         try {
-            entry.addTo(this);
+            render(entry);
         } catch (BadLocationException ex) {
             Log.error("An exception prevented chat content to be displayed in the user interface!", ex);
         }
@@ -160,17 +232,7 @@ public class TranscriptWindow extends ChatArea implements ContextMenuListener
      * Inserts a component into the transcript window.
      */
     public void addComponent(Component component) {
-        final StyledDocument doc = (StyledDocument) getDocument();
-        // The image must first be wrapped in a style
-        Style style = doc.addStyle("StyleName", null);
-        StyleConstants.setComponent(style, component);
-        // Insert the image at the end of the text
-        try {
-            doc.insertString(doc.getLength(), "ignored text", style);
-            doc.insertString(doc.getLength(), "\n", null);
-        } catch (BadLocationException e) {
-            Log.error(e);
-        }
+        add(new ComponentEntry(ZonedDateTime.now(), component));
     }
 
     /**
