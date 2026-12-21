@@ -632,24 +632,22 @@ public class ChatContainer extends SparkTabbedPane implements MessageListener, C
 
     /**
      * Saves the transcript of the room and notifies the user of the message. Messages sent by the user are not counted
-     * as unread and are not passed to the registered {@link org.jivesoftware.spark.ChatMessageHandler}s.
+     * as unread, do not notify the user and are not passed to the registered
+     * {@link org.jivesoftware.spark.ChatMessageHandler}s.
      *
      * @param room the ChatRoom where the message was received.
      * @param message the message received.
      */
     @Override
     public void messageReceived(ChatRoom room, Message message) {
-        boolean isOwn = room.isOwnMessage(message);
-        if (isOwn) {
-            Log.debug("Not counting own message " + message.getStanzaId() + " in room " + room.getBareJid() + " as unread.");
-        } else {
-            room.increaseUnreadMessageCount();
-        }
         SparkManager.getWorkspace().getTranscriptPlugin().persistChatRoom(room);
-        fireNotifyOnMessage(room, false, null, null);
-        if (!isOwn) {
-            ChatManager.getInstance().fireMessageReceived(message);
+        if (room.isOwnMessage(message)) {
+            Log.debug("Not counting own message " + message.getStanzaId() + " in room " + room.getBareJid() + " as unread, and not notifying.");
+            return;
         }
+        room.increaseUnreadMessageCount();
+        fireNotifyOnMessage(room, false, null, null);
+        ChatManager.getInstance().fireMessageReceived(message);
     }
 
     /**
