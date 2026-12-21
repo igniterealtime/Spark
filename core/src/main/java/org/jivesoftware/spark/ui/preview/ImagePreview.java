@@ -15,10 +15,37 @@ import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.net.URI;
 import java.net.URLConnection;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 import static org.jivesoftware.spark.ui.preview.LinkPreview.addLink;
 
 public class ImagePreview {
+
+    /**
+     * The most bytes of downloaded pictures to keep, and the largest picture that is kept.
+     */
+    private static final long MAX_CACHED_BYTES = 32L * 1024 * 1024;
+    private static final long MAX_CACHED_PICTURE_BYTES = MAX_CACHED_BYTES / 4;
+
+    /**
+     * The most downloads to remember, which also bounds the number of failed downloads that are remembered.
+     */
+    private static final int MAX_CACHED_ENTRIES = 256;
+
+    /**
+     * Marks a download that failed in the cache.
+     */
+    private static final byte[] FAILED = new byte[0];
+
+    /**
+     * Downloaded pictures by address, least recently used first. A transcript can be laid out anew (when messages
+     * arrive out of order, or when the user changes the layout), which happens on the event dispatch thread. Keeping
+     * downloads, failed ones included, avoids repeating slow requests then. Guarded by the class.
+     */
+    private static final LinkedHashMap<URI, byte[]> CACHE = new LinkedHashMap<>(16, 0.75f, true);
+    private static long cachedBytes;
 
     /**
      * Inserts a picture into the current document.
@@ -28,7 +55,6 @@ public class ImagePreview {
      */
     public static boolean insertPicture(ChatArea chatArea, String url, MutableAttributeSet messageStyle) {
         // TODO: instead of operating on message text content, operate on message stanza metadata.
-        // TODO: do not download each time. Cache downloaded data.
         // TODO: make resized image clickable (open in unresized size).
         if (url.startsWith("https://") || url.startsWith("http://")) {
             // url with #anchor is definitely not an image
@@ -53,7 +79,7 @@ public class ImagePreview {
                 return false;
             }
 
-            byte[] content = HttpDownloader.downloadContent(uri);
+            byte[] content = download(uri);
             if (content == null) {
                 return false;
             }
@@ -106,6 +132,42 @@ public class ImagePreview {
         }
 
         return false;
+    }
+
+    /**
+     * Downloads the content at the address, or returns what an earlier download returned.
+     *
+     * @return the content, or null if the download failed.
+     */
+    private static byte[] download(URI uri) {
+        byte[] cached;
+        synchronized (ImagePreview.class) {
+            cached = CACHE.get(uri);
+        }
+        if (cached != null) {
+            return cached == FAILED ? null : cached;
+        }
+        byte[] content = HttpDownloader.downloadContent(uri);
+        cache(uri, content == null ? FAILED : content);
+        return content;
+    }
+
+    /**
+     * Keeps the result of a download, removing the least recently used ones when the cache grows too large. Pictures
+     * that are too large to keep are not kept.
+     */
+    private static synchronized void cache(URI uri, byte[] content) {
+        if (content.length > MAX_CACHED_PICTURE_BYTES) {
+            Log.debug("Not caching the picture at " + uri + ", as its " + content.length + " bytes exceed the limit of " + MAX_CACHED_PICTURE_BYTES + ".");
+            return;
+        }
+        byte[] previous = CACHE.put(uri, content);
+        cachedBytes += content.length - (previous == null ? 0 : previous.length);
+        Iterator<Map.Entry<URI, byte[]>> iterator = CACHE.entrySet().iterator();
+        while ((cachedBytes > MAX_CACHED_BYTES || CACHE.size() > MAX_CACHED_ENTRIES) && iterator.hasNext()) {
+            cachedBytes -= iterator.next().getValue().length;
+            iterator.remove();
+        }
     }
 
     public static ImageIcon scaleImage(ImageIcon icon, int w, int h) {
