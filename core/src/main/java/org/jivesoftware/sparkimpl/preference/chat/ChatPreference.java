@@ -1,5 +1,5 @@
 /**
- * Copyright (C) 2004-2011 Jive Software. All rights reserved.
+ * Copyright (C) 2004-2011 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -74,6 +74,7 @@ public class ChatPreference implements Preference {
         pref.setTabsOnTop(panel.isTabsOnTop());
         pref.setTabsScroll(panel.isTabScroll());
         pref.setBuzzEnabled(panel.isBuzzEnabled());
+        pref.setSendDisplayedMarkers(panel.isSendDisplayedMarkers());
         pref.setCloseUnreadMessageEnabled(panel.isCloseUnreadMessageEnabled());
         pref.setChatHistoryAscending(panel.isSortChatHistoryAscending());
     }
@@ -90,6 +91,7 @@ public class ChatPreference implements Preference {
         panel.setTabsOnTop(pref.isTabOnTop());
         panel.setTabsScrollBox(pref.isTabsScroll());
         panel.setBuzzEnabled(pref.isBuzzEnabled());
+        panel.setSendDisplayedMarkers(pref.isSendDisplayedMarkers());
         panel.setCloseUnreadMessageEnabled(pref.isCloseUnreadMessage());
         panel.setSortChatHistoryAscending(pref.isChatHistoryAscending());
         return panel;
