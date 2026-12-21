@@ -285,7 +285,7 @@ public class SettingsManager {
         v1.put("fileTransferIbbOnly", "true");
         v1.put("fileTransferAutoAcceptPresence", "false");
         v1.put("currentHistoryMaxSize", "20");
-
+        // Spark 3.1
         var v2 = Map.of(
             "showOfflineUsers", "true",
             "contactListIconSize", "32",
@@ -293,7 +293,9 @@ public class SettingsManager {
             "chatRoomFontSize", "16",
             "passwordSaved", "true",
             "GrayingOut", "false",
-            "hideInTaskbar", "false" // new option
+            "hideInTaskbar", "false", // new option
+            "sendDisplayedMarkers", "true", // new option
+            "transcriptStyle", "" // new option
         );
         return List.of(v1, v2);
     }

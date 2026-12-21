@@ -40,10 +40,10 @@ import org.jxmpp.jid.impl.JidCreate;
 import org.jxmpp.jid.parts.Resourcepart;
 
 import static org.apache.commons.lang3.StringUtils.isBlank;
-import static org.apache.commons.lang3.StringUtils.trimToEmpty;
 
 /**
  * Application preferences (from the "spark.properties").
+ * When adding a new option add it to the {@link SettingsManager#propsMigrationMaps()}
  */
 public class LocalPreferences {
     private final Properties props;
@@ -687,9 +687,6 @@ public class LocalPreferences {
         return getBoolean("buzzEnabled", true);
     }
 
-    /**
-     * Set whether contacts are told when the user has read their messages (XEP-0333 displayed markers).
-     */
     public void setSendDisplayedMarkers(boolean enabled) {
         setBoolean("sendDisplayedMarkers", enabled);
     }
@@ -884,11 +881,6 @@ public class LocalPreferences {
         return getInt("chatRoomFontSize", 16);
     }
 
-    /**
-     * Set the identifier of the layout in which conversations are shown.
-     *
-     * @see org.jivesoftware.spark.ui.transctipt.TranscriptRenderers
-     */
     public void setTranscriptRendererId(String id) {
         setString("transcriptStyle", id);
     }
