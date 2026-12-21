@@ -639,7 +639,7 @@ public class ChatContainer extends SparkTabbedPane implements MessageListener, C
      */
     @Override
     public void messageReceived(ChatRoom room, Message message) {
-        boolean isOwn = isOwnGroupChatMessage(message, room.getNickname());
+        boolean isOwn = room.isOwnMessage(message);
         if (isOwn) {
             Log.debug("Not counting own message " + message.getStanzaId() + " in room " + room.getBareJid() + " as unread.");
         } else {
@@ -650,21 +650,6 @@ public class ChatContainer extends SparkTabbedPane implements MessageListener, C
         if (!isOwn) {
             ChatManager.getInstance().fireMessageReceived(message);
         }
-    }
-
-    /**
-     * Checks if a message is a group chat message that was sent by the user with the given nickname. A chat room sends
-     * every message back to its sender, so such a message is one that the local user sent.
-     *
-     * @param message the received message.
-     * @param myNickname the nickname of the local user in the room, possibly null.
-     * @return true if the message is a group chat message sent by the occupant with the given nickname.
-     */
-    static boolean isOwnGroupChatMessage(Message message, Resourcepart myNickname) {
-        if (myNickname == null || message.getType() != Message.Type.groupchat || message.getFrom() == null) {
-            return false;
-        }
-        return myNickname.equals(message.getFrom().getResourceOrNull());
     }
 
     /**

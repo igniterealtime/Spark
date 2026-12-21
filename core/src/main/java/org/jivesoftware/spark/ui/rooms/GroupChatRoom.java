@@ -1,6 +1,6 @@
 /**
  * <p>
- * Copyright (C) 2004-2011 Jive Software. All rights reserved.
+ * Copyright (C) 2004-2011 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  * <p>
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -390,6 +390,31 @@ public class GroupChatRoom extends ChatRoom {
     @Override
     public EntityJid getJid() {
         return chat.getRoom();
+    }
+
+    /**
+     * Checks if a message in this room was sent by the local user. A group chat message is the user's own when it comes
+     * from the occupant with the user's nickname.
+     */
+    @Override
+    public boolean isOwnMessage(Message message) {
+        if (message.getType() != Message.Type.groupchat) {
+            return super.isOwnMessage(message);
+        }
+        return isFromNickname(message, getNickname());
+    }
+
+    /**
+     * Checks if a message was sent by the room occupant with the given nickname.
+     *
+     * @param message the message to check.
+     * @param nickname the nickname of the occupant, possibly null.
+     */
+    static boolean isFromNickname(Message message, Resourcepart nickname) {
+        if (nickname == null || message.getFrom() == null) {
+            return false;
+        }
+        return nickname.equals(message.getFrom().getResourceOrNull());
     }
 
     /**

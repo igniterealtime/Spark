@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2004-2011 Jive Software. All rights reserved.
+ * Copyright (C) 2004-2011 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -43,6 +43,7 @@ import org.jivesoftware.spark.util.UIComponentRegistry;
 import org.jivesoftware.spark.util.log.Log;
 import org.jivesoftware.sparkimpl.settings.local.LocalPreferences;
 import org.jivesoftware.sparkimpl.settings.local.SettingsManager;
+import org.jxmpp.jid.BareJid;
 import org.jxmpp.jid.EntityBareJid;
 import org.jxmpp.jid.EntityFullJid;
 import org.jxmpp.jid.EntityJid;
@@ -472,6 +473,26 @@ public abstract class ChatRoom extends BackgroundPanel implements ActionListener
      * Returns the nickname of the current agent as specified in Chat Preferences.
      */
     public abstract Resourcepart getNickname();
+
+    /**
+     * Checks if a message in this room was sent by the local user, from this client or from another one.
+     */
+    public boolean isOwnMessage(Message message) {
+        return isFromUser(message, SparkManager.getSessionManager().getUserBareAddress());
+    }
+
+    /**
+     * Checks if a message was sent from any resource of the given user address.
+     *
+     * @param message the message to check.
+     * @param userAddress the bare address of the local user, possibly null.
+     */
+    static boolean isFromUser(Message message, BareJid userAddress) {
+        if (userAddress == null || message.getFrom() == null) {
+            return false;
+        }
+        return userAddress.equals(message.getFrom().asBareJid());
+    }
 
     /**
      * The main entry point when receiving any messages. This will either handle
