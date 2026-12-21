@@ -54,30 +54,32 @@ public class CustomTextEntry extends TimeStampedEntry
         this( timestamp, message, textColor, false, false, false, false );
     }
 
-    protected AttributeSet getStyle()
-    {
-        final MutableAttributeSet style = new SimpleAttributeSet();
-        StyleConstants.setFontFamily( style, "Dialog" );
-        StyleConstants.setFontSize( style, SettingsManager.getLocalPreferences().getChatRoomFontSize() );
-        StyleConstants.setForeground( style, textColor );
-        StyleConstants.setBold( style, bold );
-        StyleConstants.setItalic( style, italic );
-        StyleConstants.setUnderline( style, underline );
-        StyleConstants.setStrikeThrough( style, strikeThrough );
+    /**
+     * Get the style of this text: its color and decoration, in the font size that the user chose.
+     */
+    public AttributeSet getStyle() {
+        MutableAttributeSet style = new SimpleAttributeSet();
+        StyleConstants.setFontFamily(style, "Dialog");
+        StyleConstants.setFontSize(style, SettingsManager.getLocalPreferences().getChatRoomFontSize());
+        StyleConstants.setForeground(style, textColor);
+        StyleConstants.setBold(style, bold);
+        StyleConstants.setItalic(style, italic);
+        StyleConstants.setUnderline(style, underline);
+        StyleConstants.setStrikeThrough(style, strikeThrough);
         return style;
     }
 
     /**
      * Get the text of this entry.
      */
-    String getMessage() {
+    public String getMessage() {
         return message;
     }
 
     /**
      * Get the color of the text of this entry.
      */
-    Color getTextColor() {
+    public Color getTextColor() {
         return textColor;
     }
 

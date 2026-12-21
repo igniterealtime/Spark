@@ -23,13 +23,16 @@ import java.util.List;
  * A run of message lines that share one layout: plain text, a (possibly nested) quotation, or a preformatted code
  * block. Message text is split into blocks with {@link #parse(String)}, following the block syntax of XEP-0393
  * Message Styling: lines starting with <tt>&gt;</tt> are quoted, and lines between two <tt>```</tt> fences are code.
+ *
+ * Layouts can use this to show quotations and code in their own way (see {@link TranscriptRenderer}). The text within
+ * a block can still hold inline styling, which {@link MessageEntry#insertSpans} applies.
  */
-final class MessageBlock {
+public final class MessageBlock {
 
     /**
      * The kinds of block.
      */
-    enum Type { TEXT, QUOTE, CODE }
+    public enum Type { TEXT, QUOTE, CODE }
 
     private final Type type;
     private final int depth;
@@ -43,21 +46,21 @@ final class MessageBlock {
     /**
      * Get the kind of this block.
      */
-    Type getType() {
+    public Type getType() {
         return type;
     }
 
     /**
      * Get the nesting level of a quotation (1 for <tt>&gt;</tt>, 2 for <tt>&gt;&gt;</tt>, and so on); 0 for other blocks.
      */
-    int getDepth() {
+    public int getDepth() {
         return depth;
     }
 
     /**
      * Get the lines of this block, without line breaks, quotation markers or code fences.
      */
-    List<String> getLines() {
+    public List<String> getLines() {
         return Collections.unmodifiableList(lines);
     }
 
@@ -67,7 +70,7 @@ final class MessageBlock {
      * is a code block of one line, and an opening fence that is neither closed nor followed by any line is plain text.
      * Code blocks without lines are left out.
      */
-    static List<MessageBlock> parse(String text) {
+    public static List<MessageBlock> parse(String text) {
         var result = new ArrayList<MessageBlock>();
         if (text == null) {
             return result;

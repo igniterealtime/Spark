@@ -20,7 +20,8 @@ import org.jivesoftware.resource.Default;
 import org.jivesoftware.resource.Res;
 import org.jivesoftware.resource.SparkRes;
 import org.jivesoftware.spark.SparkManager;
-import org.jivesoftware.spark.ui.transctipt.TranscriptStyle;
+import org.jivesoftware.spark.ui.transctipt.TranscriptRenderer;
+import org.jivesoftware.spark.ui.transctipt.TranscriptRenderers;
 import org.jivesoftware.spark.ui.transctipt.TranscriptWindow;
 import org.jivesoftware.spark.util.SwingWorker;
 import org.jivesoftware.spark.util.WindowsFileSystemView;
@@ -52,6 +53,7 @@ import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.awt.Window;
 import java.io.File;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
@@ -70,6 +72,10 @@ import static org.jivesoftware.spark.util.ResourceUtils.resLabel;
  */
 public class ThemePanel extends JPanel {
     private final JComboBox<String> messageStyleBox = new JComboBox<>();
+    /**
+     * The layouts that the message style box offers, in the same order.
+     */
+    private List<TranscriptRenderer> transcriptRenderers;
     private final JComboBox<String> emoticonBox = new JComboBox<>();
     private final JButton addEmoticonButton = new JButton();
 
@@ -316,10 +322,11 @@ public class ThemePanel extends JPanel {
         }
 
         chatRoomFontField.setValue(pref.getChatRoomFontSize());
-        for (TranscriptStyle style : TranscriptStyle.values()) {
-            messageStyleBox.addItem(style.getDisplayName());
+        transcriptRenderers = TranscriptRenderers.getAll();
+        for (TranscriptRenderer renderer : transcriptRenderers) {
+            messageStyleBox.addItem(renderer.getDisplayName());
         }
-        messageStyleBox.setSelectedIndex(pref.getTranscriptStyle().ordinal());
+        messageStyleBox.setSelectedIndex(transcriptRenderers.indexOf(TranscriptRenderers.getSelected()));
         contactListFontField.setValue(pref.getContactListFontSize());
         maxCurrentHistorySizeField.setValue(pref.getMaxCurrentHistorySize());
     }
@@ -353,11 +360,11 @@ public class ThemePanel extends JPanel {
     }
 
     /**
-     * Get the selected way in which the messages of a conversation are laid out.
+     * Get the selected layout in which conversations are shown.
      */
-    public TranscriptStyle getTranscriptStyle() {
+    public TranscriptRenderer getTranscriptRenderer() {
         int index = messageStyleBox.getSelectedIndex();
-        return index < 0 ? TranscriptStyle.CLASSIC : TranscriptStyle.values()[index];
+        return index < 0 ? TranscriptRenderers.getDefault() : transcriptRenderers.get(index);
     }
 
     /**
