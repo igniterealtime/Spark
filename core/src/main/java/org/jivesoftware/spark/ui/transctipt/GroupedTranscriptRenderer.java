@@ -18,6 +18,7 @@ package org.jivesoftware.spark.ui.transctipt;
 import org.jivesoftware.spark.ui.DecoratedParagraphView;
 import org.jivesoftware.sparkimpl.settings.local.SettingsManager;
 
+import javax.swing.UIManager;
 import javax.swing.text.AttributeSet;
 import javax.swing.text.BadLocationException;
 import javax.swing.text.MutableAttributeSet;
@@ -123,7 +124,8 @@ final class GroupedTranscriptRenderer implements TranscriptRenderer {
             closeParagraph(doc, start, textStyle, header);
         }
 
-        for (MessageBlock block : MessageBlock.parse(entry.message)) {
+        List<MessageBlock> blocks = MessageBlock.parse(entry.message);
+        for (MessageBlock block : blocks) {
             switch (block.getType()) {
                 case QUOTE:
                     MutableAttributeSet quoteStyle = new SimpleAttributeSet(textStyle);
@@ -164,6 +166,35 @@ final class GroupedTranscriptRenderer implements TranscriptRenderer {
                     }
             }
         }
+        if (entry.getDeliveryStatus() != DeliveryStatus.NONE && !blocks.isEmpty()) {
+            insertDeliveryStatus(doc, entry, textStyle, mix(fg, bg, 0.45f), accentColor());
+        }
+    }
+
+    /**
+     * Adds an icon that shows the delivery status of a sent message to the end of its last line, which is just before
+     * the final line break of the document.
+     */
+    private static void insertDeliveryStatus(StyledDocument doc, MessageEntry entry, MutableAttributeSet textStyle, Color muted, Color accent) throws BadLocationException {
+        int height = Math.max(10, SettingsManager.getLocalPreferences().getChatRoomFontSize() - 2);
+        MutableAttributeSet iconStyle = new SimpleAttributeSet(textStyle);
+        StyleConstants.setIcon(iconStyle, new DeliveryStatusIcon(entry, muted, accent, height));
+        int end = doc.getLength() - 1;
+        doc.insertString(end, " ", textStyle);
+        doc.insertString(end + 1, " ", iconStyle);
+    }
+
+    /**
+     * Get the accent color of the look and feel, used to make a status stand out, with a blue fallback.
+     */
+    private static Color accentColor() {
+        for (String key : new String[] {"Component.accentColor", "Component.focusColor"}) {
+            Color color = UIManager.getColor(key);
+            if (color != null) {
+                return color;
+            }
+        }
+        return new Color(0x2675BF);
     }
 
     /**

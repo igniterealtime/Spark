@@ -1,0 +1,102 @@
+/*
+ * Copyright (C) 2026 Ignite Realtime Foundation. All rights reserved.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.jivesoftware.spark.ui.transctipt;
+
+import javax.swing.Icon;
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.geom.Path2D;
+
+/**
+ * Shows the delivery status of a sent message as check marks: one when sent, two when delivered, and two in an accent
+ * color when displayed. The icon reads the status of its message whenever it is painted, so that a status change only
+ * needs a repaint of the transcript, not a change of its document.
+ */
+final class DeliveryStatusIcon implements Icon {
+
+    private final DeliveryStatus.Tracked message;
+    private final Color mutedColor;
+    private final Color accentColor;
+    private final int height;
+
+    /**
+     * Creates an icon for the given message.
+     *
+     * @param message the message whose status is shown.
+     * @param mutedColor the color of the check marks of a message that was sent or delivered.
+     * @param accentColor the color of the check marks of a message that was displayed.
+     * @param height the height of the icon, typically related to the font size of the transcript.
+     */
+    DeliveryStatusIcon(DeliveryStatus.Tracked message, Color mutedColor, Color accentColor, int height) {
+        this.message = message;
+        this.mutedColor = mutedColor;
+        this.accentColor = accentColor;
+        this.height = height;
+    }
+
+    /**
+     * Get a description of the status shown, for use as a tooltip, or null if nothing is shown.
+     */
+    String getDescription() {
+        return message.getDeliveryStatus().getDescription();
+    }
+
+    @Override
+    public void paintIcon(Component c, Graphics g, int x, int y) {
+        DeliveryStatus status = message.getDeliveryStatus();
+        if (status.compareTo(DeliveryStatus.SENT) < 0) {
+            return;
+        }
+        Graphics2D g2 = (Graphics2D) g.create();
+        try {
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(status == DeliveryStatus.DISPLAYED ? accentColor : mutedColor);
+            g2.setStroke(new BasicStroke(Math.max(1.2f, height / 9f), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g2.draw(checkMark(x, y));
+            if (status != DeliveryStatus.SENT) {
+                g2.draw(checkMark(x + height * 0.4, y));
+            }
+        } finally {
+            g2.dispose();
+        }
+    }
+
+    /**
+     * Creates the shape of one check mark, with its left edge at the given position.
+     */
+    private Path2D checkMark(double x, double y) {
+        double w = height * 0.75;
+        Path2D path = new Path2D.Double();
+        path.moveTo(x + 1, y + height * 0.55);
+        path.lineTo(x + w * 0.35, y + height * 0.85);
+        path.lineTo(x + w, y + height * 0.25);
+        return path;
+    }
+
+    @Override
+    public int getIconWidth() {
+        return (int) Math.ceil(height * 1.2) + 2;
+    }
+
+    @Override
+    public int getIconHeight() {
+        return height;
+    }
+}
