@@ -1,5 +1,5 @@
 /**
- * Copyright (C) 2004-2011 Jive Software. All rights reserved.
+ * Copyright (C) 2004-2011 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -20,6 +20,7 @@ import org.jivesoftware.resource.Default;
 import org.jivesoftware.resource.Res;
 import org.jivesoftware.resource.SparkRes;
 import org.jivesoftware.spark.SparkManager;
+import org.jivesoftware.spark.ui.transctipt.TranscriptStyle;
 import org.jivesoftware.spark.ui.transctipt.TranscriptWindow;
 import org.jivesoftware.spark.util.SwingWorker;
 import org.jivesoftware.spark.util.WindowsFileSystemView;
@@ -248,6 +249,8 @@ public class ThemePanel extends JPanel {
         add(addEmoticonButton, new GridBagConstraints(2, 2, 1, 1, 0, 0, WEST, NONE, insets, 0, 0));
         add(emoticonCheckBox, new GridBagConstraints(0, 2, 3, 1, 0, 0, WEST, NONE, insets, 0, 0));
 
+        add(messageStyleLabel, new GridBagConstraints(0, 3, 1, 1, 0, 0, WEST, NONE, insets, 0, 0));
+        add(messageStyleBox, new GridBagConstraints(1, 3, 2, 1, 1, 0, WEST, NONE, insets, 50, 0));
         add(_lookAndFeelLabel, new GridBagConstraints(0, 4, 3, 1, 1, 0, WEST, NONE, insets, 50, 0));
         add(_lookAndFeel, new GridBagConstraints(1, 4, 1, 1, 1, 0, WEST, HORIZONTAL, insets, 50, 0));
         add(_lookAndFeelPreview, new GridBagConstraints(2, 4, 1, 1, 0, 0, WEST, NONE, insets, 0, 0));
@@ -313,6 +316,10 @@ public class ThemePanel extends JPanel {
         }
 
         chatRoomFontField.setValue(pref.getChatRoomFontSize());
+        for (TranscriptStyle style : TranscriptStyle.values()) {
+            messageStyleBox.addItem(style.getDisplayName());
+        }
+        messageStyleBox.setSelectedIndex(pref.getTranscriptStyle().ordinal());
         contactListFontField.setValue(pref.getContactListFontSize());
         maxCurrentHistorySizeField.setValue(pref.getMaxCurrentHistorySize());
     }
@@ -346,10 +353,11 @@ public class ThemePanel extends JPanel {
     }
 
     /**
-     * Returns the name of the theme selected.
+     * Get the selected way in which the messages of a conversation are laid out.
      */
-    public String getSelectedTheme() {
-        return messageStyleBox.getItemAt(messageStyleBox.getSelectedIndex());
+    public TranscriptStyle getTranscriptStyle() {
+        int index = messageStyleBox.getSelectedIndex();
+        return index < 0 ? TranscriptStyle.CLASSIC : TranscriptStyle.values()[index];
     }
 
     /**

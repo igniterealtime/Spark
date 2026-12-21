@@ -1,5 +1,5 @@
 /**
- * Copyright (C) 2004-2011 Jive Software. All rights reserved.
+ * Copyright (C) 2004-2011 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,7 +17,10 @@ package org.jivesoftware.spark.ui.themes;
 
 import org.jivesoftware.resource.SparkRes;
 import org.jivesoftware.resource.Res;
+import org.jivesoftware.spark.SparkManager;
 import org.jivesoftware.spark.preference.Preference;
+import org.jivesoftware.spark.ui.ChatRoom;
+import org.jivesoftware.spark.ui.transctipt.TranscriptStyle;
 import org.jivesoftware.sparkimpl.settings.local.LocalPreferences;
 import org.jivesoftware.sparkimpl.settings.local.SettingsManager;
 
@@ -84,6 +87,21 @@ public class ThemePreference implements Preference {
         pref.setChatRoomFontSize(panel.getThemePanel().getChatRoomFontSize());
         pref.setContactListFontSize(panel.getThemePanel().getContactListFontSize());
         pref.setMaxCurrentHistorySize(panel.getThemePanel().getMaxCurrentHistorySize());
+        TranscriptStyle transcriptStyle = panel.getThemePanel().getTranscriptStyle();
+        if (transcriptStyle != pref.getTranscriptStyle()) {
+            pref.setTranscriptStyle(transcriptStyle);
+            applyTranscriptStyle(transcriptStyle);
+        }
         ColorSettingManager.saveColorSettings();
+    }
+
+    /**
+     * Lays out the conversations in all open chat rooms again, in the given style.
+     */
+    private static void applyTranscriptStyle(TranscriptStyle style) {
+        for (ChatRoom room : SparkManager.getChatManager().getChatContainer().getChatRooms()) {
+            room.getTranscriptWindow().setTranscriptStyle(style);
+            room.scrollToBottom();
+        }
     }
 }

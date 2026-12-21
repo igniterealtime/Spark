@@ -1,5 +1,5 @@
 /**
- * Copyright (C) 2004-2011 Jive Software. All rights reserved.
+ * Copyright (C) 2004-2011 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  * <p>
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -23,6 +23,7 @@ import org.jivesoftware.resource.Res;
 import org.jivesoftware.smack.ConnectionConfiguration;
 import org.jivesoftware.spark.PluginRes;
 import org.jivesoftware.spark.SparkManager;
+import org.jivesoftware.spark.ui.transctipt.TranscriptStyle;
 
 import java.io.File;
 import java.time.Instant;
@@ -866,6 +867,20 @@ public class LocalPreferences {
 
     public int getChatRoomFontSize() {
         return getInt("chatRoomFontSize", 16);
+    }
+
+    /**
+     * Set the way in which the messages of a conversation are laid out.
+     */
+    public void setTranscriptStyle(TranscriptStyle style) {
+        setString("transcriptStyle", style.name());
+    }
+
+    /**
+     * Get the way in which the messages of a conversation are laid out. Defaults to {@link TranscriptStyle#CLASSIC}.
+     */
+    public TranscriptStyle getTranscriptStyle() {
+        return TranscriptStyle.find(getString("transcriptStyle", TranscriptStyle.CLASSIC.name()));
     }
 
     public void setLanguage(String language) {
