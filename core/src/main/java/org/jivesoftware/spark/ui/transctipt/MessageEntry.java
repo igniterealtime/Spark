@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2017 Ignite Realtime Foundation. All rights reserved.
+ * Copyright (C) 2017-2026 Ignite Realtime Foundation. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -98,91 +98,85 @@ public class MessageEntry extends TimeStampedEntry
     }
 
     @Override
-    protected void addTo( ChatArea chatArea ) throws BadLocationException
-    {
-        final MutableAttributeSet prefixStyle = getPrefixStyle();
-        final MutableAttributeSet messageStyle = getMessageStyle();
-
-        // First, add the message prefix.
-        final Document doc = chatArea.getDocument();
-        doc.insertString( doc.getLength(), getFormattedTimestamp() + prefix + ": ", prefixStyle );
-
-        final MutableAttributeSet directiveStyle = applyMessageStyle( 'K', messageStyle ); // Special style used on the directives themselves.
-
-        // Next, process the message, bit by bit.
-        for ( final Block block : asBlocks( message ) )
-        {
-            if ( block.isPreformattedCodeBlock() )
-            {
-                final MutableAttributeSet style = applyMessageStyle( '`', messageStyle );
-              
-                for ( final String line : block.lines )
-                {
-                    boolean codeBlockLine = line.trim().startsWith("```");
-                    doc.insertString(doc.getLength(), line, codeBlockLine ? directiveStyle : style );
+    protected void addTo(ChatArea chatArea) throws BadLocationException {
+        MutableAttributeSet messageStyle = getMessageStyle();
+        Document doc = chatArea.getDocument();
+        doc.insertString(doc.getLength(), getFormattedTimestamp() + prefix + ": ", getPrefixStyle());
+        // Special style used on the directives themselves.
+        MutableAttributeSet directiveStyle = applyMessageStyle('K', messageStyle);
+        for (Block block : asBlocks(message)) {
+            if (block.isPreformattedCodeBlock()) {
+                MutableAttributeSet codeStyle = applyMessageStyle('`', messageStyle);
+                for (String line : block.lines) {
+                    boolean isFence = line.trim().startsWith("```");
+                    doc.insertString(doc.getLength(), line, isFence ? directiveStyle : codeStyle);
                 }
-
-                doc.insertString( doc.getLength(), "\n", messageStyle );
-            }
-            else
-            {
-                // for now, we'll not visually differentiate between quotes and non-quotes.
-                for ( final String line : block.lines)
-                {
-                    if (line.isEmpty()) {
-                        continue;
-                    }
-                    int to = 0;
-                    do
-                    {
-                        int from = to;
-
-                        // Handle whitespace
-                        if (Character.isWhitespace(line.charAt(to))) {
-                            while (++to < line.length()) {
-                                if (!Character.isWhitespace(line.charAt(to))) break;
-                            }
-                            doc.insertString(doc.getLength(), line.substring(from, to), messageStyle);
-                            continue;
-                        }
-
-                        // Handle directives
-                        char charAtFrom = line.charAt(from);
-                        if (DIRECTIVE_CHARS.indexOf(charAtFrom) != -1) {
-                            char directive = charAtFrom;
-                            to = line.indexOf(directive, from + 1); // directive closing
-                            if (to != -1 && !Character.isWhitespace(line.charAt(to - 1)) && (to - from) > 1) {
-                                String fragment = line.substring(from + 1, to++);
-                                insertFragment(chatArea, fragment, applyMessageStyle(directive, messageStyle));
-                                continue;
-                            }
-                        }
-
-                        // Handle quoted text ("", not >)
-                        if (charAtFrom == '\"') {
-                            to = line.indexOf('\"', from + 1); // quote closing
-                            if (to != -1) {
-                                doc.insertString(doc.getLength(), "\"", messageStyle);
-                                insertFragment(chatArea, line.substring(from + 1, to++), messageStyle);
-                                doc.insertString(doc.getLength(), "\"", messageStyle);
-                                continue;
-                            }
-                        }
-
-                        to = from;
-                        while (++to < line.length()) {
-                            if (Character.isWhitespace(line.charAt(to))) break;
-                        }
-                        insertFragment(chatArea, line.substring(from, to), messageStyle);
-                    }
-                    while (to < line.length());
-                }
-                    doc.insertString( doc.getLength(), "\n", messageStyle );
+            } else {
+                // For now, quotes are not visually differentiated from non-quotes.
+                for (String line : block.lines) {
+                    insertSpans(chatArea, line, messageStyle);
                 }
             }
-
+            doc.insertString(doc.getLength(), "\n", messageStyle);
+        }
         // Enabling the 'setCaretPosition' line below causes Spark to freeze (often, not always) when trying to print the subject of a chatroom that's just being loaded.
         // chatArea.setCaretPosition( doc.getLength() );
+    }
+
+    /**
+     * Inserts one line of message text at the end of the chat area, applying the inline styling directives and
+     * replacing links, addresses, pictures and emoticons with their rich representation.
+     *
+     * @param chatArea the chat area to add the text to.
+     * @param line the text, which is expected to contain no line breaks other than those already in it.
+     * @param messageStyle the style of plain text, on which the styles of directives are based.
+     */
+    protected void insertSpans(ChatArea chatArea, String line, MutableAttributeSet messageStyle) throws BadLocationException {
+        if (line.isEmpty()) {
+            return;
+        }
+        Document doc = chatArea.getDocument();
+        int to = 0;
+        do {
+            int from = to;
+            // Handle whitespace
+            if (Character.isWhitespace(line.charAt(to))) {
+                while (++to < line.length()) {
+                    if (!Character.isWhitespace(line.charAt(to))) {
+                        break;
+                    }
+                }
+                doc.insertString(doc.getLength(), line.substring(from, to), messageStyle);
+                continue;
+            }
+            // Handle directives
+            char charAtFrom = line.charAt(from);
+            if (DIRECTIVE_CHARS.indexOf(charAtFrom) != -1) {
+                to = line.indexOf(charAtFrom, from + 1); // directive closing
+                if (to != -1 && !Character.isWhitespace(line.charAt(to - 1)) && (to - from) > 1) {
+                    String fragment = line.substring(from + 1, to++);
+                    insertFragment(chatArea, fragment, applyMessageStyle(charAtFrom, messageStyle));
+                    continue;
+                }
+            }
+            // Handle quoted text ("", not >)
+            if (charAtFrom == '\"') {
+                to = line.indexOf('\"', from + 1); // quote closing
+                if (to != -1) {
+                    doc.insertString(doc.getLength(), "\"", messageStyle);
+                    insertFragment(chatArea, line.substring(from + 1, to++), messageStyle);
+                    doc.insertString(doc.getLength(), "\"", messageStyle);
+                    continue;
+                }
+            }
+            to = from;
+            while (++to < line.length()) {
+                if (Character.isWhitespace(line.charAt(to))) {
+                    break;
+                }
+            }
+            insertFragment(chatArea, line.substring(from, to), messageStyle);
+        } while (to < line.length());
     }
 
     protected void insertFragment(ChatArea chatArea, String fragment, MutableAttributeSet style) throws BadLocationException {
