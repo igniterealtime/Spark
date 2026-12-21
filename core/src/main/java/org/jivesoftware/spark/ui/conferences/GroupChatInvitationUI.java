@@ -43,8 +43,6 @@ import java.awt.Container;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.TimerTask;
@@ -54,9 +52,7 @@ import java.util.TimerTask;
  *
  * @author Derek DeMoro
  */
-public class GroupChatInvitationUI extends JPanel implements ActionListener {
-    private final RolloverButton acceptButton;
-
+public class GroupChatInvitationUI extends JPanel {
     private final EntityBareJid room;
     private final EntityBareJid inviter;
     private final String password;
@@ -81,7 +77,7 @@ public class GroupChatInvitationUI extends JPanel implements ActionListener {
         titleLabel.setEditable(false);
         titleLabel.setBackground(new Color(230, 239, 249));
 
-        acceptButton = new RolloverButton(Res.getString("button.accept").replace("&", ""), SparkRes.getImageIcon(SparkRes.Icon.ACCEPT_INVITE_IMAGE));
+        RolloverButton acceptButton = new RolloverButton(Res.getString("button.accept").replace("&", ""), SparkRes.getImageIcon(SparkRes.Icon.ACCEPT_INVITE_IMAGE));
         acceptButton.setForeground(new Color(63, 158, 61));
 
         RolloverButton rejectButton = new RolloverButton(Res.getString("button.reject"), SparkRes.getImageIcon(SparkRes.Icon.REJECT_INVITE_IMAGE));
@@ -103,22 +99,13 @@ public class GroupChatInvitationUI extends JPanel implements ActionListener {
             document.insertString(document.getLength(), Res.getString("message.invite.to.groupchat", displayName), styles);
             if (ModelUtil.hasLength(reason)) {
                 StyleConstants.setBold(styles, false);
-                document.insertString(document.getLength(), "\nMessage: " + reason, styles);
+                document.insertString(document.getLength(), "\n" + Res.getString("label.message") + ": " + reason, styles);
             }
         } catch (BadLocationException e) {
             Log.error(e);
         }
-        acceptButton.addActionListener(this);
-        rejectButton.addActionListener(this);
-    }
-
-    @Override
-    public void actionPerformed(ActionEvent event) {
-        if (event.getSource() == acceptButton) {
-            acceptInvitation();
-        } else {
-            rejectInvitation();
-        }
+        acceptButton.addActionListener(event -> acceptInvitation());
+        rejectButton.addActionListener(event -> rejectInvitation());
     }
 
     /**

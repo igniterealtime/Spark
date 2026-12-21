@@ -42,7 +42,6 @@ import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
-import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
@@ -53,7 +52,7 @@ import java.awt.event.KeyListener;
  *
  * @author Derek DeMoro
  */
-public class TransportRegistrationDialog extends JPanel implements ActionListener, KeyListener {
+public class TransportRegistrationDialog extends JPanel implements KeyListener {
 	private final JTextField usernameField = new JTextField();
     private final JPasswordField passwordField = new JPasswordField();
     private final JTextField nicknameField = new JTextField();
@@ -64,28 +63,23 @@ public class TransportRegistrationDialog extends JPanel implements ActionListene
     private final Transport transport;
 
     /**
-     * Initiation Dialog with the tranport service name.
+     * Initiation Dialog with the transport service name.
      *
      * @param serviceName the name of the transport service.
      */
     public TransportRegistrationDialog(DomainBareJid serviceName) {
-	
         setLayout(new GridBagLayout());
-
         this.serviceName = serviceName;
 
         ResourceUtils.resButton(registerButton, Res.getString("button.save"));
         ResourceUtils.resButton(cancelButton, Res.getString("button.cancel"));
-
 
         final JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         buttonPanel.add(registerButton);
         registerButton.requestFocus();
         buttonPanel.add(cancelButton);
 
-
         transport = TransportUtils.getTransport(serviceName);
-
         TitlePanel titlePanel = new TitlePanel(transport.getTitle(), transport.getInstructions(), transport.getIcon());
 
         int line = 0;
@@ -135,7 +129,7 @@ public class TransportRegistrationDialog extends JPanel implements ActionListene
 
         usernameField.addKeyListener(this);
         passwordField.addKeyListener(this);
-        registerButton.addActionListener(this);
+        registerButton.addActionListener(actionEvent -> register());
 
         cancelButton.addActionListener( actionEvent -> dialog.dispose() );
     }
@@ -157,8 +151,7 @@ public class TransportRegistrationDialog extends JPanel implements ActionListene
         return nicknameField.getText();
     }
 
-    @Override
-	public void actionPerformed(ActionEvent e) {
+    private void register() {
         String username = getScreenName();
         String password = getPassword();
         String nickname = getNickname();
@@ -202,12 +195,9 @@ public class TransportRegistrationDialog extends JPanel implements ActionListene
         catch (SmackException e1) {
             JOptionPane.showMessageDialog(this, Res.getString("message.registration.transport.failed"), Res.getString("title.registration.error"), JOptionPane.ERROR_MESSAGE);
         }
-
         dialog.dispose();
     }
 
-
-    
     @Override
 	public void keyTyped(KeyEvent keyEvent) {
     }
@@ -215,9 +205,8 @@ public class TransportRegistrationDialog extends JPanel implements ActionListene
     @Override
 	public void keyPressed(KeyEvent keyEvent) {
         if (keyEvent.getKeyCode() == KeyEvent.VK_ENTER) {
-            actionPerformed(null);
+            register();
         }
-
     }
 
     @Override

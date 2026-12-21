@@ -69,7 +69,7 @@ import static org.jivesoftware.smackx.muc.MucConfigFormManager.*;
  * the listing of the creation times, number of occupants in a room, and the
  * room name itself.
  */
-public class ConferenceRoomBrowser extends JPanel implements ActionListener, ComponentListener {
+public class ConferenceRoomBrowser extends JPanel implements ComponentListener {
     private final RoomList roomsTable;
     private final RolloverButton createButton = new RolloverButton("",
         SparkRes.getImageIcon(SparkRes.Icon.SMALL_USER1_NEW));
@@ -120,15 +120,23 @@ public class ConferenceRoomBrowser extends JPanel implements ActionListener, Com
 
         popup = new JPopupMenu();
 
-        joinRoomItem = new JMenuItem(Res.getString("menuitem.join.room"));
-        addRoomItem = new JMenuItem(Res.getString("menuitem.bookmark.room"));
         createItem = new JMenuItem(Res.getString("menuitem.create.room"));
-        refreshItem = new JMenuItem(Res.getString("menuitem.refresh"));
-
-        joinRoomItem.setIcon(SparkRes.getImageIcon(SparkRes.Icon.DOOR_IMAGE));
-        addRoomItem.setIcon(SparkRes.getImageIcon(SparkRes.Icon.ADD_BOOKMARK_ICON));
         createItem.setIcon(SparkRes.getImageIcon(SparkRes.Icon.SMALL_USER1_NEW));
+        createItem.addActionListener(actionEvent -> createRoom());
+
+        joinRoomItem = new JMenuItem(Res.getString("menuitem.join.room"));
+        joinRoomItem.setIcon(SparkRes.getImageIcon(SparkRes.Icon.DOOR_IMAGE));
+        joinRoomItem.addActionListener(actionEvent -> joinSelectedRoom());
+        joinRoomItem.setEnabled(false);
+
+        addRoomItem = new JMenuItem(Res.getString("menuitem.bookmark.room"));
+        addRoomItem.setIcon(SparkRes.getImageIcon(SparkRes.Icon.ADD_BOOKMARK_ICON));
+        addRoomItem.addActionListener(actionEvent -> bookmarkRoom(serviceName));
+        addRoomItem.setEnabled(false);
+
+        refreshItem = new JMenuItem(Res.getString("menuitem.refresh"));
         refreshItem.setIcon(SparkRes.getImageIcon(SparkRes.Icon.REFRESH_IMAGE));
+        refreshItem.addActionListener(actionEvent -> refreshRoomList(serviceName));
 
         popup.add(joinRoomItem);
         popup.add(addRoomItem);
@@ -162,19 +170,22 @@ public class ConferenceRoomBrowser extends JPanel implements ActionListener, Com
         filterPanel.add(toolbarFilter);
         this.add(filterPanel, SOUTH);
 
-        createButton.addActionListener(this);
-        createItem.addActionListener(this);
-        joinRoomButton.addActionListener(this);
-        refreshButton.addActionListener(this);
-
         ResourceUtils.resButton(createButton, Res.getString("button.create.room"));
-        ResourceUtils.resButton(joinRoomButton, Res.getString("button.join.room"));
-        ResourceUtils.resButton(refreshButton, Res.getString("button.refresh"));
-        ResourceUtils.resButton(addRoomButton, Res.getString("button.bookmark.room"));
-
-        refreshButton.setToolTipText(Res.getString("message.update.room.list"));
-        joinRoomButton.setToolTipText(Res.getString("message.join.conference.room"));
         createButton.setToolTipText(Res.getString("menuitem.create.room.description"));
+        createButton.addActionListener(actionEvent -> createRoom());
+
+        ResourceUtils.resButton(joinRoomButton, Res.getString("button.join.room"));
+        joinRoomButton.setToolTipText(Res.getString("message.join.conference.room"));
+        joinRoomButton.addActionListener(actionEvent -> joinSelectedRoom());
+        joinRoomButton.setEnabled(false);
+
+        ResourceUtils.resButton(refreshButton, Res.getString("button.refresh"));
+        refreshButton.setToolTipText(Res.getString("message.update.room.list"));
+        refreshButton.addActionListener(actionEvent -> refreshRoomList(serviceName));
+
+        ResourceUtils.resButton(addRoomButton, Res.getString("button.bookmark.room"));
+        addRoomButton.addActionListener(actionEvent -> bookmarkRoom(serviceName));
+        addRoomButton.setEnabled(false);
 
         // Add Group Chat Table
         roomsTable = new RoomList();
@@ -216,18 +227,8 @@ public class ConferenceRoomBrowser extends JPanel implements ActionListener, Com
                 sorter.setRowFilter(af);
             }
         });
-        joinRoomButton.addActionListener(actionEvent -> joinSelectedRoom());
-        addRoomButton.addActionListener(actionEvent -> bookmarkRoom(serviceName));
-        refreshButton.addActionListener(actionEvent -> refreshRoomList(serviceName));
-        joinRoomItem.addActionListener(actionEvent -> joinSelectedRoom());
-        addRoomItem.addActionListener(actionEvent -> bookmarkRoom(serviceName));
-        refreshItem.addActionListener(actionEvent -> refreshRoomList(serviceName));
-        showHiddenButtons.addActionListener(actionEvent -> popup.show(showHiddenButtons, 0, showHiddenButtons.getHeight()));
 
-        joinRoomButton.setEnabled(false);
-        addRoomButton.setEnabled(false);
-        joinRoomItem.setEnabled(false);
-        addRoomItem.setEnabled(false);
+        showHiddenButtons.addActionListener(actionEvent -> popup.show(showHiddenButtons, 0, showHiddenButtons.getHeight()));
 
         addTableListener();
     }
@@ -531,13 +532,6 @@ public class ConferenceRoomBrowser extends JPanel implements ActionListener, Com
         dlg.toFront();
         dlg.requestFocus();
         refreshRoomList(serviceName);
-    }
-
-    @Override
-    public void actionPerformed(ActionEvent e) {
-        if (e.getSource() == createButton || e.getSource() == createItem) {
-            createRoom();
-        }
     }
 
     private void enterRoom() {

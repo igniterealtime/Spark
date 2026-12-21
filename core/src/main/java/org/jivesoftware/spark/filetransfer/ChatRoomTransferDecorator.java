@@ -24,7 +24,6 @@ import org.jivesoftware.spark.ui.FileDropListener;
 import org.jivesoftware.spark.ui.rooms.ChatRoomImpl;
 import org.jivesoftware.spark.util.SwingWorker;
 import org.jivesoftware.spark.util.UIComponentRegistry;
-import org.jivesoftware.spark.util.log.Log;
 
 import java.awt.Component;
 import java.awt.FileDialog;
@@ -33,7 +32,6 @@ import java.awt.datatransfer.Clipboard;
 import java.awt.datatransfer.DataFlavor;
 import java.awt.datatransfer.Transferable;
 import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
@@ -43,30 +41,28 @@ import java.util.Collection;
 /**
  * Enables encapsulation of transfer capabilities within a ChatRoom.
  */
-public class ChatRoomTransferDecorator implements KeyListener, FileDropListener, ChatRoomClosingListener, ActionListener {
+public class ChatRoomTransferDecorator implements KeyListener, FileDropListener, ChatRoomClosingListener {
 
     private final ChatRoom chatRoom;
     private final ChatRoomButton sendFileButton;
     private final ChatRoomButton sendScreenShotButton;
 
-    public ChatRoomTransferDecorator(final ChatRoom chatRoom) {
-    	this.chatRoom = chatRoom;
+    public ChatRoomTransferDecorator(ChatRoom chatRoom) {
+        this.chatRoom = chatRoom;
 
-    	chatRoom.addFileDropListener(this);
-    	chatRoom.getChatInputEditor().addKeyListener(this);
-    	chatRoom.addClosingListener(this);
+        chatRoom.addFileDropListener(this);
+        chatRoom.getChatInputEditor().addKeyListener(this);
+        chatRoom.addClosingListener(this);
 
-    	sendFileButton = UIComponentRegistry.getButtonFactory().createSendFileButton();
-    	sendFileButton.setToolTipText(Res.getString("message.send.file.to.user"));
+        sendFileButton = UIComponentRegistry.getButtonFactory().createSendFileButton();
+        sendFileButton.setToolTipText(Res.getString("message.send.file.to.user"));
+        chatRoom.addChatRoomButton(sendFileButton);
+        sendFileButton.addActionListener(this::showFilePicker);
 
-    	chatRoom.addChatRoomButton(sendFileButton);
-    	sendFileButton.addActionListener(this);
-
-    	sendScreenShotButton = UIComponentRegistry.getButtonFactory().createScreenshotButton();
-    	sendScreenShotButton.setToolTipText(Res.getString("message.send.picture"));
-
-    	chatRoom.addChatRoomButton(sendScreenShotButton);
-    	sendScreenShotButton.addActionListener(this);
+        sendScreenShotButton = UIComponentRegistry.getButtonFactory().createScreenshotButton();
+        sendScreenShotButton.setToolTipText(Res.getString("message.send.picture"));
+        chatRoom.addChatRoomButton(sendScreenShotButton);
+        sendScreenShotButton.addActionListener(e -> SparkManager.getTransferManager().sendScreenshot(sendScreenShotButton, chatRoom));
     }
 
     @Override
@@ -95,31 +91,17 @@ public class ChatRoomTransferDecorator implements KeyListener, FileDropListener,
 
     @Override
     public void filesDropped(Collection<File> files, Component component) {
-	if (component instanceof ChatRoomImpl) {
-	    ChatRoomImpl roomImpl = (ChatRoomImpl) component;
-
-	    for (File file : files) {
-		SparkManager.getTransferManager().sendFile(file,
-			roomImpl.getParticipantJID());
-	    }
-
-	    SparkManager.getChatManager().getChatContainer()
-		    .activateChatRoom(roomImpl);
-	}
+        if (!(component instanceof ChatRoomImpl)) {
+            return;
+        }
+        ChatRoomImpl roomImpl = (ChatRoomImpl) component;
+        for (File file : files) {
+            SparkManager.getTransferManager().sendFile(file, roomImpl.getParticipantJID());
+        }
+        SparkManager.getChatManager().getChatContainer().activateChatRoom(roomImpl);
     }
 
-
-    @Override
-	public void actionPerformed(ActionEvent e) {
-        if (e.getSource() == sendScreenShotButton) {
-            SparkManager.getTransferManager().sendScreenshot(sendScreenShotButton, chatRoom);
-        }
-        else {
-            showFilePicker();
-        }
-    }
-
-    private void showFilePicker() {
+    private void showFilePicker(ActionEvent e) {
         SwingWorker worker = new SwingWorker() {
             @Override
 			public Object construct() {
@@ -152,12 +134,10 @@ public class ChatRoomTransferDecorator implements KeyListener, FileDropListener,
                 }
 
                 File file = files[0]; // Single-file selection is used. Using the first array item is safe.
-
                 if (file.exists()) {
                     SparkManager.getTransferManager().setDefaultDirectory(file.getParentFile());
                     SparkManager.getTransferManager().sendFile(file, ((ChatRoomImpl)chatRoom).getParticipantJID());
                 }
-
             }
         };
         worker.start();
@@ -168,7 +148,5 @@ public class ChatRoomTransferDecorator implements KeyListener, FileDropListener,
         chatRoom.removeFileDropListener(this);
         chatRoom.getChatInputEditor().removeKeyListener(this);
         chatRoom.removeClosingListener(this);
-        sendFileButton.removeActionListener(this);
-        sendScreenShotButton.removeActionListener(this);
     }
 }

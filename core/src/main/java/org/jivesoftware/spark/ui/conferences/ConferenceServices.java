@@ -52,7 +52,6 @@ import org.jxmpp.jid.parts.Localpart;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -281,7 +280,7 @@ public class ConferenceServices implements InvitationListener {
         return bookmarksUI;
     }
 
-    private class ChatRoomDecorator implements ActionListener, ChatRoomClosingListener {
+    private class ChatRoomDecorator implements ChatRoomClosingListener {
         private final ChatRoom chatRoom;
         private ChatRoomButton inviteButton;
 
@@ -295,17 +294,16 @@ public class ConferenceServices implements InvitationListener {
             inviteButton = UIComponentRegistry.getButtonFactory().createInviteConferenceButton();
             inviteButton.setToolTipText(Res.getString("title.invite.to.conference"));
             chatRoom.addChatRoomButton(inviteButton);
-            inviteButton.addActionListener(this);
+            inviteButton.addActionListener(this::inviteToConference);
         }
 
         @Override
         public void closing() {
-            inviteButton.removeActionListener(this);
+            inviteButton.removeActionListener(this::inviteToConference);
             chatRoom.removeClosingListener(this);
         }
 
-        @Override
-        public void actionPerformed(ActionEvent e) {
+        private void inviteToConference(ActionEvent event) {
             Localpart userName = SparkManager.getSessionManager().getJID().getLocalpart();
             final String roomName = userName + "_" + StringUtils.randomString(3);
             final List<EntityBareJid> jids = new ArrayList<>();
@@ -329,14 +327,14 @@ public class ConferenceServices implements InvitationListener {
 
                 @Override
                 public void finished() {
+                    if (Thread.currentThread().isInterrupted()) {
+                        return;
+                    }
                     if (getValue() == null) {
                         return;
                     }
                     try {
                         BookmarkedConference selectedBookmarkedConf = pref.isUseAdHocRoom() ? null : getDefaultBookmark();
-                        if (Thread.currentThread().isInterrupted()) {
-                            return;
-                        }
                         if (selectedBookmarkedConf == null) {
                             ConferenceUtils.createPrivateConference(serviceName,
                                 Res.getString("message.please.join.in.conference"), roomName, jids);
