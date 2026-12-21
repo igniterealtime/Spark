@@ -1,5 +1,5 @@
 /**
- * Copyright (C) 2004-2011 Jive Software. All rights reserved.
+ * Copyright (C) 2004-2011 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -21,6 +21,7 @@ import org.jivesoftware.spark.ChatManager;
 import org.jivesoftware.spark.PresenceManager;
 import org.jivesoftware.spark.SparkManager;
 import org.jivesoftware.spark.component.tabbedPane.SparkTab;
+import org.jivesoftware.spark.ui.ChatContainer;
 import org.jivesoftware.spark.ui.ChatRoom;
 import org.jivesoftware.spark.ui.SparkTabHandler;
 import org.jivesoftware.spark.ui.rooms.ChatRoomImpl;
@@ -59,34 +60,27 @@ public class DefaultTabHandler extends SparkTabHandler {
                 }
             }
 
-            int totalNumberOfUnreadMessages = chatManager.getChatContainer().getTotalNumberOfUnreadMessages();
-            if (!chatFrameFocused || !isSelectedTab) {
-                // Handle unread message count.
+            ChatContainer chatContainer = chatManager.getChatContainer();
+            if (chatFrameFocused && isSelectedTab) {
+                tab.setTitleColor(Color.black);
+                tab.setTabTitle(room.getTabTitle());
+                room.clearUnreadMessageCount();
+                // Count only after clearing, so that the indicator reflects the unread messages of the other tabs.
+                int totalNumberOfUnreadMessages = chatContainer.getTotalNumberOfUnreadMessages();
+                tab.setShowUnreadMessageIcon(totalNumberOfUnreadMessages > 0, totalNumberOfUnreadMessages);
+            } else {
                 int unreadMessageCount = room.getUnreadMessageCount();
                 if (unreadMessageCount > 0) {
-                    // Make tab red.
                     tab.setTitleColor((Color) UIManager.get("Chat.unreadMessageColor"));
                     tab.setTabBold(true);
-                    tab.setShowUnreadMessageIcon(true, totalNumberOfUnreadMessages);
+                    tab.setShowUnreadMessageIcon(true, chatContainer.getTotalNumberOfUnreadMessages());
                     tab.setTabTitle(room.getTabTitle() + " (" + unreadMessageCount + ")");
                 }
             }
-                if (chatFrameFocused && isSelectedTab) {
-                    tab.setTitleColor(Color.black);
-                    // tab.setTabFont(tab.getDefaultFont());
-                    tab.setTabTitle(room.getTabTitle());
-                    // Clear unread message count.
-                    room.clearUnreadMessageCount();
-                    //handle other tabs with unread messages, still show the icon unread
-                    tab.setShowUnreadMessageIcon(totalNumberOfUnreadMessages > 0, totalNumberOfUnreadMessages);
-                }
-                // Check if the room is stale.
-                if (isStaleRoom && component instanceof ChatRoomImpl) {
-                    decorateStaleTab(tab, room);
-                } // Should only set the icon to default if the frame is in focus
-                // and the tab is the selected component.
+            if (isStaleRoom && component instanceof ChatRoomImpl) {
+                decorateStaleTab(tab, room);
             }
-         else {
+        } else {
             if (!chatFrameFocused || !isSelectedTab) {
                 // Make tab red.
                 tab.setTitleColor((Color) UIManager.get("Chat.unreadMessageColor"));
