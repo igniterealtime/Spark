@@ -17,10 +17,9 @@ package org.jivesoftware.spark.ui.themes;
 
 import org.jivesoftware.resource.SparkRes;
 import org.jivesoftware.resource.Res;
-import org.jivesoftware.spark.SparkManager;
 import org.jivesoftware.spark.preference.Preference;
-import org.jivesoftware.spark.ui.ChatRoom;
-import org.jivesoftware.spark.ui.transctipt.TranscriptStyle;
+import org.jivesoftware.spark.ui.transctipt.TranscriptRenderer;
+import org.jivesoftware.spark.ui.transctipt.TranscriptWindow;
 import org.jivesoftware.sparkimpl.settings.local.LocalPreferences;
 import org.jivesoftware.sparkimpl.settings.local.SettingsManager;
 
@@ -87,21 +86,11 @@ public class ThemePreference implements Preference {
         pref.setChatRoomFontSize(panel.getThemePanel().getChatRoomFontSize());
         pref.setContactListFontSize(panel.getThemePanel().getContactListFontSize());
         pref.setMaxCurrentHistorySize(panel.getThemePanel().getMaxCurrentHistorySize());
-        TranscriptStyle transcriptStyle = panel.getThemePanel().getTranscriptStyle();
-        if (transcriptStyle != pref.getTranscriptStyle()) {
-            pref.setTranscriptStyle(transcriptStyle);
-            applyTranscriptStyle(transcriptStyle);
+        TranscriptRenderer transcriptRenderer = panel.getThemePanel().getTranscriptRenderer();
+        if (!transcriptRenderer.getId().equals(pref.getTranscriptRendererId())) {
+            pref.setTranscriptRendererId(transcriptRenderer.getId());
+            TranscriptWindow.applySelectedRenderer();
         }
         ColorSettingManager.saveColorSettings();
-    }
-
-    /**
-     * Lays out the conversations in all open chat rooms again, in the given style.
-     */
-    private static void applyTranscriptStyle(TranscriptStyle style) {
-        for (ChatRoom room : SparkManager.getChatManager().getChatContainer().getChatRooms()) {
-            room.getTranscriptWindow().setTranscriptStyle(style);
-            room.scrollToBottom();
-        }
     }
 }

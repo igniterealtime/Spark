@@ -44,7 +44,7 @@ public abstract class TimeStampedEntry extends TranscriptWindowEntry
     /**
      * Get the time of this entry in the local time zone, formatted as configured by the user, without decoration.
      */
-    protected String getFormattedTime() {
+    public String getFormattedTime() {
         return format.format(getTimestamp().toLocalTime());
     }
 }

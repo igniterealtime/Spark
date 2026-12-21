@@ -15,6 +15,7 @@
  */
 package org.jivesoftware.spark.ui.transctipt;
 
+import org.jivesoftware.resource.Res;
 import org.jivesoftware.spark.ui.ChatArea;
 import org.jivesoftware.sparkimpl.settings.local.SettingsManager;
 
@@ -26,7 +27,7 @@ import javax.swing.text.StyleConstants;
 import java.awt.Color;
 
 /**
- * Lays out transcript entries in the {@link TranscriptStyle#CLASSIC} style: every message on its own line, as
+ * The classic layout of conversations, and the default one: every message on its own line, as
  * <tt>(10:03) Guus: Hello everyone!</tt>, and every notification as <tt>(10:04) Bob has joined the room</tt>.
  */
 final class ClassicTranscriptRenderer implements TranscriptRenderer {
@@ -34,6 +35,16 @@ final class ClassicTranscriptRenderer implements TranscriptRenderer {
     static final ClassicTranscriptRenderer INSTANCE = new ClassicTranscriptRenderer();
 
     private ClassicTranscriptRenderer() {
+    }
+
+    @Override
+    public String getId() {
+        return "classic";
+    }
+
+    @Override
+    public String getDisplayName() {
+        return Res.getString("transcript.style.classic");
     }
 
     @Override
@@ -46,7 +57,7 @@ final class ClassicTranscriptRenderer implements TranscriptRenderer {
             renderDay(window, (StartOfDayEntry) entry);
         } else {
             // Horizontal lines, and entries defined by plugins, lay themselves out.
-            entry.addTo(window);
+            entry.addInOwnLayout(window);
         }
     }
 

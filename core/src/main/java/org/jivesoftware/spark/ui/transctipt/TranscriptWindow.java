@@ -86,8 +86,14 @@ public class TranscriptWindow extends ChatArea implements ContextMenuListener
     private final Color messageColor = (Color) UIManager.get("Message.foreground");
     private final Color historyColor = (Color) UIManager.get("History.foreground");
 
+    /**
+     * All transcript windows that exist, so that they can follow changes to the chosen or available layouts. Guarded
+     * by itself.
+     */
+    private static final Set<TranscriptWindow> windows = Collections.newSetFromMap(new WeakHashMap<>());
+
     // Guarded by 'this'
-    private TranscriptStyle style = SettingsManager.getLocalPreferences().getTranscriptStyle();
+    private TranscriptRenderer renderer = TranscriptRenderers.getSelected();
 
     /**
      * The entry that was most recently added to the document, which renderers use as context (for example, to group
@@ -96,6 +102,9 @@ public class TranscriptWindow extends ChatArea implements ContextMenuListener
     private TranscriptWindowEntry lastRendered;
 
     public TranscriptWindow() {
+        synchronized (windows) {
+            windows.add(this);
+        }
         setEditable(false);
         addMouseListener(this);
         addMouseMotionListener(this);
@@ -148,35 +157,66 @@ public class TranscriptWindow extends ChatArea implements ContextMenuListener
     }
 
     /**
-     * Adds an entry to the end of the document, using the renderer of the current style.
+     * Adds an entry to the end of the document, using the current layout.
      */
     private synchronized void render(TranscriptWindowEntry entry) throws BadLocationException {
-        style.getRenderer().render(this, entry, lastRendered);
+        renderer.render(this, entry, lastRendered);
         lastRendered = entry;
     }
 
     /**
-     * Get the way in which this window lays out its entries.
+     * Get the layout in which this window shows its entries.
      */
-    public synchronized TranscriptStyle getTranscriptStyle() {
-        return style;
+    public synchronized TranscriptRenderer getTranscriptRenderer() {
+        return renderer;
     }
 
     /**
-     * Changes the way in which this window lays out its entries, and lays out all entries that it holds again.
+     * Changes the layout in which this window shows its entries, and lays out all entries that it holds again.
      * Content that was written to the document directly, rather than through the methods of this window, is not kept.
+     * Note that windows return to the layout that the user chose whenever the chosen or available layouts change.
+     *
+     * @return true if the layout changed.
      */
-    public synchronized void setTranscriptStyle(TranscriptStyle style) {
-        Objects.requireNonNull(style);
-        if (this.style == style) {
-            return;
+    public synchronized boolean setTranscriptRenderer(TranscriptRenderer renderer) {
+        Objects.requireNonNull(renderer);
+        if (this.renderer == renderer) {
+            return false;
         }
-        Log.debug("Changing the layout of a transcript window with " + entries.size() + " entries from " + this.style + " to " + style + ".");
-        this.style = style;
+        Log.debug("Changing the layout of a transcript window with " + entries.size() + " entries from '" + this.renderer.getId() + "' to '" + renderer.getId() + "'.");
+        this.renderer = renderer;
         try {
             renderAll();
         } catch (BadLocationException ex) {
             Log.error("An exception prevented chat content to be redrawn in the user interface!", ex);
+        }
+        return true;
+    }
+
+    /**
+     * Lets every transcript window show its entries in the layout that the user chose, or in the default layout if
+     * that is not available. Call this after the chosen layout changed. Runs on the event dispatch thread.
+     */
+    public static void applySelectedRenderer() {
+        if (!SwingUtilities.isEventDispatchThread()) {
+            SwingUtilities.invokeLater(TranscriptWindow::applySelectedRenderer);
+            return;
+        }
+        List<TranscriptWindow> current;
+        synchronized (windows) {
+            current = new ArrayList<>(windows);
+        }
+        TranscriptRenderer selected = TranscriptRenderers.getSelected();
+        for (TranscriptWindow window : current) {
+            if (!window.setTranscriptRenderer(selected)) {
+                continue;
+            }
+            ChatRoom room = (ChatRoom) SwingUtilities.getAncestorOfClass(ChatRoom.class, window);
+            if (room != null) {
+                room.scrollToBottom();
+            } else {
+                window.setCaretPosition(window.getDocument().getLength());
+            }
         }
     }
 

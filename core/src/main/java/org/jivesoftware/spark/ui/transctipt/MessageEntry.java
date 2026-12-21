@@ -98,23 +98,63 @@ public class MessageEntry extends TimeStampedEntry implements DeliveryStatus.Tra
         this.backgroundColor = backgroundColor != null ? backgroundColor : COLOR_MSG_BG;
     }
 
-    protected MutableAttributeSet getPrefixStyle()
-    {
-        final MutableAttributeSet style = new SimpleAttributeSet();
-        StyleConstants.setFontFamily( style, "Dialog" );
-        StyleConstants.setFontSize( style, pref.getChatRoomFontSize() );
-        StyleConstants.setForeground( style, prefixColor );
-        StyleConstants.setBackground( style, backgroundColor );
+    /**
+     * Get the name of the sender of this message, or another text that precedes it.
+     */
+    public String getPrefix() {
+        return prefix;
+    }
+
+    /**
+     * Get the color in which the {@link #getPrefix() prefix} is shown, which typically identifies the sender.
+     */
+    public Color getPrefixColor() {
+        return prefixColor;
+    }
+
+    /**
+     * Get the text of this message, which can hold inline styling directives (XEP-0393) and several lines.
+     */
+    public String getMessage() {
+        return message;
+    }
+
+    /**
+     * Get the color of the text of this message.
+     */
+    public Color getMessageColor() {
+        return messageColor;
+    }
+
+    /**
+     * Get the background color of this message, which is transparent unless the message is highlighted (for example,
+     * because it mentions the user).
+     */
+    public Color getBackgroundColor() {
+        return backgroundColor;
+    }
+
+    /**
+     * Get a new style for the {@link #getPrefix() prefix}, in the font size that the user chose.
+     */
+    public MutableAttributeSet getPrefixStyle() {
+        MutableAttributeSet style = new SimpleAttributeSet();
+        StyleConstants.setFontFamily(style, "Dialog");
+        StyleConstants.setFontSize(style, pref.getChatRoomFontSize());
+        StyleConstants.setForeground(style, prefixColor);
+        StyleConstants.setBackground(style, backgroundColor);
         return style;
     }
 
-    protected MutableAttributeSet getMessageStyle()
-    {
-        final MutableAttributeSet style = new SimpleAttributeSet();
-        StyleConstants.setFontFamily( style, "Dialog" );
-        StyleConstants.setFontSize( style, pref.getChatRoomFontSize() );
-        StyleConstants.setForeground( style, messageColor );
-        StyleConstants.setBackground( style, backgroundColor );
+    /**
+     * Get a new style for the text of this message, in the font size that the user chose.
+     */
+    public MutableAttributeSet getMessageStyle() {
+        MutableAttributeSet style = new SimpleAttributeSet();
+        StyleConstants.setFontFamily(style, "Dialog");
+        StyleConstants.setFontSize(style, pref.getChatRoomFontSize());
+        StyleConstants.setForeground(style, messageColor);
+        StyleConstants.setBackground(style, backgroundColor);
         return style;
     }
 
@@ -149,7 +189,7 @@ public class MessageEntry extends TimeStampedEntry implements DeliveryStatus.Tra
      * @param line the text, which is expected to contain no line breaks other than those already in it.
      * @param messageStyle the style of plain text, on which the styles of directives are based.
      */
-    protected void insertSpans(ChatArea chatArea, String line, MutableAttributeSet messageStyle) throws BadLocationException {
+    public void insertSpans(ChatArea chatArea, String line, MutableAttributeSet messageStyle) throws BadLocationException {
         if (line.isEmpty()) {
             return;
         }

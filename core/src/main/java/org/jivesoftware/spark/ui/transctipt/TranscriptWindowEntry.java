@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2017 Ignite Realtime Foundation. All rights reserved.
+ * Copyright (C) 2017-2026 Ignite Realtime Foundation. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -67,6 +67,17 @@ public abstract class TranscriptWindowEntry
     public ZonedDateTime getTimestamp()
     {
         return timestamp;
+    }
+
+    /**
+     * Adds this entry to the chat area in the way that the entry itself defines. Layouts use this for entries that
+     * they do not know, such as those that plugins define.
+     *
+     * @param chatArea the ChatArea to which content is to be added (cannot be null).
+     * @see TranscriptRenderer
+     */
+    public final void addInOwnLayout(ChatArea chatArea) throws BadLocationException {
+        addTo(chatArea);
     }
 
     /**

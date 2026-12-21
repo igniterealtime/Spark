@@ -23,7 +23,6 @@ import org.jivesoftware.resource.Res;
 import org.jivesoftware.smack.ConnectionConfiguration;
 import org.jivesoftware.spark.PluginRes;
 import org.jivesoftware.spark.SparkManager;
-import org.jivesoftware.spark.ui.transctipt.TranscriptStyle;
 
 import java.io.File;
 import java.time.Instant;
@@ -886,17 +885,22 @@ public class LocalPreferences {
     }
 
     /**
-     * Set the way in which the messages of a conversation are laid out.
+     * Set the identifier of the layout in which conversations are shown.
+     *
+     * @see org.jivesoftware.spark.ui.transctipt.TranscriptRenderers
      */
-    public void setTranscriptStyle(TranscriptStyle style) {
-        setString("transcriptStyle", style.name());
+    public void setTranscriptRendererId(String id) {
+        setString("transcriptStyle", id);
     }
 
     /**
-     * Get the way in which the messages of a conversation are laid out. Defaults to {@link TranscriptStyle#CLASSIC}.
+     * Get the identifier of the layout in which conversations are shown, or null if none was chosen. The layout may
+     * not be available, for example when the plugin that offers it was removed.
+     *
+     * @see org.jivesoftware.spark.ui.transctipt.TranscriptRenderers#getSelected()
      */
-    public TranscriptStyle getTranscriptStyle() {
-        return TranscriptStyle.find(getString("transcriptStyle", TranscriptStyle.CLASSIC.name()));
+    public String getTranscriptRendererId() {
+        return getString("transcriptStyle", null);
     }
 
     public void setLanguage(String language) {

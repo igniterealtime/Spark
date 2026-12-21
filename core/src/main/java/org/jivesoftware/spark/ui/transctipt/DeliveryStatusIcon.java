@@ -29,7 +29,7 @@ import java.awt.geom.Path2D;
  * color when displayed. The icon reads the status of its message whenever it is painted, so that a status change only
  * needs a repaint of the transcript, not a change of its document.
  */
-final class DeliveryStatusIcon implements Icon {
+public final class DeliveryStatusIcon implements Icon {
 
     private final DeliveryStatus.Tracked message;
     private final Color mutedColor;
@@ -37,14 +37,15 @@ final class DeliveryStatusIcon implements Icon {
     private final int height;
 
     /**
-     * Creates an icon for the given message.
+     * Creates an icon for the given message. Layouts can add it to a document as is: the transcript window repaints
+     * itself when the status changes (see {@link TranscriptWindow#setDeliveryStatus(String, DeliveryStatus)}).
      *
      * @param message the message whose status is shown.
      * @param mutedColor the color of the check marks of a message that was sent or delivered.
      * @param accentColor the color of the check marks of a message that was displayed.
      * @param height the height of the icon, typically related to the font size of the transcript.
      */
-    DeliveryStatusIcon(DeliveryStatus.Tracked message, Color mutedColor, Color accentColor, int height) {
+    public DeliveryStatusIcon(MessageEntry message, Color mutedColor, Color accentColor, int height) {
         this.message = message;
         this.mutedColor = mutedColor;
         this.accentColor = accentColor;
@@ -54,7 +55,7 @@ final class DeliveryStatusIcon implements Icon {
     /**
      * Get a description of the status shown, for use as a tooltip, or null if nothing is shown.
      */
-    String getDescription() {
+    public String getDescription() {
         return message.getDeliveryStatus().getDescription();
     }
 
