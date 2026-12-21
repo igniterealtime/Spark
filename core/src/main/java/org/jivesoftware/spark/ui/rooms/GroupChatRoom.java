@@ -397,7 +397,9 @@ public class GroupChatRoom extends ChatRoom {
      */
     @Override
     public Resourcepart getNickname() {
-        return chat.getNickname();
+        var chatNickname = chat.getNickname();
+        // if you didn't joined chat room (just invoted) the nickname will be null, so assume it from prefferences
+        return chatNickname != null ? chatNickname : pref.getNickname();
     }
 
     /**

@@ -74,7 +74,7 @@ import static org.apache.commons.lang3.StringUtils.isBlank;
  * this class to have most types of Chat.
  */
 public abstract class ChatRoom extends BackgroundPanel implements ActionListener, StanzaListener, DocumentListener, ConnectionListener, FocusListener, ContextMenuListener, ChatFrameToFrontListener {
-    private final LocalPreferences pref = SettingsManager.getLocalPreferences();
+    protected final LocalPreferences pref = SettingsManager.getLocalPreferences();
     private final JPanel chatPanel = new JPanel(new GridBagLayout());
     private final JSplitPane splitPane = new JSplitPane();
     private final JSplitPane verticalSplit = new JSplitPane(JSplitPane.VERTICAL_SPLIT);
@@ -471,9 +471,7 @@ public abstract class ChatRoom extends BackgroundPanel implements ActionListener
     /**
      * Returns the nickname of the current agent as specified in Chat Preferences.
      */
-    public Resourcepart getNickname() {
-        return pref.getNickname();
-    }
+    public abstract Resourcepart getNickname();
 
     /**
      * The main entry point when receiving any messages. This will either handle

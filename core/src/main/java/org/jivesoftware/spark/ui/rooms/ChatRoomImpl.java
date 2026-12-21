@@ -52,7 +52,6 @@ import org.jxmpp.jid.parts.Resourcepart;
 
 import javax.swing.*;
 import java.awt.*;
-import java.awt.event.ActionEvent;
 import java.text.DateFormat;
 import java.util.Date;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -153,7 +152,7 @@ public class ChatRoomImpl extends ChatRoom {
         // Create basic toolbar.
         addChatRoomButton(infoButton);
         // Show VCard.
-        infoButton.addActionListener(this);
+        infoButton.addActionListener(e -> onClickInfo());
         // If this is a private chat from a group chat room, do not show toolbar.
         privateChat = participantNickname.equals(participantJID.getResourceOrNull());
         if ( privateChat ) {
@@ -164,7 +163,7 @@ public class ChatRoomImpl extends ChatRoom {
         if (entry == null && !privateChat) {
             addToRosterButton.setToolTipText(Res.getString("message.add.this.user.to.your.roster"));
             if (!Default.getBoolean(Default.ADD_CONTACT_DISABLED) && Enterprise.containsFeature(Enterprise.ADD_CONTACTS_FEATURE)) addChatRoomButton(addToRosterButton);
-            addToRosterButton.addActionListener(this);
+            addToRosterButton.addActionListener(e -> onClickAddToRoster());
         }
 
         Log.debug("Loaded chat room impl: " + title);
@@ -206,9 +205,6 @@ public class ChatRoomImpl extends ChatRoom {
     }
 
     protected void removeListeners() {
-        // Remove info listener
-        infoButton.removeActionListener(this);
-        addToRosterButton.removeActionListener(this);
         SparkManager.getConnection().removeSyncStanzaListener(this);
     }
 
@@ -377,6 +373,11 @@ public class ChatRoomImpl extends ChatRoom {
     @Override
     public EntityJid getJid() {
         return participantJID;
+    }
+
+    @Override
+    public Resourcepart getNickname() {
+        return pref.getNickname();
     }
 
     public String getThreadID() {
@@ -731,20 +732,16 @@ public class ChatRoomImpl extends ChatRoom {
     	}
     }
 
-    @Override
-	public void actionPerformed(ActionEvent e) {
-        if (e.getSource() == infoButton) {
-            VCardManager vcard = SparkManager.getVCardManager();
-            vcard.viewProfile(participantJID.asBareJid(), SparkManager.getChatManager().getChatContainer());
-        }
-        else if (e.getSource() == addToRosterButton) {
-            RosterDialog rosterDialog = new RosterDialog();
-            rosterDialog.setDefaultJID(participantJID.asBareJid().toString());
-            rosterDialog.setDefaultNickname(getParticipantNickname().toString());
-            rosterDialog.showRosterDialog(SparkManager.getChatManager().getChatContainer().getChatFrame());
-        } else {
-            super.actionPerformed(e);
-        }
+    private void onClickInfo() {
+        VCardManager vcard = SparkManager.getVCardManager();
+        vcard.viewProfile(participantJID.asBareJid(), SparkManager.getChatManager().getChatContainer());
+    }
+
+    private void onClickAddToRoster() {
+        RosterDialog rosterDialog = new RosterDialog();
+        rosterDialog.setDefaultJID(participantJID.asBareJid().toString());
+        rosterDialog.setDefaultNickname(getParticipantNickname().toString());
+        rosterDialog.showRosterDialog(SparkManager.getChatManager().getChatContainer().getChatFrame());
     }
 
     public void notifyChatStateChange(ChatState state) {
