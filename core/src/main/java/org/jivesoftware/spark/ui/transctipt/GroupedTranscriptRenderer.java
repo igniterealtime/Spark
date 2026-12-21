@@ -15,6 +15,7 @@
  */
 package org.jivesoftware.spark.ui.transctipt;
 
+import org.jivesoftware.resource.Res;
 import org.jivesoftware.spark.ui.DecoratedParagraphView;
 import org.jivesoftware.sparkimpl.settings.local.SettingsManager;
 
@@ -33,12 +34,12 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Lays out transcript entries in the {@link TranscriptStyle#GROUPED} style.
+ * A layout of conversations that groups messages by sender.
  *
  * Consecutive messages of one sender are grouped under a header that holds the sender's name and the time of the first
  * message. Quotations get a bar in the margin, code blocks a shaded background, and notifications and day changes are
  * centered and muted. Everything is added to the document of the {@link TranscriptWindow}, so that selecting, copying
- * and printing keep working as they do in the classic style.
+ * and printing keep working as they do in the classic layout.
  */
 final class GroupedTranscriptRenderer implements TranscriptRenderer {
 
@@ -57,6 +58,16 @@ final class GroupedTranscriptRenderer implements TranscriptRenderer {
     }
 
     @Override
+    public String getId() {
+        return "grouped";
+    }
+
+    @Override
+    public String getDisplayName() {
+        return Res.getString("transcript.style.grouped");
+    }
+
+    @Override
     public void render(TranscriptWindow window, TranscriptWindowEntry entry, TranscriptWindowEntry previous) throws BadLocationException {
         StyledDocument doc = window.getStyledDocument();
         // Content added by others does not always end its paragraph; never append to it.
@@ -71,7 +82,7 @@ final class GroupedTranscriptRenderer implements TranscriptRenderer {
             renderDay(window, (StartOfDayEntry) entry);
         } else {
             // Horizontal lines, and entries defined by plugins, lay themselves out.
-            entry.addTo(window);
+            entry.addInOwnLayout(window);
         }
         // The empty paragraph at the end of the document copies the attributes of the one before it. Reset them, so
         // that neither a stray bar or background is drawn, nor content added by others inherits them.

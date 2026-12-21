@@ -41,7 +41,7 @@ public class StartOfDayEntry extends TranscriptWindowEntry
     /**
      * Get the day of this entry in the local time zone, formatted for display (for example: "Monday, 21 December").
      */
-    String getFormattedDate() {
+    public String getFormattedDate() {
         return FORMAT.format(getTimestamp().toLocalDate());
     }
 
