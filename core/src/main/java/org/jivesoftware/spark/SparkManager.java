@@ -1,5 +1,5 @@
 /**
- * Copyright (C) 2004-2011 Jive Software. All rights reserved.
+ * Copyright (C) 2004-2011 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -277,7 +277,8 @@ public final class SparkManager {
      *
      * @return the VCardManager.
      */
-    public static VCardManager getVCardManager() {
+    // Synchronized, as it is first used from several threads at once while logging in, and there must be one.
+    public static synchronized VCardManager getVCardManager() {
         if (vcardManager == null) {
             vcardManager = new VCardManager();
         }

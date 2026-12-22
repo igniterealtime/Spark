@@ -171,50 +171,35 @@ public class ContactGroup extends CollapsiblePane implements MouseListener {
      */
     public void addOfflineContactItem(final String alias, final String nickname, final BareJid jid, final String status) {
         if (EventQueue.isDispatchThread()) {
-            // Build new ContactItem
-            final ContactItem offlineItem = UIComponentRegistry.createContactItem(alias, nickname, jid);
-            offlineItem.setGroupName(getGroupName());
-
-            final Presence offlinePresence = StanzaBuilder.buildPresence()
-                .ofType(Presence.Type.unavailable)
-                .build();
-            offlineItem.setPresence(offlinePresence);
-            // set offline icon
-            offlineItem.setIcon(PresenceManager.getIconFromPresence(offlinePresence));
-            offlineItem.setStatusText(status);
-            // Add to offline contacts.
-            offlineContacts.add(offlineItem);
-
-            insertOfflineContactItem(offlineItem);
-        } else {
-            try {
-                // invokeAndWait, because the contacts must be added before they can moved to offline group
-                EventQueue.invokeAndWait(() -> {
-                    // Build new ContactItem
-                    final ContactItem offlineItem = UIComponentRegistry.createContactItem(alias, nickname, jid);
-                    offlineItem.setGroupName(getGroupName());
-
-                    final Presence offlinePresence = StanzaBuilder.buildPresence()
-                        .ofType(Presence.Type.unavailable)
-                        .build();
-                    offlineItem.setPresence(offlinePresence);
-
-                    // set offline icon
-                    offlineItem.setIcon(PresenceManager.getIconFromPresence(offlinePresence));
-
-                    // Set status if applicable.
-                    if (ModelUtil.hasLength(status)) {
-                        offlineItem.setStatusText(status);
-                    }
-                    // Add to offline contacts.
-                    offlineContacts.add(offlineItem);
-
-                    insertOfflineContactItem(offlineItem);
-                });
-            } catch (Exception ex) {
-                Log.error(ex);
-            }
+            insertOfflineContactItem(createOfflineContactItem(alias, nickname, jid, status));
+            return;
         }
+        try {
+            // invokeAndWait, because the contacts must be added before they can moved to offline group
+            EventQueue.invokeAndWait(() -> insertOfflineContactItem(createOfflineContactItem(alias, nickname, jid, status)));
+        } catch (Exception ex) {
+            Log.error(ex);
+        }
+    }
+
+    /**
+     * Creates an offline contact item, with its avatar, and adds it to the offline contacts of this group. Must be called
+     * on the event dispatch thread.
+     */
+    private ContactItem createOfflineContactItem(String alias, String nickname, BareJid jid, String status) {
+        final ContactItem offlineItem = UIComponentRegistry.createContactItem(alias, nickname, jid);
+        offlineItem.setGroupName(getGroupName());
+        final Presence offlinePresence = StanzaBuilder.buildPresence()
+            .ofType(Presence.Type.unavailable)
+            .build();
+        offlineItem.setPresence(offlinePresence);
+        offlineItem.setIcon(PresenceManager.getIconFromPresence(offlinePresence));
+        if (ModelUtil.hasLength(status)) {
+            offlineItem.setStatusText(status);
+        }
+        offlineItem.updateAvatarInSideIcon();
+        offlineContacts.add(offlineItem);
+        return offlineItem;
     }
 
     /**
