@@ -1,5 +1,5 @@
 /**
- * Copyright (C) 2004-2011 Jive Software. All rights reserved.
+ * Copyright (C) 2004-2011 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -67,6 +67,7 @@ import org.jivesoftware.spark.util.log.Log;
 import org.jivesoftware.sparkimpl.plugin.alerts.BroadcastPlugin;
 import org.jivesoftware.sparkimpl.plugin.bookmarks.BookmarkPlugin;
 import org.jivesoftware.sparkimpl.plugin.gateways.GatewayPlugin;
+import org.jivesoftware.sparkimpl.plugin.privacy.PrivacyManager;
 import org.jivesoftware.sparkimpl.plugin.transcripts.ChatTranscriptPlugin;
 import org.jxmpp.jid.BareJid;
 import org.jxmpp.jid.DomainBareJid;
@@ -206,6 +207,8 @@ public class Workspace extends JPanel implements StanzaListener {
         SparkManager.getSessionManager().changePresence(statusBox.getPresence());
         // Add presence and message listeners.
         addStanzaListeners();
+        // The privacy lists decide what Spark may reveal to contacts, so they are loaded whether or not the privacy plugin is active.
+        PrivacyManager.startLoading();
 
         // Until we have better plugin management, will init after presence updates.
         Log.debug("Manual init of gateway plugin");

@@ -1,5 +1,5 @@
 /**
- * Copyright (C) 2004-2011 Jive Software. All rights reserved.
+ * Copyright (C) 2004-2011 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -23,7 +23,9 @@ import org.jivesoftware.smack.packet.XmlElement;
 import org.jivesoftware.smack.roster.Roster;
 import org.jivesoftware.smack.packet.Presence;
 import org.jivesoftware.smackx.muc.packet.MUCUser;
+import org.jivesoftware.spark.util.log.Log;
 import org.jivesoftware.sparkimpl.plugin.manager.Enterprise;
+import org.jivesoftware.sparkimpl.plugin.privacy.PrivacyManager;
 import org.jxmpp.jid.BareJid;
 import org.jxmpp.jid.EntityFullJid;
 import org.jxmpp.jid.Jid;
@@ -238,6 +240,32 @@ public class PresenceManager {
                 && (Res.getString("status.invisible").equalsIgnoreCase(presence.getStatus())
                 		|| isNullOrEmpty(presence.getStatus()))
                 && Presence.Mode.available == presence.getMode();
+    }
+
+    /**
+     * Checks whether the user may let a contact know that they are active, for example by telling the contact that a
+     * message was read. That is not the case while the user is invisible, when the contact is not subscribed to the
+     * user's presence, or when the active privacy list hides the user's presence from them. Until the privacy lists
+     * have loaded after login, the answer is no, so that the outcome does not depend on timing. Messages that reveal
+     * activity without being written by the user should only be sent when this returns true.
+     */
+    public static boolean isActivityVisibleTo(Jid contact) {
+        BareJid bare = contact.asBareJid();
+        PrivacyManager privacy = PrivacyManager.findLoaded();
+        String reason;
+        if (isInvisible(SparkManager.getWorkspace().getStatusBar().getPresence())) {
+            reason = "the user is invisible";
+        } else if (!SparkManager.getRoster().isSubscribedToMyPresence(bare)) {
+            reason = "they are not subscribed to the user's presence";
+        } else if (privacy == null) {
+            reason = "the privacy lists have not loaded yet";
+        } else if (privacy.isPresenceHiddenFrom(bare)) {
+            reason = "the active privacy list hides the user's presence from them";
+        } else {
+            return true;
+        }
+        Log.debug("Not showing activity to " + bare + ", as " + reason + ".");
+        return false;
     }
 
     public static Presence getAvailablePresence() {

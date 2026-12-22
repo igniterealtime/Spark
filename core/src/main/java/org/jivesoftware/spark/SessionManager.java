@@ -1,5 +1,5 @@
 /**
- * Copyright (C) 2004-2011 Jive Software. All rights reserved.
+ * Copyright (C) 2004-2011 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -31,6 +31,7 @@ import org.jivesoftware.smackx.disco.packet.DiscoverItems;
 import org.jivesoftware.spark.ui.PresenceListener;
 import org.jivesoftware.spark.util.log.Log;
 import org.jivesoftware.sparkimpl.plugin.manager.Features;
+import org.jivesoftware.sparkimpl.plugin.privacy.PrivacyManager;
 import org.jxmpp.jid.DomainBareJid;
 import org.jxmpp.jid.EntityBareJid;
 import org.jxmpp.jid.EntityFullJid;
@@ -197,6 +198,10 @@ public final class SessionManager implements ConnectionListener {
     @Override
     public void authenticated( XMPPConnection xmppConnection, boolean b )
     {
+        // When the session was not resumed, the server started a new one, which has no active privacy list.
+        if (!b) {
+            PrivacyManager.sessionRestarted();
+        }
         reconnectionSuccessful();
     }
 

@@ -1,5 +1,5 @@
 /**
- * Copyright (C) 2004-2011 Jive Software. All rights reserved.
+ * Copyright (C) 2004-2011 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -49,7 +49,7 @@ public class PrivacyPlugin implements Plugin {
         TimerTask pManagerInstance = new TimerTask() {
 			@Override
 			public void run() {
-				PrivacyManager.getInstance(); // Initiating PrivacyLists
+				PrivacyManager.getInstance().activateDefaultList();
 		        TimerTask thread = new TimerTask() {
 					@Override
 					public void run() {
