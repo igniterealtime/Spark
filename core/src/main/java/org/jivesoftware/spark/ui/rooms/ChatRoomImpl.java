@@ -66,8 +66,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import static java.awt.GridBagConstraints.HORIZONTAL;
 import static java.awt.GridBagConstraints.NORTHWEST;
 import static org.apache.commons.lang3.StringUtils.isBlank;
-import static org.apache.commons.lang3.Strings.CS;
-import static org.jivesoftware.spark.util.StringUtils.replaceMe;
 
 /**
  * This is the Person to Person implementation of <code>ChatRoom</code>
@@ -876,9 +874,6 @@ public class ChatRoomImpl extends ChatRoom {
                             }
     				    }
     				}
-    			}
-                if (CS.startsWith(messageBody, "/me ")) {
-                    messageBody = replaceMe(messageBody, displayName);
     			}
     			final Date messageDate = message.getDate();
     			getTranscriptWindow().insertHistoryMessage(displayName, messageBody, messageDate);
