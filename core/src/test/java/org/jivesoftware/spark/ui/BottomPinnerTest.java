@@ -145,6 +145,7 @@ public class BottomPinnerTest {
             JPanel view = (JPanel) pane.getViewport().getView();
             view.setPreferredSize(new Dimension(100, 800));
             pane.getViewport().doLayout();
+            assertEquals("The view should be at the bottom of its shorter size after it shrank.", 800, visibleBottom(pane));
 
             // Execute system under test.
             view.setPreferredSize(new Dimension(100, 1000));
@@ -152,6 +153,44 @@ public class BottomPinnerTest {
 
             // Verify result.
             assertEquals("The bottom of the view should still be visible after it shrank and grew again.", 1000, visibleBottom(pane));
+        });
+    }
+
+    /**
+     * A view a few pixels above its bottom, within the margin that still counts as the bottom, is moved to the bottom
+     * when the viewport gets smaller.
+     */
+    @Test
+    public void nearBottomCountsAsBottom() throws Exception {
+        onEdt(() -> {
+            // Setup test fixture.
+            JScrollPane pane = scrollPane(300);
+            pane.getViewport().setViewPosition(new Point(0, 1000 - pane.getViewport().getExtentSize().height - 4));
+
+            // Execute system under test.
+            resize(pane, 250);
+
+            // Verify result.
+            assertEquals("A view 4 pixels above its bottom should count as at the bottom, and be kept there.", 1000, visibleBottom(pane));
+        });
+    }
+
+    /**
+     * A view just beyond the margin that still counts as the bottom keeps its position when the viewport gets smaller.
+     */
+    @Test
+    public void beyondMarginKeepsPosition() throws Exception {
+        onEdt(() -> {
+            // Setup test fixture.
+            JScrollPane pane = scrollPane(300);
+            int position = 1000 - pane.getViewport().getExtentSize().height - 5;
+            pane.getViewport().setViewPosition(new Point(0, position));
+
+            // Execute system under test.
+            resize(pane, 250);
+
+            // Verify result.
+            assertEquals("A view 5 pixels above its bottom should keep its position.", position, pane.getViewport().getViewPosition().y);
         });
     }
 }
