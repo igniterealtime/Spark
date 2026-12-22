@@ -241,4 +241,21 @@ public class ChatTranscriptsTest {
         // Verify result.
         assertFalse("Writing into a folder that cannot exist should report a failure.", written);
     }
+
+    /**
+     * Message text that looks like escaped markup is read back exactly as it was written, not decoded into markup.
+     */
+    @Test
+    public void textLikeEscapedMarkupIsReadBackAsWritten() throws IOException {
+        // Setup test fixture.
+        File file = new File(folder.getRoot(), "alice@example.org.xml");
+        String body = "Type &lt;b&gt; for <b>bold</b> & more";
+        ChatTranscripts.writeToFile(file, Collections.singletonList(message(body)), false);
+
+        // Execute system under test.
+        List<HistoryMessage> read = ChatTranscripts.getTranscript(file).getMessages();
+
+        // Verify result.
+        assertEquals("The message text should be read back exactly as it was written.", body, read.get(0).getBody());
+    }
 }

@@ -368,7 +368,9 @@ public final class ChatTranscripts {
                 message.setFrom(jid);
             }
             else if (eventType == XmlPullParser.Event.START_ELEMENT && "body".equals(parser.getName())) {
-                message.setBody(StringUtils.unescapeFromXML(parser.nextText()));
+                // The parser decodes the text that the writer escaped; decoding it again would turn text such as
+                // "&lt;b&gt;" into markup.
+                message.setBody(parser.nextText());
             }
             else if (eventType == XmlPullParser.Event.START_ELEMENT && "date".equals(parser.getName())) {
                 Date d;
