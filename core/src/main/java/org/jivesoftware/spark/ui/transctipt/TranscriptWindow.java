@@ -162,14 +162,19 @@ public class TranscriptWindow extends ChatArea implements ContextMenuListener
      * never makes a message disappear.
      */
     private synchronized void render(TranscriptWindowEntry entry) throws BadLocationException {
+        StyledDocument doc = getStyledDocument();
+        int start = doc.getLength();
         try {
             renderer.render(this, entry, lastRendered);
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | BadLocationException e) {
             TranscriptRenderer fallback = TranscriptRenderers.getDefault();
             if (renderer == fallback) {
                 throw e;
             }
             Log.error("Chat layout '" + renderer.getId() + "' failed to show an entry of type " + entry.getClass().getName() + ". Showing it in the '" + fallback.getId() + "' layout instead.", e);
+            // Remove whatever the failed layout added, so that the entry is not shown partly, and then in full.
+            doc.remove(start, doc.getLength() - start);
+            resetParagraphAttributes(start);
             fallback.render(this, entry, lastRendered);
         }
         lastRendered = entry;
@@ -254,11 +259,19 @@ public class TranscriptWindow extends ChatArea implements ContextMenuListener
         super.clear();
         // Clearing keeps the attributes of the first paragraph, such as the centering of a notice in one layout, which
         // the next layout would otherwise apply to everything it adds.
+        resetParagraphAttributes(0);
+        lastRendered = null;
+    }
+
+    /**
+     * Gives the paragraph at the given position plain attributes, so that what is added there next does not inherit
+     * the alignment, spacing or other paragraph attributes of what was there before.
+     */
+    private void resetParagraphAttributes(int offset) {
         StyledDocument doc = getStyledDocument();
         SimpleAttributeSet plain = new SimpleAttributeSet();
         plain.setResolveParent(doc.getStyle(StyleContext.DEFAULT_STYLE));
-        doc.setParagraphAttributes(0, 0, plain, true);
-        lastRendered = null;
+        doc.setParagraphAttributes(offset, 0, plain, true);
     }
 
     protected synchronized void add(TranscriptWindowEntry entry) {
