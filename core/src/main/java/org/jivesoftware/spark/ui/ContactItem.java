@@ -26,11 +26,12 @@ import java.net.MalformedURLException;
 import java.net.URL;
 import java.util.Comparator;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import javax.swing.Icon;
-import javax.swing.ImageIcon;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 
 import org.jivesoftware.resource.Res;
@@ -42,9 +43,8 @@ import org.jivesoftware.smack.packet.Presence;
 import org.jivesoftware.spark.ChatManager;
 import org.jivesoftware.spark.PresenceManager;
 import org.jivesoftware.spark.SparkManager;
-import org.jivesoftware.spark.util.GraphicUtils;
 import org.jivesoftware.spark.util.ModelUtil;
-import org.jivesoftware.spark.util.log.Log;
+import org.jivesoftware.sparkimpl.profile.VCardManager;
 import org.jivesoftware.sparkimpl.profile.ext.VCardUpdateExtension;
 import org.jivesoftware.sparkimpl.settings.local.LocalPreferences;
 import org.jivesoftware.sparkimpl.settings.local.SettingsManager;
@@ -86,6 +86,10 @@ public class ContactItem extends JPanel {
     private final int fontSize;
     private final int iconSize;
     private final boolean avatarsShowing;
+    /**
+     * Counts the avatar updates of this entry, so that a lookup that an update started after it decides the avatar.
+     */
+    private final AtomicInteger avatarRequests = new AtomicInteger();
     private Color nicknameColor = (Color) UIManager.get("ContactItemNickname.foreground");
     private final Color nicknameColorOffline = (Color) UIManager.get("ContactItemOffline.color");
 
@@ -262,15 +266,15 @@ public class ContactItem extends JPanel {
         // Handle vCard update packet.
         if (extension != null) {
             String hash = extension.getPhotoHash();
-            // if hash was changed. Note: old Tigase sends "null"
-            if (hash != null && !hash.equals(this.hash) && !hash.equals("null")) {
-                if (this.hash != null) {
-                    //TODO delete old avatar
-                }
+            // Only a hash that can name an avatar is used, as it names the image file. Note: old Tigase sends "null".
+            if (VCardManager.isAvatarHash(hash) && !hash.equals(this.hash)) {
                 this.hash = hash;
+                VCardManager vCardManager = SparkManager.getVCardManager();
+                vCardManager.noteAnnouncedAvatar(getJid(), hash);
                 if (!hashExists(hash)) {
-                    SparkManager.getVCardManager().addToQueue(getJid().asEntityBareJidIfPossible());
+                    vCardManager.addToQueue(getJid().asEntityBareJidIfPossible());
                 }
+                updateAvatarInSideIcon();
             }
         }
         updatePresenceIcon(presence);
@@ -368,7 +372,6 @@ public class ContactItem extends JPanel {
                 setStatusText(status);
             }
 
-            sideIcon.setIcon(null);
             setAvailable(false);
             return;
         }
@@ -443,23 +446,26 @@ public class ContactItem extends JPanel {
     }
 
     /**
-     * Update avatar icon.
+     * Shows the avatar that Spark has locally for this contact, looked up in the background: the one they announced,
+     * or else the one in their cached vCard. A newer one replaces it once Spark has it, as that updates the entry
+     * again. Of several updates, the last one decides. See
+     * {@link VCardManager#findAvatarIcon(org.jxmpp.jid.BareJid, boolean, int, java.util.function.Consumer)}.
      */
-	public void updateAvatarInSideIcon() {
+    public void updateAvatarInSideIcon() {
         if (!avatarsShowing) {
             setSideIcon(null);
             return;
         }
-		try {
-			final URL url = getAvatarURL();
-			if (url != null) {
-					ImageIcon icon = new ImageIcon(url);
-					icon = GraphicUtils.scale(icon, iconSize, iconSize);
-					setSideIcon(icon);
-			}
-		} catch (Exception e) {
-			Log.warning("Unable to update avatar in side icon", e);
-		}
-	}
+        int request = avatarRequests.incrementAndGet();
+        boolean online = presence != null && presence.isAvailable();
+        SparkManager.getVCardManager().findAvatarIcon(getJid(), online, iconSize, icon -> SwingUtilities.invokeLater(() -> {
+            if (request != avatarRequests.get()) {
+                return;
+            }
+            setSideIcon(icon);
+            // An item is drawn by the list that holds it, which does not notice a change of the item itself.
+            SparkManager.getWorkspace().getContactList().repaint();
+        }));
+    }
 
 }
