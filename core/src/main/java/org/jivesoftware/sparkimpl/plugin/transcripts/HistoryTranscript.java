@@ -377,12 +377,22 @@ public class HistoryTranscript extends SwingWorker {
         /**
          * Sort the messages by the chosen period of time
          *
-         * @param transcript the transcript to sort
+         * @param read the transcript to sort
          * @return List of transcript sorted by period. each transcript contains
          * the messages of the giving period
          */
-        private List<ChatTranscript> getDateSortedTranscript(ChatTranscript transcript) {
+        private List<ChatTranscript> getDateSortedTranscript(ChatTranscript read) {
             List<ChatTranscript> tmpList = new ArrayList<>();
+            // A damaged or hand-edited history file may hold a message without these, which cannot be shown.
+            ChatTranscript transcript = new ChatTranscript();
+            for (HistoryMessage message : read.getMessages()) {
+                if (message.getDate() != null && message.getFrom() != null) {
+                    transcript.addHistoryMessage(message);
+                }
+            }
+            if (transcript.size() != read.size()) {
+                Log.debug("Not showing " + (read.size() - transcript.size()) + " history message(s) without a date or sender.");
+            }
 
             if (transcript.size() > 0) {
                 ChatTranscript sortedTranscript = new ChatTranscript();

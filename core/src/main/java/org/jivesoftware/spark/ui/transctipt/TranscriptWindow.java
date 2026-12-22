@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2004-2011 Jive Software. All rights reserved.
+ * Copyright (C) 2004-2011 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -35,9 +35,10 @@ import org.jivesoftware.spark.ui.history.HistoryWindow;
 import org.jivesoftware.spark.util.TaskEngine;
 import org.jivesoftware.spark.util.log.Log;
 import org.jivesoftware.sparkimpl.plugin.manager.Enterprise;
+import org.jivesoftware.sparkimpl.plugin.transcripts.ChatTranscriptPlugin;
+import org.jivesoftware.sparkimpl.plugin.transcripts.ChatTranscripts;
 import org.jivesoftware.sparkimpl.settings.local.LocalPreferences;
 import org.jivesoftware.sparkimpl.settings.local.SettingsManager;
-import org.jxmpp.jid.EntityBareJid;
 import org.jxmpp.jid.EntityJid;
 import org.jxmpp.jid.parts.Resourcepart;
 
@@ -462,7 +463,7 @@ public class TranscriptWindow extends ChatArea implements ContextMenuListener
                         JOptionPane.YES_NO_OPTION,
                         JOptionPane.QUESTION_MESSAGE);
                     if (ok == JOptionPane.YES_OPTION) {
-                        clearTranscriptionsHistory(room.getBareJid());
+                        clearTranscriptionsHistory(room);
                     }
                 }
             });
@@ -477,7 +478,8 @@ public class TranscriptWindow extends ChatArea implements ContextMenuListener
 
         // History window
         if (!Default.getBoolean(Default.HISTORY_DISABLED) && Enterprise.containsFeature(Enterprise.HISTORY_TRANSCRIPTS_FEATURE)) {
-            EntityJid roomJid = room.getJid();
+            // The address that the history is kept under, which in a one-on-one chat is the contact's bare address.
+            EntityJid roomJid = ChatTranscriptPlugin.getHistoryJid(room);
             popup.add(new AbstractAction(Res.getString("action.viewlog")) {
                 @Override
                 public void actionPerformed(ActionEvent e) {
@@ -492,20 +494,16 @@ public class TranscriptWindow extends ChatArea implements ContextMenuListener
         }
     }
 
-    private void clearTranscriptionsHistory(EntityBareJid roomBareJid) {
+    /**
+     * Deletes the saved history of a chat room, and clears this transcript.
+     */
+    private void clearTranscriptionsHistory(ChatRoom room) {
+        EntityJid jid = ChatTranscriptPlugin.getHistoryJid(room);
         try {
-            String user = roomBareJid.toString();
-            // This actions must be move into Transcript Plugin!
-            File transcriptDir = SparkManager.getTranscriptDir();
-            File transcriptFile = new File(transcriptDir, user + ".xml");
-            //noinspection ResultOfMethodCallIgnored
-            transcriptFile.delete();
-            File transcriptFileCurrent = new File(transcriptDir, user + "_current.xml");
-            //noinspection ResultOfMethodCallIgnored
-            transcriptFileCurrent.delete();
+            ChatTranscripts.deleteChatTranscript(jid);
             clear();
         } catch (Exception ex) {
-            Log.error("An exception occurred while trying to clear history for a chat room " + roomBareJid, ex);
+            Log.error("An exception occurred while trying to clear history for a chat room " + jid, ex);
         }
     }
 

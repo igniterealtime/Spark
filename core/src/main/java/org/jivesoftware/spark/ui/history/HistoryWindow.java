@@ -14,7 +14,6 @@ import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.awt.Point;
 import java.awt.event.ActionListener;
-import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.InputStream;
 import java.text.MessageFormat;
@@ -75,7 +74,8 @@ public class HistoryWindow extends JFrame {
 
 	public HistoryWindow(EntityJid roomName)
 			throws FileNotFoundException {
-		this(new FileInputStream(ChatTranscripts.getTranscriptFile(roomName)), roomName.asUnescapedString());
+		// Includes the history that Spark 3.0.2 saved under another file name.
+		this(ChatTranscripts.openChatTranscript(roomName), roomName.asUnescapedString());
 	}
 
 	public void showWindow() {

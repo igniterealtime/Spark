@@ -1,5 +1,5 @@
 /**
- * Copyright (C) 2004-2011 Jive Software. All rights reserved.
+ * Copyright (C) 2004-2011 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -18,7 +18,6 @@ package org.jivesoftware.sparkimpl.plugin.transcripts;
 import java.awt.BorderLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.MouseEvent;
-import java.io.File;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.HashMap;
@@ -49,6 +48,7 @@ import org.jivesoftware.spark.ui.ChatRoomClosingListener;
 import org.jivesoftware.spark.ui.ChatRoomListener;
 import org.jivesoftware.spark.ui.ContactItem;
 import org.jivesoftware.spark.ui.ContactList;
+import org.jivesoftware.spark.ui.rooms.ChatRoomImpl;
 import org.jivesoftware.spark.util.UIComponentRegistry;
 import org.jivesoftware.sparkimpl.plugin.manager.Enterprise;
 import org.jivesoftware.sparkimpl.settings.local.LocalPreferences;
@@ -146,8 +146,7 @@ public class ChatTranscriptPlugin implements ChatRoomListener {
             return;
         }
         final EntityBareJid jid = room.getBareJid();
-        File transcriptFile = ChatTranscripts.getTranscriptFile(jid);
-        if (!transcriptFile.exists()) {
+        if (!ChatTranscripts.hasChatTranscript(jid)) {
             return;
         }
         new ChatRoomDecorator(room);
@@ -161,11 +160,23 @@ public class ChatTranscriptPlugin implements ChatRoomListener {
         }
     }
 
-    public void persistChatRoom(final ChatRoom room) {
+    /**
+     * Get the address that the history of a chat room is kept under: the bare address of the contact in a one-on-one
+     * chat, whichever of the contact's clients the messages came from or went to, and the full address of the
+     * participant in a private chat in a group chat room, as that address is what identifies them.
+     */
+    public static EntityJid getHistoryJid(ChatRoom room) {
+        if (room instanceof ChatRoomImpl && !((ChatRoomImpl) room).isPrivateChat()) {
+            return room.getBareJid();
+        }
+        return room.getJid();
+    }
+
+    public synchronized void persistChatRoom(final ChatRoom room) {
         if (!isChatHistoryEnabled()) {
             return;
         }
-        EntityJid jid = room.getJid();
+        EntityJid jid = getHistoryJid(room);
 
         final List<Message> transcripts = room.getTranscripts();
         int count = 0;
@@ -246,7 +257,7 @@ public class ChatTranscriptPlugin implements ChatRoomListener {
                 chatRoom.addChatRoomButton(chatHistoryButton);
                 chatHistoryButton.setToolTipText(Res.getString("tooltip.view.history"));
                 chatHistoryButton.addActionListener(e -> {
-                    EntityJid jid = chatRoom.getJid();
+                    EntityJid jid = getHistoryJid(chatRoom);
                     showHistory(jid);
                 });
             }
