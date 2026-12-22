@@ -203,6 +203,8 @@ public class Workspace extends JPanel implements StanzaListener {
      */
     public void loadPlugins() {
         Log.debug("Start loading plugins");
+        // Before the presence is sent, which makes the server deliver messages that were sent while the user was offline.
+        DeliveryReceiptSender.install(SparkManager.getConnection());
         // Send Available status
         SparkManager.getSessionManager().changePresence(statusBox.getPresence());
         // Add presence and message listeners.
@@ -401,7 +403,12 @@ public class Workspace extends JPanel implements StanzaListener {
         room.addToTranscript(message, true);
         // Save the message to history immediately.
         SparkManager.getWorkspace().getTranscriptPlugin().persistChatRoom(room);
-        // Send display and notified message back.
+        // Send display and notified message back, but only to a contact who may see that the user is active. While the
+        // privacy lists are still loading, as at login, they are not sent at all.
+        if (!PresenceManager.isActivityVisibleTo(message.getFrom())) {
+            Log.debug("Not sending delivered and displayed notifications for an offline message to " + message.getFrom() + ", as they may not see that the user is active.");
+            return;
+        }
         MessageEventManager messageEventManager = SparkManager.getMessageEventManager();
         messageEventManager.sendDeliveredNotification(message.getFrom(), message.getStanzaId());
         messageEventManager.sendDisplayedNotification(message.getFrom(), message.getStanzaId());

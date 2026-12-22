@@ -1,5 +1,5 @@
 /**
- * Copyright (C) 2004-2011 Jive Software. All rights reserved.
+ * Copyright (C) 2004-2011 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  *
  * Licensed under the Apache License, Version 2 (the "License");
  * you may not use this file except in compliance with the License.
@@ -762,6 +762,11 @@ public class ChatRoomImpl extends ChatRoom {
         }
         // don't send to offline users
         if (presence == null || !PresenceManager.isAvailable(presence)) {
+            return;
+        }
+        // A typing notification shows that the user is active. In a private chat in a room, the participant sees the
+        // user's presence in the room anyway.
+        if (!privateChat && !PresenceManager.isActivityVisibleTo(participantJID)) {
             return;
         }
         Message message = StanzaBuilder.buildMessage()
