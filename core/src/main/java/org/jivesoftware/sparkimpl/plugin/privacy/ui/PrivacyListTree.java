@@ -1,5 +1,5 @@
 /**
- * Copyright (C) 2004-2011 Jive Software. All rights reserved.
+ * Copyright (C) 2004-2011 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -40,6 +40,7 @@ import org.jivesoftware.resource.Res;
 import org.jivesoftware.resource.SparkRes;
 import org.jivesoftware.smackx.privacy.packet.PrivacyItem;
 import org.jivesoftware.spark.component.RolloverButton;
+import org.jivesoftware.spark.util.log.Log;
 import org.jivesoftware.sparkimpl.plugin.privacy.PrivacyManager;
 import org.jivesoftware.sparkimpl.plugin.privacy.list.SparkPrivacyList;
 import org.jivesoftware.sparkimpl.plugin.privacy.list.SparkPrivacyListListener;
@@ -240,6 +241,13 @@ public class PrivacyListTree extends JPanel implements SparkPrivacyListListener 
         addList.addActionListener( e -> {
             String s = JOptionPane.showInputDialog(_comp, Res.getString("privacy.dialog.add.list"), Res.getString("privacy.menu.add.list"), JOptionPane.PLAIN_MESSAGE);
             if ((s != null) && (!s.isEmpty())) {
+                // Creating a list replaces any list with that name on the server, including the one Spark uses to make
+                // the user invisible.
+                if (PrivacyManager.isReservedListName(s) || _pManager.findPrivacyList(s) != null) {
+                    Log.debug("Not creating privacy list '" + s + "', as that name is reserved or already in use.");
+                    JOptionPane.showMessageDialog(_comp, Res.getString("privacy.dialog.list.name.taken", s), Res.getString("privacy.menu.add.list"), JOptionPane.WARNING_MESSAGE);
+                    return;
+                }
                 _pManager.createPrivacyList(s);
                 addListNode(new PrivacyTreeNode(_pManager.getPrivacyList(s)), _top);
             }
