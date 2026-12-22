@@ -44,7 +44,6 @@ import org.jivesoftware.sparkimpl.profile.ext.VCardUpdateExtension;
 import org.jivesoftware.sparkimpl.settings.Sizes;
 import org.jxmpp.jid.BareJid;
 import org.jxmpp.jid.EntityBareJid;
-import org.jxmpp.jid.Jid;
 import org.jxmpp.jid.impl.JidCreate;
 import org.jxmpp.stringprep.XmppStringprepException;
 
@@ -97,6 +96,7 @@ public class VCardManager {
     private final File vcardStorageDirectory = SparkManager.getVCardsDir();
     private final LinkedBlockingQueue<EntityBareJid> queue = new LinkedBlockingQueue<>();
     private final CopyOnWriteArrayList<VCardListener> listeners = new CopyOnWriteArrayList<>();
+    private final CopyOnWriteArrayList<ContactVCardListener> contactListeners = new CopyOnWriteArrayList<>();
 	private final List<BareJid> writingQueue = Collections.synchronizedList( new ArrayList<>());
 
     public VCardManager() {
@@ -112,44 +112,35 @@ public class VCardManager {
      * Listens for new VCards to lookup in a queue.
      */
     private void startQueueListener() {
-    	final Runnable queueListener = () -> {
+        final Runnable queueListener = () -> {
             while (true) {
                 try {
-                   EntityBareJid jid = queue.take();
-                   reloadVCard(jid);
-                   if (Thread.currentThread().isInterrupted()) {
-                       return;
-                   }
-                }
-                catch (InterruptedException ie) {
+                    EntityBareJid jid = queue.take();
+                    reloadVCard(jid);
+                    if (Thread.currentThread().isInterrupted()) {
+                        return;
+                    }
+                } catch (InterruptedException ie) {
                     Thread.currentThread().interrupt();
                     return;
                 }
             }
         };
-
         TaskEngine.getInstance().submit(queueListener);
 
-        StanzaFilter filter = new AndFilter(stanza -> {
-            Jid from = stanza.getFrom();
-            return from != null;
-        }, new StanzaTypeFilter(VCard.class));
-
-        StanzaListener myListener = stanza -> {
-            if (stanza instanceof VCard)
-            {
-                VCard VCardpacket = (VCard)stanza;
-                EntityBareJid jid = VCardpacket.getFrom().asEntityBareJidIfPossible();
-                if (VCardpacket.getType() == IQ.Type.result && delayedContacts.contains(jid))
-                {
-                    delayedContacts.remove(jid);
-                    addVCard(jid, VCardpacket);
-                    persistVCard(jid, VCardpacket);
-                }
+        StanzaFilter filter = new AndFilter(stanza -> stanza.getFrom() != null, new StanzaTypeFilter(VCard.class));
+        // Picks up vCards whose response arrived after reloadVCard gave up waiting.
+        StanzaListener lateVCardListener = stanza -> {
+            VCard vcard = (VCard) stanza;
+            EntityBareJid jid = vcard.getFrom().asEntityBareJidIfPossible();
+            if (vcard.getType() != IQ.Type.result || !delayedContacts.remove(jid)) {
+                return;
             }
+            addVCard(jid, vcard);
+            persistVCard(jid, vcard);
+            fireContactVCardLoaded(jid, vcard);
         };
-        	
-		SparkManager.getConnection().addAsyncStanzaListener(myListener, filter);
+        SparkManager.getConnection().addAsyncStanzaListener(lateVCardListener, filter);
     }
 
     /**
@@ -382,20 +373,12 @@ public class VCardManager {
             VCard vcard = org.jivesoftware.smackx.vcardtemp.VCardManager.getInstanceFor(SparkManager.getConnection()).loadVCard(jid);
             addVCard(jid, vcard);
             persistVCard(jid, vcard);
-            ContactItem item = SparkManager.getWorkspace().getContactList().getContactItemByJID(jid);
-            if (item != null) {
-                SwingUtilities.invokeLater(() -> {
-                    item.setNickname(vcard.getNickName());
-                    item.updateAvatarInSideIcon();
-                });
-            }
+            fireContactVCardLoaded(jid, vcard);
             return vcard;
-        }
-        catch (InterruptedException ie) {
+        } catch (InterruptedException ie) {
             Thread.currentThread().interrupt();
             return null;
-        }
-        catch (XMPPException | SmackException e) {
+        } catch (XMPPException | SmackException e) {
             StanzaError.Condition condition = e instanceof XMPPErrorException ? ((XMPPErrorException) e).getStanzaError().getCondition() : resource_constraint;
             StanzaError stanzaError = StanzaError.getBuilder(condition).build();
             VCard vcard = emptyVcard(jid);
@@ -629,6 +612,42 @@ public class VCardManager {
 
     public void removeVCardListener(VCardListener listener) {
         listeners.remove(listener);
+    }
+
+    /**
+     * Registers a listener that is told whenever the vCard of another entity (a contact or a chat room) was loaded.
+     */
+    public void addContactVCardListener(ContactVCardListener listener) {
+        contactListeners.addIfAbsent(listener);
+    }
+
+    /**
+     * Removes a listener added with {@link #addContactVCardListener(ContactVCardListener)}.
+     */
+    public void removeContactVCardListener(ContactVCardListener listener) {
+        contactListeners.remove(listener);
+    }
+
+    /**
+     * Updates the roster entry of the entity, if any, and tells the contact vCard listeners, on the Swing event
+     * dispatch thread, that its vCard was loaded.
+     */
+    private void fireContactVCardLoaded(EntityBareJid jid, VCard vcard) {
+        SwingUtilities.invokeLater(() -> {
+            ContactItem item = SparkManager.getWorkspace().getContactList().getContactItemByJID(jid);
+            if (item != null) {
+                item.setNickname(vcard.getNickName());
+                item.updateAvatarInSideIcon();
+            }
+            Log.debug("Loaded the vCard of " + jid + ", in roster: " + (item != null) + ", notifying " + contactListeners.size() + " listener(s)");
+            for (ContactVCardListener listener : contactListeners) {
+                try {
+                    listener.vcardLoaded(jid, vcard);
+                } catch (Exception e) {
+                    Log.error("A contact vCard listener failed for " + jid, e);
+                }
+            }
+        });
     }
 
     protected void notifyVCardListeners() {
