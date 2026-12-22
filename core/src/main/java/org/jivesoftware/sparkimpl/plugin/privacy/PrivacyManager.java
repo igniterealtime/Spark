@@ -92,6 +92,20 @@ public class PrivacyManager {
      * Loads and updates the lists from the server one at a time, in the order requested, so that an older answer from
      * the server never replaces a newer one, and an update never overlaps the loading at login.
      */
+    /**
+     * Counts the changes of the default list made from this client, so that a fetch that started before such a change
+     * does not undo it. Changed, and compared, while holding {@link #defaultLock}.
+     */
+    private volatile int defaultChanges;
+    /**
+     * Set when activating a list did not complete, so that which list is active for this session is unknown, until a
+     * fetch of all lists tells.
+     */
+    private volatile boolean activeListUnknown;
+    /**
+     * Guards the default list flags against a change made here and a fetch applying them at the same time.
+     */
+    private final Object defaultLock = new Object();
     private final ScheduledExecutorService updates = Executors.newSingleThreadScheduledExecutor(task -> {
         Thread thread = new Thread(task, "Privacy list updates");
         thread.setDaemon(true);
@@ -311,20 +325,33 @@ public class PrivacyManager {
     }
 
     /**
-     * Makes the lists count as unknown while the user saves a list from this client: the server may apply the change
-     * before it answers. Call {@link #endSave(String)} afterwards, whatever the outcome.
+     * Makes the lists count as unknown while the user saves a list, or changes which list is active or the default, from
+     * this client: the server may apply the change before it answers, and before this client notes it. Call
+     * {@link #endSave(String)} afterwards, whatever the outcome, or, within this class, {@code endChange()} for a change
+     * that needs no fetch afterwards.
      */
     public void beginSave() {
         pendingUpdates.incrementAndGet();
     }
 
     /**
-     * Ends what {@link #beginSave()} started: fetches the saved list from the server again, so that the server's version
-     * is what counts, whether the save succeeded or not, and whatever else changed the list in the meantime.
+     * Ends what {@link #beginSave()} started: fetches the saved list from the server again, or all lists when the name
+     * is null, so that the server's version is what counts, whether the change succeeded or not, and whatever else
+     * changed in the meantime. The lists count as unknown until that fetch is done: it takes over the count of
+     * {@link #beginSave()}, so that the end of the fetch is what makes them known again.
      */
     public void endSave(String listName) {
-        scheduleUpdate(listName);
+        updates.submit(() -> runUpdate(listName, 0));
+    }
+
+    /**
+     * Ends what {@link #beginSave()} started, for a change that this client noted itself, and that a fetch would not
+     * show more accurately.
+     */
+    private void endChange() {
         pendingUpdates.decrementAndGet();
+        // The waiting tasks run on a background thread, as they send stanzas; this may be the event dispatch thread.
+        updates.submit(PrivacyManager::fireIfKnown);
     }
 
     /**
@@ -350,6 +377,27 @@ public class PrivacyManager {
     }
 
     /**
+     * Notes which list is active for this session as fetched, after activating a list did not complete.
+     */
+    private void takeActiveList(List<PrivacyList> lists) {
+        boolean invisible = false;
+        String active = null;
+        for (PrivacyList list : lists) {
+            if (!list.isActiveList()) {
+                continue;
+            }
+            active = list.getName();
+            invisible = INVISIBLE_LIST_NAME.equalsIgnoreCase(active);
+        }
+        invisibleListActive = invisible;
+        for (SparkPrivacyList known : _privacyLists) {
+            known.setListAsActive(known.getListName().equals(active));
+        }
+        activeListUnknown = false;
+        Log.debug("Took the active privacy list from the server: " + active + ".");
+    }
+
+    /**
      * Fetches all lists from the server, replacing the rules of each and which one is the default, and dropping lists
      * that no longer exist.
      */
@@ -359,14 +407,29 @@ public class PrivacyManager {
         for (SparkPrivacyList known : _privacyLists) {
             editsSeen.put(known.getListName(), known.getEditCount());
         }
+        int defaultChangesSeen = defaultChanges;
+        boolean takeActive = activeListUnknown;
         List<PrivacyList> lists = privacyManager.getPrivacyLists();
-        noteInvisibleDefault(lists);
+        if (takeActive) {
+            takeActiveList(lists);
+        }
         List<String> names = new ArrayList<>();
         for (PrivacyList list : lists) {
             names.add(list.getName());
-            SparkPrivacyList known = addOrReplace(list, editsSeen.getOrDefault(list.getName(), -1));
-            if (known != null) {
-                known.setListIsDefault(list.isDefaultList());
+            addOrReplace(list, editsSeen.getOrDefault(list.getName(), -1));
+        }
+        synchronized (defaultLock) {
+            // The default changed here since the fetch started, so the fetched one may be the one before that change.
+            if (defaultChanges != defaultChangesSeen) {
+                Log.debug("Not taking the default privacy list from the server, as it was changed here since it was fetched.");
+            } else {
+                noteInvisibleDefault(lists);
+                for (PrivacyList list : lists) {
+                    SparkPrivacyList known = findPrivacyList(list.getName());
+                    if (known != null) {
+                        known.setListIsDefault(list.isDefaultList());
+                    }
+                }
             }
         }
         for (SparkPrivacyList known : _privacyLists) {
@@ -647,6 +710,8 @@ public class PrivacyManager {
 
     public void setListAsActive(String listname)
     {
+        beginSave();
+        boolean done = false;
         try {
             privacyManager.setActiveListName(listname);
             invisibleListActive = false;
@@ -661,34 +726,58 @@ public class PrivacyManager {
                     plist.setListAsActive(false);
             }
             _presenceHandler.setIconsForList(getActiveList());
+            done = true;
         } catch (InterruptedException ie) {
             Thread.currentThread().interrupt();
             return;
         } catch (XMPPException | SmackException e) {
             Log.warning("Could not activate PrivacyList " + listname, e);
+        } finally {
+            if (done) {
+                endChange();
+            } else {
+                // The server may have applied it nonetheless, such as when its answer timed out: a fetch tells.
+                Log.debug("Taking the active privacy list from the server, as activating '" + listname + "' did not complete.");
+                activeListUnknown = true;
+                endSave(null);
+            }
         }
     }
     
     public void setListAsDefault(String listname) {
+        beginSave();
+        boolean done = false;
         try {
             privacyManager.setDefaultListName(listname);
-            invisibleListDefault = false;
-            fireListSetAsDefault(listname);
-            getPrivacyList(listname).setListIsDefault(true);
-            for (SparkPrivacyList plist : _privacyLists) {
-                if (!plist.getListName().equals(listname))
-                    plist.setListIsDefault(false);
+            synchronized (defaultLock) {
+                defaultChanges++;
+                invisibleListDefault = false;
+                getPrivacyList(listname).setListIsDefault(true);
+                for (SparkPrivacyList plist : _privacyLists) {
+                    if (!plist.getListName().equals(listname))
+                        plist.setListIsDefault(false);
+                }
             }
+            fireListSetAsDefault(listname);
+            done = true;
         } catch (InterruptedException ie) {
             Thread.currentThread().interrupt();
             return;
         } catch (XMPPException | SmackException e) {
             Log.warning("Could not set PrivacyList " + listname+" as default", e);
+        } finally {
+            // When it did not complete, the server may have applied it nonetheless: a fetch tells.
+            if (done) {
+                endChange();
+            } else {
+                endSave(null);
+            }
         }
     }
     
     public void declineActiveList()
     {
+        beginSave();
         try {
             if(hasActiveList())
             {
@@ -696,8 +785,6 @@ public class PrivacyManager {
                 invisibleListActive = false;
                 fireListDeActivated(getActiveList().getListName());
                 _presenceHandler.removeIconsForList(getActiveList());
-                // The server now applies the default list, which another client may have changed in the meantime.
-                scheduleUpdate(null);
             }
             for (SparkPrivacyList plist : _privacyLists) {
                 plist.setListAsActive(false);
@@ -707,26 +794,43 @@ public class PrivacyManager {
             return;
         } catch (XMPPException | SmackException e) {
             Log.warning("Could not decline active privacy list", e);
+        } finally {
+            // Also as the server now applies the default list, which another client may have changed meanwhile.
+            endSave(null);
         }    
     }
     
     public void declineDefaultList()
     {
+        beginSave();
+        boolean done = false;
         try {
             if (hasDefaultList())
             {
                 privacyManager.declineDefaultList();
-                invisibleListDefault = false;
-                fireListRemovedAsDefault(getDefaultList().getListName());
-                for (SparkPrivacyList plist : _privacyLists) {
-                    plist.setListIsDefault(false);
+                String declined = getDefaultList().getListName();
+                synchronized (defaultLock) {
+                    defaultChanges++;
+                    invisibleListDefault = false;
+                    for (SparkPrivacyList plist : _privacyLists) {
+                        plist.setListIsDefault(false);
+                    }
                 }
+                fireListRemovedAsDefault(declined);
             }
+            done = true;
         } catch (InterruptedException ie) {
             Thread.currentThread().interrupt();
             return;
         } catch (XMPPException | SmackException e) {
             Log.warning("Could not decline default privacy list", e);
+        } finally {
+            // When it did not complete, the server may have applied it nonetheless: a fetch tells.
+            if (done) {
+                endChange();
+            } else {
+                endSave(null);
+            }
         }    
     }
     

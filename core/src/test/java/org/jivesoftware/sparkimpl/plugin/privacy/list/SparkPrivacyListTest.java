@@ -310,4 +310,31 @@ public class SparkPrivacyListTest {
         assertTrue("The rule that the server had should still be shown for editing.", list.getPrivacyItems().contains(aliceDeny));
         assertFalse("The check should use the rules that the server had, without the unsaved one.", list.getPolicyItems().contains(bobDeny));
     }
+
+    /**
+     * Rules fetched before a save was accepted, which may lack what was saved, do not replace the rules shown for
+     * editing, so that a following save does not send the list without it; rules fetched after the save do.
+     */
+    @Test
+    public void rulesFetchedBeforeASaveKeepTheSavedRule() throws Exception {
+        // Setup test fixture.
+        PrivacyItem aliceDeny = presenceOut(PrivacyItem.Type.jid, "alice@example.org", false, 1);
+        SparkPrivacyList list = new SparkPrivacyList(new PrivacyList(true, false, "work", asList(aliceDeny)) { });
+        PrivacyItem bobDeny = presenceOut(PrivacyItem.Type.jid, "bob@example.org", false, 2);
+        list.addItem(bobDeny);
+        int editsSeenBeforeSave = list.getEditCount();
+        list.noteSaved();
+        int editsSeenAfterSave = list.getEditCount();
+
+        // Execute system under test.
+        list.replaceItems(asList(aliceDeny), editsSeenBeforeSave);
+        awaitEventDispatchThread();
+        boolean keptAfterOlderFetch = list.getPrivacyItems().contains(bobDeny);
+        list.replaceItems(asList(aliceDeny, bobDeny), editsSeenAfterSave);
+        awaitEventDispatchThread();
+
+        // Verify result.
+        assertTrue("A saved rule should still be shown for editing after rules fetched before the save arrive.", keptAfterOlderFetch);
+        assertTrue("Rules fetched after the save should be shown for editing.", list.getPrivacyItems().containsAll(asList(aliceDeny, bobDeny)));
+    }
 }

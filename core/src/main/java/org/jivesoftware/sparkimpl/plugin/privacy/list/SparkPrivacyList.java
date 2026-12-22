@@ -192,10 +192,19 @@ public class SparkPrivacyList {
     }
 
     /**
-     * Get the number of changes that the user made to the rules here; see {@link #replaceItems(List, int)}.
+     * Get the number of changes that the user made to the rules here, and of saves the server accepted; see
+     * {@link #replaceItems(List, int)}.
      */
     public int getEditCount() {
         return edits;
+    }
+
+    /**
+     * Counts a save that the server accepted as a change, so that rules fetched before it are not used for editing:
+     * they may lack what was saved, and a later save would then send the list without it. Rules fetched after it are.
+     */
+    void noteSaved() {
+        edits++;
     }
     
     /**
@@ -352,6 +361,7 @@ public class SparkPrivacyList {
         try {
             PrivacyListManager manager = privacy.getPrivacyListManager();
             manager.updatePrivacyList(getListName(), sent);
+            noteSaved();
             policy = toPolicy(sent);
             manager.getPrivacyList(_listName).getItems().remove(item);
         } catch (InterruptedException ie) {
