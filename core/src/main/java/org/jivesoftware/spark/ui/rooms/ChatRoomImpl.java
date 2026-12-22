@@ -652,8 +652,8 @@ public class ChatRoomImpl extends ChatRoom {
 
     /**
      * Tells the participant that their latest message that asked for it was displayed, if the user is looking at this
-     * room, allows it in the preferences, and the participant may see the user's presence (XEP-0333). While the user
-     * is invisible, or when sending fails, the marker is kept, to be sent when the user next looks at this room.
+     * room, allows it in the preferences, and may show the participant that they are active (XEP-0333). Otherwise, or
+     * when sending fails, the marker is kept, to be sent when the user next looks at this room.
      */
     private void sendDisplayedMarkerIfSeen() {
         if (unmarkedMessageId == null || !pref.isSendDisplayedMarkers() || !isSeenByUser()) {
@@ -661,14 +661,8 @@ public class ChatRoomImpl extends ChatRoom {
         }
         String id = unmarkedMessageId;
         Jid to = unmarkedMessageFrom;
-        if (!SparkManager.getRoster().isSubscribedToMyPresence(to)) {
-            Log.debug("Not sending a displayed marker for message " + id + " to " + to + ", as they may not see the user's presence.");
-            unmarkedMessageId = null;
-            unmarkedMessageFrom = null;
-            return;
-        }
-        if (PresenceManager.isInvisible(SparkManager.getWorkspace().getStatusBar().getPresence())) {
-            Log.debug("Not sending a displayed marker for message " + id + " to " + to + " yet, as the user is invisible.");
+        if (!PresenceManager.isActivityVisibleTo(to)) {
+            Log.debug("Keeping the displayed marker for message " + id + " to " + to + " until the user may show them that they are active.");
             return;
         }
         Message marker = StanzaBuilder.buildMessage()
