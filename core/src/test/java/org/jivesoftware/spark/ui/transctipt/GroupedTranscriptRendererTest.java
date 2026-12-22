@@ -76,6 +76,24 @@ public class GroupedTranscriptRendererTest {
     }
 
     /**
+     * A message does not continue an action that was shown on a line of its own, outside any group, as no header names
+     * the sender above it.
+     */
+    @Test
+    public void messageAfterActionOutsideGroupStartsGroup() {
+        // Setup test fixture.
+        MessageEntry action = new MessageEntry(NOON, false, "Alice", Color.BLUE, "/me waves", Color.BLACK, null);
+        action.groupStart = null;
+        MessageEntry next = messageAt(1);
+
+        // Execute system under test.
+        boolean result = GroupedTranscriptRenderer.isContinuation(next, action);
+
+        // Verify result.
+        assertFalse("A message after an action outside any group should start a group with its own header.", result);
+    }
+
+    /**
      * A message sent shortly after the previous one is grouped with it.
      */
     @Test

@@ -93,24 +93,18 @@ final class GroupedTranscriptRenderer implements TranscriptRenderer {
     /**
      * Checks whether a message continues the group of the message before it: same sender, sent at most the
      * {@link #GROUPING_PERIOD} after the first message of that group, so that the time in its header stays close to
-     * that of each message in it. Only a message that this layout drew can start a group; a subclass of
-     * {@link MessageEntry} draws itself.
+     * that of each message in it. Only a message that this layout drew in a group can be continued: a subclass of
+     * {@link MessageEntry} draws itself, and an action that starts no group is shown on a line of its own.
      */
     static boolean isContinuation(MessageEntry entry, TranscriptWindowEntry previous) {
         if (previous == null || previous.getClass() != MessageEntry.class) {
             return false;
         }
         MessageEntry prev = (MessageEntry) previous;
-        return prev.prefix.equals(entry.prefix)
+        return prev.groupStart != null
+            && prev.prefix.equals(entry.prefix)
             && Objects.equals(prev.prefixColor, entry.prefixColor)
-            && isWithinGroupingPeriod(groupStartOf(prev), entry.getTimestamp());
-    }
-
-    /**
-     * Get when the group of a message was started; its own time if this layout has not shown it yet.
-     */
-    private static ZonedDateTime groupStartOf(MessageEntry entry) {
-        return entry.groupStart != null ? entry.groupStart : entry.getTimestamp();
+            && isWithinGroupingPeriod(prev.groupStart, entry.getTimestamp());
     }
 
     /**
@@ -122,7 +116,9 @@ final class GroupedTranscriptRenderer implements TranscriptRenderer {
     }
 
     /**
-     * Adds a message: a header with name and time unless it continues a group, followed by each block of its text.
+     * Adds a message: a header with name and time unless it continues a group, followed by each block of its text. An
+     * action that does not continue a group already names its sender, so it gets no header: it is shown on a line of
+     * its own, with the time at its end, and starts no group.
      */
     private void renderMessage(TranscriptWindow window, MessageEntry entry, TranscriptWindowEntry previous) throws BadLocationException {
         StyledDocument doc = window.getStyledDocument();
@@ -133,8 +129,13 @@ final class GroupedTranscriptRenderer implements TranscriptRenderer {
         textStyle.removeAttribute(StyleConstants.Background);
 
         boolean continuation = isContinuation(entry, previous);
-        entry.groupStart = continuation ? groupStartOf((MessageEntry) previous) : entry.getTimestamp();
-        if (!continuation) {
+        boolean showHeader = !continuation && !entry.isAction();
+        if (continuation) {
+            entry.groupStart = ((MessageEntry) previous).groupStart;
+        } else {
+            entry.groupStart = showHeader ? entry.getTimestamp() : null;
+        }
+        if (showHeader) {
             int start = doc.getLength();
             MutableAttributeSet nameStyle = entry.getPrefixStyle();
             nameStyle.removeAttribute(StyleConstants.Background);
@@ -148,7 +149,7 @@ final class GroupedTranscriptRenderer implements TranscriptRenderer {
         }
 
         if (entry.isAction()) {
-            renderAction(window, entry, textStyle, highlight);
+            renderAction(window, entry, textStyle, highlight, continuation ? null : smallStyle(textStyle, mix(fg, bg, 0.45f)));
             if (entry.getDeliveryStatus() != DeliveryStatus.NONE) {
                 insertDeliveryStatus(doc, entry, textStyle, mix(fg, bg, 0.45f), accentColor());
             }
@@ -206,8 +207,11 @@ final class GroupedTranscriptRenderer implements TranscriptRenderer {
     /**
      * Adds an action (<tt>/me waves</tt>) as the sender's own text, as XEP-0245 recommends: an asterisk and the name of
      * the sender, followed by what they do in italics (<tt>* Guus waves</tt>).
+     *
+     * @param timeStyle the style of the time to show after the action, with the spacing of a new group above it; null
+     *                  for an action within a group, which shows neither.
      */
-    private static void renderAction(TranscriptWindow window, MessageEntry entry, MutableAttributeSet textStyle, Color highlight) throws BadLocationException {
+    private static void renderAction(TranscriptWindow window, MessageEntry entry, MutableAttributeSet textStyle, Color highlight, MutableAttributeSet timeStyle) throws BadLocationException {
         StyledDocument doc = window.getStyledDocument();
         MutableAttributeSet actionStyle = new SimpleAttributeSet(textStyle);
         StyleConstants.setItalic(actionStyle, true);
@@ -215,6 +219,10 @@ final class GroupedTranscriptRenderer implements TranscriptRenderer {
         StyleConstants.setForeground(nameStyle, entry.prefixColor);
         MutableAttributeSet text = paragraphStyle(doc);
         setBackground(text, highlight);
+        MutableAttributeSet first = new SimpleAttributeSet(text);
+        if (timeStyle != null) {
+            StyleConstants.setSpaceAbove(first, GROUP_SPACING);
+        }
         String[] lines = entry.getActionText().split("\\r?\\n", -1);
         for (int i = 0; i < lines.length; i++) {
             int start = doc.getLength();
@@ -222,7 +230,10 @@ final class GroupedTranscriptRenderer implements TranscriptRenderer {
                 doc.insertString(start, "* " + entry.prefix + " ", nameStyle);
             }
             entry.insertSpans(window, lines[i], actionStyle);
-            closeParagraph(doc, start, textStyle, text);
+            if (timeStyle != null && i == lines.length - 1) {
+                doc.insertString(doc.getLength(), "  " + entry.getFormattedTime(), timeStyle);
+            }
+            closeParagraph(doc, start, textStyle, i == 0 ? first : text);
         }
     }
 
