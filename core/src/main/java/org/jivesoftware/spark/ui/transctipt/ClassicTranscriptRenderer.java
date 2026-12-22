@@ -73,7 +73,7 @@ final class ClassicTranscriptRenderer implements TranscriptRenderer {
      */
     void renderMessage(ChatArea chatArea, MessageEntry entry) throws BadLocationException {
         if (entry.isAction()) {
-            renderNotice(chatArea, new CustomTextEntry(entry.getTimestamp(), entry.prefix + " " + entry.getActionText(), ACTION_COLOR));
+            renderAction(chatArea, entry);
             return;
         }
         MutableAttributeSet messageStyle = entry.getMessageStyle();
@@ -103,6 +103,19 @@ final class ClassicTranscriptRenderer implements TranscriptRenderer {
     /**
      * Adds a notification as one line that starts with the time.
      */
+    /**
+     * Adds an action as one magenta line: the time, the name of the sender in place of <tt>/me</tt>, and the action, with
+     * its inline styling and the highlight of the message, if any.
+     */
+    private void renderAction(ChatArea chatArea, MessageEntry entry) throws BadLocationException {
+        MutableAttributeSet style = entry.getMessageStyle();
+        StyleConstants.setForeground(style, ACTION_COLOR);
+        Document doc = chatArea.getDocument();
+        doc.insertString(doc.getLength(), entry.getFormattedTimestamp() + entry.prefix + " ", style);
+        entry.insertSpans(chatArea, entry.getActionText(), style);
+        doc.insertString(doc.getLength(), "\n", style);
+    }
+
     void renderNotice(ChatArea chatArea, CustomTextEntry entry) throws BadLocationException {
         Document doc = chatArea.getDocument();
         doc.insertString(doc.getLength(), entry.getFormattedTimestamp() + entry.getMessage() + "\n", entry.getStyle());
