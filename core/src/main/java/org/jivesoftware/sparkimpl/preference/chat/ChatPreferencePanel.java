@@ -1,5 +1,5 @@
 /**
- * Copyright (C) 2004-2011 Jive Software. All rights reserved.
+ * Copyright (C) 2004-2011 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -21,6 +21,7 @@ import java.awt.Insets;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.io.File;
+import java.nio.file.Files;
 
 import javax.swing.*;
 
@@ -32,6 +33,7 @@ import org.jivesoftware.spark.util.ResourceUtils;
 import org.jivesoftware.sparkimpl.plugin.manager.Enterprise;
 import org.jivesoftware.sparkimpl.settings.local.LocalPreferences;
 import org.jivesoftware.sparkimpl.settings.local.SettingsManager;
+import org.jivesoftware.spark.util.log.Log;
 
 /**
  * The Preference UI used to handle changing of Chat Preferences.
@@ -236,17 +238,47 @@ public class ChatPreferencePanel extends JPanel {
         return (int) chatTimeoutField.getValue();
     }
 
+    /**
+     * Deletes the history files in the transcripts folder, and the folders in it that are named after a group chat room,
+     * in which Spark 3.0.2 saved the history of private chats in that room. Other folders, and what links point to,
+     * are left alone. Returns the number of files and folders that could not be deleted.
+     */
+    private static int deleteHistoryFiles(File folder) {
+        File[] files = folder.listFiles();
+        if (files == null) {
+            return 0;
+        }
+        int failed = 0;
+        for (File file : files) {
+            if (Files.isSymbolicLink(file.toPath())) {
+                continue;
+            }
+            if (file.isDirectory()) {
+                if (!file.getName().contains("@")) {
+                    continue;
+                }
+                File[] roomFiles = file.listFiles(File::isFile);
+                for (File roomFile : roomFiles != null ? roomFiles : new File[0]) {
+                    if (!roomFile.delete() && roomFile.exists()) {
+                        failed++;
+                    }
+                }
+            }
+            if (!file.delete() && file.exists()) {
+                failed++;
+            }
+        }
+        return failed;
+    }
+
     public void hideChatHistoryEnabled() {
         if (hideChatHistory.isSelected()) {
             int ok = JOptionPane.showConfirmDialog(this, Res.getString("message.delete.all.history"), Res.getString("title.confirmation"), JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
             if (ok == JOptionPane.YES_OPTION) {
                 hidePrevChatHistory.setEnabled(false);
                 hidePrevChatHistory.setSelected(false);
-                File[] files = SparkManager.getTranscriptDir().listFiles(File::isFile);
-                files = files != null ? files : new File[0];
-                for (File transcriptFile : files) {
-                    transcriptFile.delete();
-                }
+                int failed = deleteHistoryFiles(SparkManager.getTranscriptDir());
+                Log.debug("Deleted all chat history; " + failed + " file(s) could not be deleted.");
             }
         } else {
             hidePrevChatHistory.setEnabled(true);
