@@ -45,6 +45,7 @@ import static org.jivesoftware.spark.ui.preview.NetworkAddressPreview.insertAddr
 public class MessageEntry extends TimeStampedEntry implements DeliveryStatus.Tracked
 {
     public static final String DIRECTIVE_CHARS = "*_~`";
+    private static final String ACTION_PREFIX = "/me ";
     /**
      * Default background color (white/transparent)
      */
@@ -117,6 +118,23 @@ public class MessageEntry extends TimeStampedEntry implements DeliveryStatus.Tra
      */
     public String getMessage() {
         return message;
+    }
+
+    /**
+     * Checks if this message is an action, such as <tt>/me waves</tt>: a body that starts with exactly <tt>/me </tt>
+     * (XEP-0245). An action describes what its sender does, and is shown with the sender's name in place of
+     * <tt>/me</tt>.
+     */
+    public boolean isAction() {
+        return message != null && message.startsWith(ACTION_PREFIX);
+    }
+
+    /**
+     * Get what the sender does, if this message is an {@link #isAction() action}: its text without the leading
+     * <tt>/me </tt>. Returns the whole text for other messages.
+     */
+    public String getActionText() {
+        return isAction() ? message.substring(ACTION_PREFIX.length()) : message;
     }
 
     /**

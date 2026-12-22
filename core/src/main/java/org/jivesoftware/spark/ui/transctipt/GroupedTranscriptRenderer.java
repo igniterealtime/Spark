@@ -137,6 +137,13 @@ final class GroupedTranscriptRenderer implements TranscriptRenderer {
             closeParagraph(doc, start, textStyle, header);
         }
 
+        if (entry.isAction()) {
+            renderAction(window, entry, textStyle, highlight);
+            if (entry.getDeliveryStatus() != DeliveryStatus.NONE) {
+                insertDeliveryStatus(doc, entry, textStyle, mix(fg, bg, 0.45f), accentColor());
+            }
+            return;
+        }
         List<MessageBlock> blocks = MessageBlock.parse(entry.message);
         for (MessageBlock block : blocks) {
             switch (block.getType()) {
@@ -183,6 +190,29 @@ final class GroupedTranscriptRenderer implements TranscriptRenderer {
         }
         if (entry.getDeliveryStatus() != DeliveryStatus.NONE && !blocks.isEmpty()) {
             insertDeliveryStatus(doc, entry, textStyle, mix(fg, bg, 0.45f), accentColor());
+        }
+    }
+
+    /**
+     * Adds an action (<tt>/me waves</tt>) as the sender's own text, as XEP-0245 recommends: an asterisk and the name of
+     * the sender, followed by what they do in italics (<tt>* Guus waves</tt>).
+     */
+    private static void renderAction(TranscriptWindow window, MessageEntry entry, MutableAttributeSet textStyle, Color highlight) throws BadLocationException {
+        StyledDocument doc = window.getStyledDocument();
+        MutableAttributeSet actionStyle = new SimpleAttributeSet(textStyle);
+        StyleConstants.setItalic(actionStyle, true);
+        MutableAttributeSet nameStyle = new SimpleAttributeSet(actionStyle);
+        StyleConstants.setForeground(nameStyle, entry.prefixColor);
+        MutableAttributeSet text = paragraphStyle(doc);
+        setBackground(text, highlight);
+        String[] lines = entry.getActionText().split("\\r?\\n", -1);
+        for (int i = 0; i < lines.length; i++) {
+            int start = doc.getLength();
+            if (i == 0) {
+                doc.insertString(start, "* " + entry.prefix + " ", nameStyle);
+            }
+            entry.insertSpans(window, lines[i], actionStyle);
+            closeParagraph(doc, start, textStyle, text);
         }
     }
 
