@@ -1,5 +1,5 @@
 /**
- * Copyright (C) 2004-2011 Jive Software. All rights reserved.
+ * Copyright (C) 2004-2011 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -75,12 +75,10 @@ public class VCardPanel extends JPanel {
 
         VCard vcard = SparkManager.getVCardManager().getVCard(jid);
         if (vcard == null) {
-            // Do nothing.
             return;
         }
 
         ImageIcon icon = null;
-
         byte[] bytes = vcard.getAvatar();
         if (bytes != null && bytes.length > 0) {
             try {
@@ -90,12 +88,10 @@ public class VCardPanel extends JPanel {
                     newImage = newImage.getScaledInstance(-1, Sizes.Avatar.VCARD, Image.SCALE_SMOOTH);
                 }
                 icon = new ImageIcon(newImage);
-            }
-            catch (Exception e) {
+            } catch (Exception e) {
                 Log.error("Unable to fetch image in vcard!", e);
             }
-        }
-        else {
+        } else {
             icon = SparkRes.getImageIcon(SparkRes.Icon.DEFAULT_AVATAR_64x64_IMAGE);
         }
 
@@ -106,63 +102,60 @@ public class VCardPanel extends JPanel {
 
         buildUI(vcard);
     }
-    
-    
+
     private void buildAvatarHover() {
         _avatarHoverWindow.addMouseListener(new MouseAdapter() {
             @Override
-			public void mouseExited(MouseEvent e) {
+            public void mouseExited(MouseEvent e) {
                 showAvatarBig(false, null);
-
             }
         });
     }
 
     private void showAvatarBig(boolean bool, VCard vcard) {
-        if (bool && !_avatarHoverWindow.isVisible()) {
-            _avatarHoverWindow.setLocation(avatarImage.getLocationOnScreen().x+2,avatarImage.getLocationOnScreen().y+2);
-            _avatarHoverWindow.setVisible(true);
-            ImageIcon icon = null;
-            JLabel label = new JLabel();
-            _avatarHoverWindow.add(label);
-            byte[] bytes = vcard.getAvatar();
-            Image newImage;
-            if (bytes != null && bytes.length > 0) {
-                try {
-                    icon = new ImageIcon(bytes);
-                    newImage = icon.getImage();
-                    if (icon.getIconHeight() > Sizes.Avatar.HOVER_BIG || icon.getIconWidth() > Sizes.Avatar.HOVER_BIG) {
-                        newImage = newImage.getScaledInstance(-1, Sizes.Avatar.HOVER_BIG, Image.SCALE_SMOOTH);
-                    }
-                    icon = new ImageIcon(newImage);
-
-                } catch (Exception e1) {
-                    Log.error("Unable to process vcard avatar", e1);
-                }
-
-            } else {
-                icon = SparkRes.getImageIcon(SparkRes.Icon.DEFAULT_AVATAR_32x32_IMAGE);
-            }
-
-            label.setIcon(icon);
-            _avatarHoverWindow.pack();
-            _avatarHoverWindow.invalidate();
-            _avatarHoverWindow.validate();
-            _avatarHoverWindow.repaint();
-        } else {
+        if (!bool || _avatarHoverWindow.isVisible()) {
             _avatarHoverWindow.setVisible(false);
+            return;
         }
+        _avatarHoverWindow.setLocation(avatarImage.getLocationOnScreen().x + 2, avatarImage.getLocationOnScreen().y + 2);
+        _avatarHoverWindow.setVisible(true);
+        ImageIcon icon = null;
+        JLabel label = new JLabel();
+        _avatarHoverWindow.add(label);
+        byte[] bytes = vcard.getAvatar();
+        if (bytes != null && bytes.length > 0) {
+            try {
+                icon = new ImageIcon(bytes);
+                Image newImage = icon.getImage();
+                if (icon.getIconHeight() > Sizes.Avatar.HOVER_BIG || icon.getIconWidth() > Sizes.Avatar.HOVER_BIG) {
+                    newImage = newImage.getScaledInstance(-1, Sizes.Avatar.HOVER_BIG, Image.SCALE_SMOOTH);
+                }
+                icon = new ImageIcon(newImage);
+            } catch (Exception e1) {
+                Log.error("Unable to process vcard avatar", e1);
+            }
+        } else {
+            icon = SparkRes.getImageIcon(SparkRes.Icon.DEFAULT_AVATAR_32x32_IMAGE);
+        }
+
+        label.setIcon(icon);
+        _avatarHoverWindow.pack();
+        _avatarHoverWindow.invalidate();
+        _avatarHoverWindow.validate();
+        _avatarHoverWindow.repaint();
     }
 
     private void buildUI(final VCard vcard) {
         avatarImage.addMouseListener(new MouseAdapter() {
             @Override
-			public void mouseClicked(MouseEvent mouseEvent) {
+            public void mouseClicked(MouseEvent mouseEvent) {
                 if (mouseEvent.getClickCount() == 2) {
                     SparkManager.getVCardManager().viewProfile(jid, avatarImage);
                 }
             }
-            final Timer timer = new Timer(500, actionEvent -> showAvatarBig(true, vcard) );
+
+            final Timer timer = new Timer(500, actionEvent -> showAvatarBig(true, vcard));
+
             @Override
             public void mouseEntered(MouseEvent e) {
                 super.mouseEntered(e);
@@ -183,8 +176,7 @@ public class VCardPanel extends JPanel {
         usernameLabel.setForeground(colorOfContact(jid));
         if (ModelUtil.hasLength(fullName)) {
             usernameLabel.setText(fullName);
-        }
-        else {
+        } else {
             String displayName = SparkManager.getUserManager().getDisplayName(jid);
             usernameLabel.setText(displayName);
         }
@@ -214,18 +206,18 @@ public class VCardPanel extends JPanel {
         final JLabel emailTime = new JLabel(unselectedText);
         emailTime.addMouseListener(new MouseAdapter() {
             @Override
-			public void mouseClicked(MouseEvent e) {
+            public void mouseClicked(MouseEvent e) {
                 startEmailClient(emailAddress);
             }
 
             @Override
-			public void mouseEntered(MouseEvent e) {
+            public void mouseEntered(MouseEvent e) {
                 emailTime.setText(hoverText);
                 setCursor(HAND_CURSOR);
             }
 
             @Override
-			public void mouseExited(MouseEvent e) {
+            public void mouseExited(MouseEvent e) {
                 emailTime.setText(unselectedText);
                 setCursor(DEFAULT_CURSOR);
             }
@@ -235,12 +227,12 @@ public class VCardPanel extends JPanel {
     }
 
     private void startEmailClient(String emailAddress) {
-   		try {
-			Desktop.getDesktop().mail(new URI("mailto:" + emailAddress));
-		} catch (IOException e) {
-			Log.error("Can't open Mailer", e);
-		} catch (URISyntaxException e) {
-			Log.error("URI Wrong", e);
-		}
+        try {
+            Desktop.getDesktop().mail(new URI("mailto:" + emailAddress));
+        } catch (IOException e) {
+            Log.error("Can't open Mailer", e);
+        } catch (URISyntaxException e) {
+            Log.error("URI Wrong", e);
+        }
     }
 }
