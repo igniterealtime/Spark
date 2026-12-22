@@ -20,8 +20,10 @@ import org.junit.Test;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JViewport;
+import javax.swing.SwingUtilities;
 import java.awt.Dimension;
 import java.awt.Point;
+import java.lang.reflect.InvocationTargetException;
 
 import static org.junit.Assert.assertEquals;
 
@@ -29,6 +31,21 @@ import static org.junit.Assert.assertEquals;
  * Tests that {@link BottomPinner} keeps a scrolled view at its bottom when its size changes.
  */
 public class BottomPinnerTest {
+
+    /**
+     * Runs a test on the event dispatch thread, as Swing requires, so that it does not race with the events that
+     * Swing handles there. A failed assertion is passed on as it is, so that its message is reported.
+     */
+    private static void onEdt(Runnable test) throws Exception {
+        try {
+            SwingUtilities.invokeAndWait(test);
+        } catch (InvocationTargetException e) {
+            if (e.getCause() instanceof Error) {
+                throw (Error) e.getCause();
+            }
+            throw e;
+        }
+    }
 
     /**
      * Creates a scroll pane of the given height around a view of 1000 pixels high, with a pinner installed.
@@ -63,50 +80,56 @@ public class BottomPinnerTest {
      * A view that was scrolled to its bottom stays there when the viewport gets smaller.
      */
     @Test
-    public void staysAtBottomWhenShrinking() {
-        // Setup test fixture.
-        JScrollPane pane = scrollPane(300);
-        pane.getViewport().setViewPosition(new Point(0, 1000 - pane.getViewport().getExtentSize().height));
+    public void staysAtBottomWhenShrinking() throws Exception {
+        onEdt(() -> {
+            // Setup test fixture.
+            JScrollPane pane = scrollPane(300);
+            pane.getViewport().setViewPosition(new Point(0, 1000 - pane.getViewport().getExtentSize().height));
 
-        // Execute system under test.
-        resize(pane, 250);
+            // Execute system under test.
+            resize(pane, 250);
 
-        // Verify result.
-        assertEquals("The bottom of the view should still be visible after the viewport got smaller.", 1000, visibleBottom(pane));
+            // Verify result.
+            assertEquals("The bottom of the view should still be visible after the viewport got smaller.", 1000, visibleBottom(pane));
+        });
     }
 
     /**
      * A view that the user scrolled away from its bottom keeps its position when the viewport gets smaller.
      */
     @Test
-    public void keepsPositionAwayFromBottom() {
-        // Setup test fixture.
-        JScrollPane pane = scrollPane(300);
-        pane.getViewport().setViewPosition(new Point(0, 100));
+    public void keepsPositionAwayFromBottom() throws Exception {
+        onEdt(() -> {
+            // Setup test fixture.
+            JScrollPane pane = scrollPane(300);
+            pane.getViewport().setViewPosition(new Point(0, 100));
 
-        // Execute system under test.
-        resize(pane, 250);
+            // Execute system under test.
+            resize(pane, 250);
 
-        // Verify result.
-        assertEquals("A view scrolled away from its bottom should keep its position.", 100, pane.getViewport().getViewPosition().y);
+            // Verify result.
+            assertEquals("A view scrolled away from its bottom should keep its position.", 100, pane.getViewport().getViewPosition().y);
+        });
     }
 
     /**
      * A view at its bottom stays there when the view itself grows, as when text wraps in a narrower window.
      */
     @Test
-    public void staysAtBottomWhenViewGrows() {
-        // Setup test fixture.
-        JScrollPane pane = scrollPane(300);
-        pane.getViewport().setViewPosition(new Point(0, 1000 - pane.getViewport().getExtentSize().height));
-        JPanel view = (JPanel) pane.getViewport().getView();
+    public void staysAtBottomWhenViewGrows() throws Exception {
+        onEdt(() -> {
+            // Setup test fixture.
+            JScrollPane pane = scrollPane(300);
+            pane.getViewport().setViewPosition(new Point(0, 1000 - pane.getViewport().getExtentSize().height));
+            JPanel view = (JPanel) pane.getViewport().getView();
 
-        // Execute system under test.
-        view.setPreferredSize(new Dimension(100, 1200));
-        pane.getViewport().doLayout();
+            // Execute system under test.
+            view.setPreferredSize(new Dimension(100, 1200));
+            pane.getViewport().doLayout();
 
-        // Verify result.
-        assertEquals("The bottom of the view should still be visible after the view grew.", 1200, visibleBottom(pane));
+            // Verify result.
+            assertEquals("The bottom of the view should still be visible after the view grew.", 1200, visibleBottom(pane));
+        });
     }
 
     /**
@@ -114,19 +137,21 @@ public class BottomPinnerTest {
      * transcript shorter.
      */
     @Test
-    public void staysAtBottomWhenViewShrinksThenGrows() {
-        // Setup test fixture.
-        JScrollPane pane = scrollPane(300);
-        pane.getViewport().setViewPosition(new Point(0, 1000 - pane.getViewport().getExtentSize().height));
-        JPanel view = (JPanel) pane.getViewport().getView();
-        view.setPreferredSize(new Dimension(100, 800));
-        pane.getViewport().doLayout();
+    public void staysAtBottomWhenViewShrinksThenGrows() throws Exception {
+        onEdt(() -> {
+            // Setup test fixture.
+            JScrollPane pane = scrollPane(300);
+            pane.getViewport().setViewPosition(new Point(0, 1000 - pane.getViewport().getExtentSize().height));
+            JPanel view = (JPanel) pane.getViewport().getView();
+            view.setPreferredSize(new Dimension(100, 800));
+            pane.getViewport().doLayout();
 
-        // Execute system under test.
-        view.setPreferredSize(new Dimension(100, 1000));
-        pane.getViewport().doLayout();
+            // Execute system under test.
+            view.setPreferredSize(new Dimension(100, 1000));
+            pane.getViewport().doLayout();
 
-        // Verify result.
-        assertEquals("The bottom of the view should still be visible after it shrank and grew again.", 1000, visibleBottom(pane));
+            // Verify result.
+            assertEquals("The bottom of the view should still be visible after it shrank and grew again.", 1000, visibleBottom(pane));
+        });
     }
 }
