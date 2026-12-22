@@ -1,5 +1,5 @@
 /**
- * Copyright (C) 2004-2011 Jive Software. All rights reserved.
+ * Copyright (C) 2004-2011 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -18,10 +18,13 @@ package org.jivesoftware.sparkimpl.plugin.privacy.list;
 import org.jivesoftware.smack.SmackException;
 import org.jivesoftware.smack.XMPPException;
 import org.jivesoftware.smackx.privacy.PrivacyList;
+import org.jivesoftware.smackx.privacy.PrivacyListManager;
 import org.jivesoftware.smackx.privacy.packet.PrivacyItem;
 import org.jivesoftware.spark.util.log.Log;
+import org.jxmpp.jid.BareJid;
 import org.jivesoftware.sparkimpl.plugin.privacy.PrivacyManager;
 
+import javax.swing.SwingUtilities;
 import java.util.*;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -36,7 +39,17 @@ public class SparkPrivacyList {
     private final String _listName;
     private boolean _isActive;
     private boolean _isDefault;
-    private final List<PrivacyItem> _privacyItems = new LinkedList<>();
+    private final List<PrivacyItem> _privacyItems = new CopyOnWriteArrayList<>();
+    /**
+     * The items as the server applies them: those it last sent or accepted, including the items without a type, which
+     * are not shown for editing. Edits count only once the server accepted them. Replaced as a whole, never changed.
+     */
+    private volatile List<PrivacyItem> policy;
+    /**
+     * Counts the changes that the user made to the rules here, so that rules fetched from the server before one of
+     * them do not undo it. Changed on the event dispatch thread, where the rules are edited and saved.
+     */
+    private volatile int edits;
     private final PrivacyList _myPrivacyList;
     private final CopyOnWriteArrayList<SparkPrivacyItemListener> _listeners = new CopyOnWriteArrayList<>();
 
@@ -50,9 +63,12 @@ public class SparkPrivacyList {
 
     private void loadItems() {
        List<PrivacyItem> itemList = _myPrivacyList.getItems();
+       policy = toPolicy(itemList);
        for (PrivacyItem item: itemList)
        {
-           if (item.getValue() == null || item.getType() == null)
+           if (item.getType() == null)
+               continue;
+           else if (item.getValue() == null)
                removeItem(item);
            else
            _privacyItems.add(item);
@@ -151,16 +167,19 @@ public class SparkPrivacyList {
     }
 
     public void addItem (PrivacyItem item) {
+        edits++;
         _privacyItems.add(item);
         fireItemAdded(item);
     }
 
     public void removeItem(PrivacyItem item) {
+        edits++;
         _privacyItems.remove(item);
         fireItemRemoved(item);
     }
     
     public void removeItem(String name) {
+        edits++;
         List<PrivacyItem> tempList = new ArrayList<>( _privacyItems );
         for (PrivacyItem item: tempList)
         {
@@ -170,6 +189,13 @@ public class SparkPrivacyList {
                 fireItemRemoved(item);
             }
         }
+    }
+
+    /**
+     * Get the number of changes that the user made to the rules here; see {@link #replaceItems(List, int)}.
+     */
+    public int getEditCount() {
+        return edits;
     }
     
     /**
@@ -184,6 +210,107 @@ public class SparkPrivacyList {
      */
     public ArrayList<PrivacyItem> getPrivacyItems() {
         return new ArrayList<>( _privacyItems );
+    }
+
+    /**
+     * Replaces the items of this list with those that the server now has, after the list was changed elsewhere, such as
+     * by another client of the user.
+     */
+    public void replaceItems(List<PrivacyItem> items) {
+        replaceItems(items, edits);
+    }
+
+    /**
+     * Replaces the items of this list with those that the server had when they were fetched, which was when the user
+     * had made {@code editsSeen} changes here (see {@link #getEditCount()}). The policy that the check uses takes them
+     * at once. The rules shown for editing take them on the event dispatch thread, where they are edited and saved, so
+     * that a save never sends a list that is being replaced; and only if the user changed nothing since they were
+     * fetched, as the server did not have that change yet, and the save of it fetches the rules again.
+     */
+    public void replaceItems(List<PrivacyItem> items, int editsSeen) {
+        List<PrivacyItem> shown = new ArrayList<>();
+        for (PrivacyItem item : items) {
+            if (item.getType() != null && item.getValue() != null) {
+                shown.add(item);
+            }
+        }
+        policy = toPolicy(items);
+        Runnable replace = () -> {
+            if (edits != editsSeen) {
+                Log.debug("Not replacing the rules of privacy list '" + _listName + "' for editing, as they were changed here since they were fetched.");
+                return;
+            }
+            _privacyItems.clear();
+            _privacyItems.addAll(shown);
+        };
+        if (SwingUtilities.isEventDispatchThread()) {
+            replace.run();
+        } else {
+            SwingUtilities.invokeLater(replace);
+        }
+    }
+
+    /**
+     * Get all items of this list as the server applies them, including those that apply to everyone else: what the
+     * server last sent or accepted. Edits that were not saved, or that the server refused, do not count.
+     */
+    public List<PrivacyItem> getPolicyItems() {
+        return policy;
+    }
+
+    /**
+     * Get an unchangeable copy of the items that can apply to a contact: those without a type, and those with a type and
+     * a value.
+     */
+    private static List<PrivacyItem> toPolicy(List<PrivacyItem> items) {
+        List<PrivacyItem> policy = new ArrayList<>(items.size());
+        for (PrivacyItem item : items) {
+            if (item.getType() == null || item.getValue() != null) {
+                policy.add(item);
+            }
+        }
+        return Collections.unmodifiableList(policy);
+    }
+
+    /**
+     * Checks if privacy list items stop the user's presence from reaching a contact (XEP-0016). The first item, in
+     * order, that matches the contact and covers outgoing presence decides; when no item does, presence is sent.
+     *
+     * @param items the items of a privacy list, in any order.
+     * @param contact the bare address of the contact.
+     * @param groups the names of the roster groups that the contact is in.
+     * @param subscription the subscription of the contact in the roster: both, to, from or none.
+     */
+    public static boolean hidesPresenceFrom(Collection<PrivacyItem> items, BareJid contact, Collection<String> groups, String subscription) {
+        List<PrivacyItem> sorted = new ArrayList<>(items);
+        sorted.sort(Comparator.comparingLong(item -> item.getOrder().longValue()));
+        for (PrivacyItem item : sorted) {
+            if ((item.isFilterPresenceOut() || item.isFilterEverything()) && matches(item, contact, groups, subscription)) {
+                return !item.isAllow();
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Checks if a privacy list item applies to a contact. An item for an address matches the contact's bare address
+     * or domain; an item without a type matches everyone.
+     */
+    private static boolean matches(PrivacyItem item, BareJid contact, Collection<String> groups, String subscription) {
+        if (item.getType() == null) {
+            return true;
+        }
+        String value = item.getValue();
+        switch (item.getType()) {
+            case jid:
+                return value.equalsIgnoreCase(contact.toString()) || value.equalsIgnoreCase(contact.getDomain().toString());
+            case group:
+                return groups.contains(value);
+            case subscription:
+                return value.equals(subscription);
+            default:
+                return false;
+        }
     }
 
     /**
@@ -217,17 +344,23 @@ public class SparkPrivacyList {
      */
     public void save() {
         PrivacyItem item = new PrivacyItem(true, 999999);
+        // The list on the server ends with this item, in place of what it ended with before.
+        List<PrivacyItem> sent = new ArrayList<>(_privacyItems);
+        sent.add(item);
+        PrivacyManager privacy = PrivacyManager.getInstance();
+        privacy.beginSave();
         try {
-            _privacyItems.add(item);
-            PrivacyManager.getInstance().getPrivacyListManager().updatePrivacyList(getListName(), _privacyItems);
-            PrivacyManager.getInstance().getPrivacyListManager().getPrivacyList(_listName).getItems().remove(item);
+            PrivacyListManager manager = privacy.getPrivacyListManager();
+            manager.updatePrivacyList(getListName(), sent);
+            policy = toPolicy(sent);
+            manager.getPrivacyList(_listName).getItems().remove(item);
         } catch (InterruptedException ie) {
             Thread.currentThread().interrupt();
-            return;
         } catch (XMPPException | SmackException e) {
+            // The server keeps the items it had, and so does the policy that the check uses.
             Log.error("Could not save PrivacyList " + _listName, e);
         } finally {
-            _privacyItems.remove(item);
+            privacy.endSave(_listName);
         }
     }
 
