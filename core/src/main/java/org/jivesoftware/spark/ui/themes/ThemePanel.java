@@ -79,7 +79,10 @@ public class ThemePanel extends JPanel {
     /**
      * The layout that the message style box showed when the panel opened.
      */
-    private TranscriptRenderer initialTranscriptRenderer;
+    /**
+     * Whether the user picked a chat layout since the panel was filled, even the one that was shown already.
+     */
+    private boolean transcriptRendererChosen;
     private final JComboBox<String> emoticonBox = new JComboBox<>();
     private final JButton addEmoticonButton = new JButton();
 
@@ -261,6 +264,7 @@ public class ThemePanel extends JPanel {
 
         add(messageStyleLabel, new GridBagConstraints(0, 3, 1, 1, 0, 0, WEST, NONE, insets, 0, 0));
         add(messageStyleBox, new GridBagConstraints(1, 3, 2, 1, 1, 0, WEST, NONE, insets, 50, 0));
+        messageStyleBox.addActionListener(e -> transcriptRendererChosen = true);
         add(_lookAndFeelLabel, new GridBagConstraints(0, 4, 3, 1, 1, 0, WEST, NONE, insets, 50, 0));
         add(_lookAndFeel, new GridBagConstraints(1, 4, 1, 1, 1, 0, WEST, HORIZONTAL, insets, 50, 0));
         add(_lookAndFeelPreview, new GridBagConstraints(2, 4, 1, 1, 0, 0, WEST, NONE, insets, 0, 0));
@@ -330,8 +334,8 @@ public class ThemePanel extends JPanel {
         for (TranscriptRenderer renderer : transcriptRenderers) {
             messageStyleBox.addItem(renderer.getDisplayName());
         }
-        initialTranscriptRenderer = TranscriptRenderers.getSelected();
-        messageStyleBox.setSelectedIndex(transcriptRenderers.indexOf(initialTranscriptRenderer));
+        messageStyleBox.setSelectedIndex(transcriptRenderers.indexOf(TranscriptRenderers.getSelected()));
+        transcriptRendererChosen = false;
         contactListFontField.setValue(pref.getContactListFontSize());
         maxCurrentHistorySizeField.setValue(pref.getMaxCurrentHistorySize());
     }
@@ -373,11 +377,12 @@ public class ThemePanel extends JPanel {
     }
 
     /**
-     * Checks if the user picked another layout than the one shown when the panel opened. When the chosen layout is
-     * not available, the panel shows the default one; saving without a change must not replace the user's choice.
+     * Checks if the user picked a layout since the panel opened, even the one it showed already. When the chosen layout
+     * is not available, the panel shows the default one: saving without picking one must not replace the user's
+     * choice, but picking the default one explicitly must.
      */
-    public boolean isTranscriptRendererChanged() {
-        return getTranscriptRenderer() != initialTranscriptRenderer;
+    public boolean isTranscriptRendererChosen() {
+        return transcriptRendererChosen;
     }
 
     /**

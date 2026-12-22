@@ -86,7 +86,7 @@ public class ThemePreference implements Preference {
         pref.setChatRoomFontSize(panel.getThemePanel().getChatRoomFontSize());
         pref.setContactListFontSize(panel.getThemePanel().getContactListFontSize());
         pref.setMaxCurrentHistorySize(panel.getThemePanel().getMaxCurrentHistorySize());
-        if (panel.getThemePanel().isTranscriptRendererChanged()) {
+        if (panel.getThemePanel().isTranscriptRendererChosen()) {
             TranscriptRenderer transcriptRenderer = panel.getThemePanel().getTranscriptRenderer();
             pref.setTranscriptRendererId(transcriptRenderer.getId());
             TranscriptWindow.applySelectedRenderer();
