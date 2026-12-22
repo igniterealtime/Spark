@@ -197,4 +197,42 @@ public class MessageBlockTest {
         // Verify result.
         assertTrue("Null text should not produce any blocks.", result.isEmpty());
     }
+
+    /**
+     * Quotation markers separated by a space nest just like adjacent ones, as XEP-0393 trims one whitespace character
+     * after each marker before it parses the quotation's content.
+     */
+    @Test
+    public void spacedQuoteMarkersNest() {
+        // Setup test fixture.
+        String text = "> > inner\n> outer";
+
+        // Execute system under test.
+        List<MessageBlock> result = MessageBlock.parse(text);
+
+        // Verify result.
+        assertEquals("The two quotation levels should form two blocks.", 2, result.size());
+        assertEquals("'> > inner' should be quoted two levels deep.", 2, result.get(0).getDepth());
+        assertEquals("Both markers should be removed from the nested line.", asList("inner"), result.get(0).getLines());
+        assertEquals("'> outer' should be quoted one level deep.", 1, result.get(1).getDepth());
+        assertEquals("The marker should be removed from the outer line.", asList("outer"), result.get(1).getLines());
+    }
+
+    /**
+     * Text that consists of nothing but an empty code block still yields a block, so that a message is never shown
+     * without any content.
+     */
+    @Test
+    public void onlyEmptyCodeBlockIsText() {
+        // Setup test fixture.
+        String text = "```\n```";
+
+        // Execute system under test.
+        List<MessageBlock> result = MessageBlock.parse(text);
+
+        // Verify result.
+        assertEquals("The text should form one block.", 1, result.size());
+        assertEquals("The block should be plain text.", MessageBlock.Type.TEXT, result.get(0).getType());
+        assertEquals("The text should be kept as it is.", asList("```", "```"), result.get(0).getLines());
+    }
 }
