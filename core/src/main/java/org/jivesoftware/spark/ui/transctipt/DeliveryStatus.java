@@ -34,6 +34,12 @@ public enum DeliveryStatus {
     PENDING("message.status.pending"),
 
     /**
+     * The message could not be sent, or was returned with an error. It is ordered before {@link #SENT} so that a
+     * displayed marker does not apply to it, but a later receipt or marker for the message itself still does.
+     */
+    FAILED("message.status.failed"),
+
+    /**
      * The message was handed to the server.
      */
     SENT("message.status.sent"),
@@ -89,6 +95,9 @@ public enum DeliveryStatus {
      * not {@link #NONE}. Unknown ids are ignored, and statuses never move backward. As a displayed marker means that
      * all messages up to that point were displayed, {@link #DISPLAYED} also applies to every message before the one it
      * names that was at least {@link #SENT}. A message that is still {@link #PENDING} never left this client.
+     * {@link #FAILED} applies only to a message that is pending or sent: once a message was delivered, a later error
+     * does not undo that. Only {@link #DELIVERED} or {@link #DISPLAYED} replaces it, as only the contact can show that
+     * the message arrived after all.
      *
      * @param entries the entries of the conversation, oldest first. Entries that are not {@link Tracked} are skipped.
      * @param messageId the stanza id of the message that the update refers to.
@@ -125,7 +134,16 @@ public enum DeliveryStatus {
                 DeliveryStatus current = tracked.getDeliveryStatus();
                 // An earlier message that never left this client (its sending failed) was not displayed either.
                 boolean eligible = isTarget ? current != NONE : current.compareTo(SENT) >= 0;
-                if (eligible && current.compareTo(status) < 0) {
+                boolean forward;
+                if (status == FAILED) {
+                    forward = current == PENDING || current == SENT;
+                } else if (current == FAILED) {
+                    // Only the contact can show that a failed message arrived after all; a late 'sent' cannot.
+                    forward = status == DELIVERED || status == DISPLAYED;
+                } else {
+                    forward = current.compareTo(status) < 0;
+                }
+                if (eligible && forward) {
                     tracked.setDeliveryStatus(status);
                     changed = true;
                 }

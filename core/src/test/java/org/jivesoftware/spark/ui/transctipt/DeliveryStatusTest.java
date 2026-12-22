@@ -176,4 +176,89 @@ public class DeliveryStatusTest {
         assertEquals("The named message should be displayed.", DeliveryStatus.DISPLAYED, sent.status);
         assertEquals("A message that never left this client should stay pending.", DeliveryStatus.PENDING, failed.status);
     }
+
+    /**
+     * An error for a sent message marks only that message as failed.
+     */
+    @Test
+    public void failedMarksOnlyNamedSentMessage() {
+        // Setup test fixture.
+        Entry earlier = new Entry("a", DeliveryStatus.SENT);
+        Entry bounced = new Entry("b", DeliveryStatus.SENT);
+        List<Entry> entries = asList(earlier, bounced);
+
+        // Execute system under test.
+        boolean changed = DeliveryStatus.update(entries, "b", DeliveryStatus.FAILED);
+
+        // Verify result.
+        assertTrue("Marking a sent message as failed should be reported as a change.", changed);
+        assertEquals("The bounced message should be failed.", DeliveryStatus.FAILED, bounced.status);
+        assertEquals("An earlier message should not be affected by the error of another.", DeliveryStatus.SENT, earlier.status);
+    }
+
+    /**
+     * An error does not undo a delivery that the contact already confirmed.
+     */
+    @Test
+    public void failedDoesNotUndoDelivered() {
+        // Setup test fixture.
+        Entry delivered = new Entry("a", DeliveryStatus.DELIVERED);
+
+        // Execute system under test.
+        boolean changed = DeliveryStatus.update(asList(delivered), "a", DeliveryStatus.FAILED);
+
+        // Verify result.
+        assertFalse("An error for a delivered message should be ignored.", changed);
+        assertEquals("The message should stay delivered.", DeliveryStatus.DELIVERED, delivered.status);
+    }
+
+    /**
+     * A receipt for a message that was marked as failed shows that it was delivered after all.
+     */
+    @Test
+    public void receiptOverridesFailed() {
+        // Setup test fixture.
+        Entry message = new Entry("a", DeliveryStatus.FAILED);
+
+        // Execute system under test.
+        boolean changed = DeliveryStatus.update(asList(message), "a", DeliveryStatus.DELIVERED);
+
+        // Verify result.
+        assertTrue("A receipt for a failed message should be reported as a change.", changed);
+        assertEquals("The message should be delivered.", DeliveryStatus.DELIVERED, message.status);
+    }
+
+    /**
+     * A displayed marker for a later message does not apply to an earlier message that failed.
+     */
+    @Test
+    public void displayedSkipsEarlierFailedMessage() {
+        // Setup test fixture.
+        Entry failed = new Entry("a", DeliveryStatus.FAILED);
+        Entry sent = new Entry("b", DeliveryStatus.SENT);
+        List<Entry> entries = asList(failed, sent);
+
+        // Execute system under test.
+        DeliveryStatus.update(entries, "b", DeliveryStatus.DISPLAYED);
+
+        // Verify result.
+        assertEquals("The named message should be displayed.", DeliveryStatus.DISPLAYED, sent.status);
+        assertEquals("A message that failed should stay failed.", DeliveryStatus.FAILED, failed.status);
+    }
+
+    /**
+     * A 'sent' update that arrives after an error for the same message does not hide the failure.
+     */
+    @Test
+    public void sentDoesNotUndoFailed() {
+        // Setup test fixture.
+        Entry message = new Entry("a", DeliveryStatus.FAILED);
+
+        // Execute system under test.
+        boolean changed = DeliveryStatus.update(asList(message), "a", DeliveryStatus.SENT);
+
+        // Verify result.
+        assertFalse("A late 'sent' update for a failed message should be ignored.", changed);
+        assertEquals("The message should stay failed.", DeliveryStatus.FAILED, message.status);
+    }
 }
