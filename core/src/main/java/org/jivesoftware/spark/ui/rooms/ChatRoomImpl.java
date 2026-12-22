@@ -313,6 +313,9 @@ public class ChatRoomImpl extends ChatRoom {
         }
         catch (Exception ex) {
             Log.error("Error sending message", ex);
+            if (trackDelivery) {
+                getTranscriptWindow().setDeliveryStatus(message.getStanzaId(), DeliveryStatus.FAILED);
+            }
         }
     }
 
@@ -457,6 +460,8 @@ public class ChatRoomImpl extends ChatRoom {
                     Message message = msgBuilder.build();
                     if ( message.getError() != null )
                     {
+                        boolean failed = getTranscriptWindow().setDeliveryStatus(message.getStanzaId(), DeliveryStatus.FAILED);
+                        Log.debug("Error " + message.getError().getCondition() + " from " + message.getFrom() + " for message " + message.getStanzaId() + (failed ? ": marked as not delivered." : ": no pending or sent message with that id."));
                         if ( message.getError().getCondition() == StanzaError.Condition.item_not_found )
                         {
                             Roster roster = SparkManager.getRoster();

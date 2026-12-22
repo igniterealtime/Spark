@@ -16,6 +16,7 @@
 package org.jivesoftware.spark.ui.transctipt;
 
 import javax.swing.Icon;
+import javax.swing.UIManager;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Component;
@@ -23,11 +24,13 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.geom.Ellipse2D;
+import java.awt.geom.Line2D;
 import java.awt.geom.Path2D;
 
 /**
  * Shows the delivery status of a sent message: a clock while it is being sent, then check marks: one when sent, two
- * when delivered, and two in an accent color when displayed. The icon reads the status of its message whenever it is painted, so that a status change only
+ * when delivered, and two in an accent color when displayed. A message that failed shows an exclamation mark in the
+ * error color of the look and feel. The icon reads the status of its message whenever it is painted, so that a status change only
  * needs a repaint of the transcript, not a change of its document.
  */
 public final class DeliveryStatusIcon implements Icon {
@@ -75,6 +78,12 @@ public final class DeliveryStatusIcon implements Icon {
                 drawClock(g2, x, y);
                 return;
             }
+            if (status == DeliveryStatus.FAILED) {
+                Color error = UIManager.getColor("Error.foreground");
+                g2.setColor(error != null ? error : Color.RED);
+                drawExclamation(g2, x, y);
+                return;
+            }
             g2.draw(checkMark(x, y));
             if (status != DeliveryStatus.SENT) {
                 g2.draw(checkMark(x + height * 0.4, y));
@@ -98,6 +107,18 @@ public final class DeliveryStatusIcon implements Icon {
         hands.lineTo(cx, cy);
         hands.lineTo(cx + d * 0.22, cy);
         g2.draw(hands);
+    }
+
+    /**
+     * Draws an exclamation mark in a circle, the sign of a message that failed, with its left edge at the given position.
+     */
+    private void drawExclamation(Graphics2D g2, double x, double y) {
+        double d = height * 0.8;
+        double cx = x + 1 + d / 2;
+        double cy = y + height * 0.5;
+        g2.draw(new Ellipse2D.Double(cx - d / 2, cy - d / 2, d, d));
+        g2.draw(new Line2D.Double(cx, cy - d * 0.25, cx, cy + d * 0.05));
+        g2.draw(new Line2D.Double(cx, cy + d * 0.25, cx, cy + d * 0.25));
     }
 
     /**
