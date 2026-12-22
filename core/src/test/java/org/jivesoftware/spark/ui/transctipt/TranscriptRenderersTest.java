@@ -159,4 +159,20 @@ public class TranscriptRenderersTest {
         // Verify result.
         assertSame("The default layout should still be found.", fallback, TranscriptRenderers.find("classic"));
     }
+
+    /**
+     * An identifier with surrounding whitespace is refused, as the stored choice is compared without it and would
+     * never find the layout again.
+     */
+    @Test
+    public void registerRejectsIdWithSurroundingWhitespace() {
+        // Setup test fixture.
+        TranscriptRenderer padded = new PluginRenderer("bubbles ");
+
+        // Execute system under test.
+        assertThrows("Registering a layout with identifier 'bubbles ' should be refused.", IllegalArgumentException.class, () -> TranscriptRenderers.register(padded));
+
+        // Verify result.
+        assertFalse("A refused layout should not be listed.", TranscriptRenderers.getAll().contains(padded));
+    }
 }
