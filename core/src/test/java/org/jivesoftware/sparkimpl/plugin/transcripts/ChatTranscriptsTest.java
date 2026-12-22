@@ -28,6 +28,7 @@ import java.util.Date;
 import java.util.List;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 
 /**
@@ -192,5 +193,52 @@ public class ChatTranscriptsTest {
         List<HistoryMessage> read = ChatTranscripts.getTranscript(file).getMessages();
         assertEquals("The message without a date should be written and read back.", 1, read.size());
         assertNull("The message read back should have no date.", read.get(0).getDate());
+    }
+
+    /**
+     * A nickname that would make the 3.0.2 name of a private chat point to the history of a contact gives no old name,
+     * so that the contact's history is neither shown in, nor deleted with, that private chat.
+     */
+    @Test
+    public void oldNamePointingToAnotherHistoryIsNotUsed() {
+        // Setup test fixture.
+        File directory = folder.getRoot();
+
+        // Execute system under test.
+        File legacy = ChatTranscripts.findLegacyFile(directory, JidCreate.entityFullFromOrThrowUnchecked("room@conference.example.org/../alice@example.org"), ".xml");
+
+        // Verify result.
+        assertNull("A private chat's old name that points to a contact's history should not be used.", legacy);
+    }
+
+    /**
+     * The 3.0.2 name of a contact's history is a file directly in the transcripts folder.
+     */
+    @Test
+    public void oldNameOfContactIsInTheFolder() {
+        // Setup test fixture.
+        File directory = folder.getRoot();
+
+        // Execute system under test.
+        File legacy = ChatTranscripts.findLegacyFile(directory, JidCreate.entityBareFromOrThrowUnchecked("jos\u00e9@example.org"), ".xml");
+
+        // Verify result.
+        assertEquals("The old name of a contact's history should be used as Spark 3.0.2 wrote it.", new File(directory, "jos\u00e9@example.org.xml"), legacy);
+    }
+
+    /**
+     * A write that fails reports so, so that the messages are not taken as saved.
+     */
+    @Test
+    public void failedWriteReportsFailure() throws IOException {
+        // Setup test fixture.
+        File notAFolder = folder.newFile("not-a-folder");
+        File file = new File(notAFolder, "alice@example.org.xml");
+
+        // Execute system under test.
+        boolean written = ChatTranscripts.writeToFile(file, Collections.singletonList(message("Lost")), true);
+
+        // Verify result.
+        assertFalse("Writing into a folder that cannot exist should report a failure.", written);
     }
 }

@@ -702,6 +702,11 @@ public class ChatRoomImpl extends ChatRoom {
 
             EntityBareJid myJID = SparkManager.getSessionManager().getUserBareAddress();
     		for (HistoryMessage message : chatTranscript.getMessages()) {
+                // A damaged or hand-edited history file may hold a message without these, which cannot be shown.
+                if (message.getDate() == null || message.getFrom() == null) {
+                    Log.debug("Not showing a history message of " + getBareJid() + " without a date or sender.");
+                    continue;
+                }
                 BareJid otherJID = message.getFrom().asBareJid();
                 String displayName = SparkManager.getUserManager().getDisplayName(otherJID);
                 String messageBody = message.getBody();

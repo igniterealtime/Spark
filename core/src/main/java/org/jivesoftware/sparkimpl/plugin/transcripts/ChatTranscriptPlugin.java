@@ -50,6 +50,7 @@ import org.jivesoftware.spark.ui.ContactItem;
 import org.jivesoftware.spark.ui.ContactList;
 import org.jivesoftware.spark.ui.rooms.ChatRoomImpl;
 import org.jivesoftware.spark.util.UIComponentRegistry;
+import org.jivesoftware.spark.util.log.Log;
 import org.jivesoftware.sparkimpl.plugin.manager.Enterprise;
 import org.jivesoftware.sparkimpl.settings.local.LocalPreferences;
 import org.jivesoftware.sparkimpl.settings.local.SettingsManager;
@@ -201,8 +202,12 @@ public class ChatTranscriptPlugin implements ChatRoomListener {
             transcript.addHistoryMessage(history);
         }
         Message newLastKnownMessage = transcripts.get(transcripts.size() - 1);
+        // Only marked as saved once written, so that messages that could not be written are saved with the next ones.
+        if (!ChatTranscripts.saveToTranscript(jid, transcript)) {
+            Log.debug("Could not save " + transcript.getMessages().size() + " message(s) to the history of " + jid + "; trying again with the next save.");
+            return;
+        }
         lastMessage.put(jid, newLastKnownMessage);
-        ChatTranscripts.appendToTranscript(jid, transcript);
     }
 
     private void showStatusMessage(ContactItem item) {

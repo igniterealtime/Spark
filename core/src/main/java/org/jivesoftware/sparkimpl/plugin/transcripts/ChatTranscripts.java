@@ -63,12 +63,23 @@ public final class ChatTranscripts {
      * Appends the given ChatTranscript to the transcript file associated with a JID.
      */
     public static void appendToTranscript(EntityJid jid, ChatTranscript transcript) {
+        saveToTranscript(jid, transcript);
+    }
+
+    /**
+     * Appends the given ChatTranscript to the transcript file associated with a JID, as
+     * {@link #appendToTranscript(EntityJid, ChatTranscript)} does. Returns false if the messages could not be written,
+     * so that they can be saved again later; true when they were, or when history is not kept.
+     */
+    public static boolean saveToTranscript(EntityJid jid, ChatTranscript transcript) {
     	final File transcriptFile = getTranscriptFile(jid);
         if (Default.getBoolean(Default.HISTORY_DISABLED) || !Enterprise.containsFeature(Enterprise.HISTORY_TRANSCRIPTS_FEATURE)) {
-            return;
+            return true;
         }
     		// Write Full Transcript, appending the messages.
-    		writeToFile(transcriptFile, transcript.getMessages(), true);
+    		if (!writeToFile(transcriptFile, transcript.getMessages(), true)) {
+    		    return false;
+    		}
     		// Write to current history File
     		final File currentHistoryFile = getCurrentHistoryFile(jid);
     		// Only the file under the current name: the recent history under the 3.0.2 name stays where it is.
@@ -77,7 +88,9 @@ public final class ChatTranscripts {
     			tempTranscript.addHistoryMessage(message);
     		}
             int max = SettingsManager.getLocalPreferences().getMaxCurrentHistorySize();
+            // The full history holds the messages; the recent one is only a copy of its end.
             writeToFile(currentHistoryFile, tempTranscript.getNumberOfEntries(max), false);
+            return true;
     }
 
     /**
@@ -128,9 +141,9 @@ public final class ChatTranscripts {
 
     /**
      * Writes messages to a history file: appended to it, or as its whole content when {@code append} is false or the
-     * file cannot be appended to.
+     * file cannot be appended to. Returns false if writing failed.
      */
-    static void writeToFile(File transcriptFile, Collection<HistoryMessage> messages, boolean append) {
+    static boolean writeToFile(File transcriptFile, Collection<HistoryMessage> messages, boolean append) {
         final StringBuilder builder = new StringBuilder();
 
         final String one = " ";
@@ -163,8 +176,9 @@ public final class ChatTranscripts {
             }
             catch (IOException e) {
                 Log.error(e);
+                return false;
             }
-            return;
+            return true;
         }
         // Append to File
         try {
@@ -185,9 +199,11 @@ public final class ChatTranscripts {
             // Append to the end
             raf.write(builder.toString().getBytes(StandardCharsets.UTF_8));
             raf.close();
+            return true;
         }
         catch (IOException e) {
             Log.error(e);
+            return false;
         }
     }
 
@@ -241,21 +257,27 @@ public final class ChatTranscripts {
     }
 
     /**
-     * Get the history file of an address in a directory as Spark 3.0.2 named it, or null if that name points outside
-     * the directory. An address may contain '/' and "..", such as in a nickname in a group chat room, and Spark 3.0.2
-     * did not encode those.
+     * Get the history file of an address in a directory as Spark 3.0.2 named it, or null if that name points elsewhere
+     * than to the file's own folder: the directory itself for a bare address, and a folder per group chat room in it for
+     * a private chat in that room. An address may contain '/' and "..", such as in a nickname in a group chat room, and
+     * Spark 3.0.2 did not encode those, so such a name could point to the history of someone else, or outside the
+     * directory.
      */
     static File findLegacyFile(File directory, EntityJid jid, String suffix) {
         File legacyFile = new File(directory, jid.asUnescapedString() + suffix);
+        File folder = jid.hasNoResource() ? directory : new File(directory, jid.asBareJid().asUnescapedString());
         try {
-            if (legacyFile.getCanonicalPath().startsWith(directory.getCanonicalPath() + File.separator)) {
+            File canonicalDirectory = directory.getCanonicalFile();
+            File canonicalFolder = folder.getCanonicalFile();
+            boolean folderInDirectory = canonicalFolder.equals(canonicalDirectory) || canonicalDirectory.equals(canonicalFolder.getParentFile());
+            if (folderInDirectory && canonicalFolder.equals(legacyFile.getCanonicalFile().getParentFile())) {
                 return legacyFile;
             }
         } catch (IOException e) {
             Log.debug("Unable to resolve the 3.0.2 history file name of " + jid + ": " + e);
             return null;
         }
-        Log.debug("Not using the 3.0.2 history file name of " + jid + ", as it points outside the transcripts folder.");
+        Log.debug("Not using the 3.0.2 history file name of " + jid + ", as it points elsewhere than to its own folder.");
         return null;
     }
 
