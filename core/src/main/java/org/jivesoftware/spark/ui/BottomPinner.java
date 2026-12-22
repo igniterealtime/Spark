@@ -62,12 +62,23 @@ public final class BottomPinner implements ChangeListener {
         lastView = view;
         if (!resized) {
             // Only the position changed: the user scrolled, or the view was moved to show something.
-            atBottom = position.y + extent.height >= view.height - SLACK;
+            atBottom = isAtBottom(position, extent, view);
             return;
         }
         int bottom = Math.max(0, view.height - extent.height);
         if (atBottom && position.y != bottom) {
             viewport.setViewPosition(new Point(position.x, bottom));
+            return;
         }
+        // Swing may report an intermediate position before the new size, which made the view seem to have left its
+        // bottom. Take the settled position, so that the next change of size is judged correctly.
+        atBottom = isAtBottom(position, extent, view);
+    }
+
+    /**
+     * Checks if the lowest visible pixel is at, or close to, the bottom of the view.
+     */
+    private static boolean isAtBottom(Point position, Dimension extent, Dimension view) {
+        return position.y + extent.height >= view.height - SLACK;
     }
 }
