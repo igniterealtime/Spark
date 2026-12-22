@@ -22,11 +22,12 @@ import java.awt.Component;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import java.awt.geom.Ellipse2D;
 import java.awt.geom.Path2D;
 
 /**
- * Shows the delivery status of a sent message as check marks: one when sent, two when delivered, and two in an accent
- * color when displayed. The icon reads the status of its message whenever it is painted, so that a status change only
+ * Shows the delivery status of a sent message: a clock while it is being sent, then check marks: one when sent, two
+ * when delivered, and two in an accent color when displayed. The icon reads the status of its message whenever it is painted, so that a status change only
  * needs a repaint of the transcript, not a change of its document.
  */
 public final class DeliveryStatusIcon implements Icon {
@@ -41,7 +42,7 @@ public final class DeliveryStatusIcon implements Icon {
      * itself when the status changes (see {@link TranscriptWindow#setDeliveryStatus(String, DeliveryStatus)}).
      *
      * @param message the message whose status is shown.
-     * @param mutedColor the color of the check marks of a message that was sent or delivered.
+     * @param mutedColor the color of the clock and the check marks of a message that is not displayed yet.
      * @param accentColor the color of the check marks of a message that was displayed.
      * @param height the height of the icon, typically related to the font size of the transcript.
      */
@@ -62,7 +63,7 @@ public final class DeliveryStatusIcon implements Icon {
     @Override
     public void paintIcon(Component c, Graphics g, int x, int y) {
         DeliveryStatus status = message.getDeliveryStatus();
-        if (status.compareTo(DeliveryStatus.SENT) < 0) {
+        if (status == DeliveryStatus.NONE) {
             return;
         }
         Graphics2D g2 = (Graphics2D) g.create();
@@ -70,6 +71,10 @@ public final class DeliveryStatusIcon implements Icon {
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g2.setColor(status == DeliveryStatus.DISPLAYED ? accentColor : mutedColor);
             g2.setStroke(new BasicStroke(Math.max(1.2f, height / 9f), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            if (status == DeliveryStatus.PENDING) {
+                drawClock(g2, x, y);
+                return;
+            }
             g2.draw(checkMark(x, y));
             if (status != DeliveryStatus.SENT) {
                 g2.draw(checkMark(x + height * 0.4, y));
@@ -77,6 +82,22 @@ public final class DeliveryStatusIcon implements Icon {
         } finally {
             g2.dispose();
         }
+    }
+
+    /**
+     * Draws a small clock, the sign of a message that has not left this client yet, with its left edge at the given
+     * position.
+     */
+    private void drawClock(Graphics2D g2, double x, double y) {
+        double d = height * 0.7;
+        double cx = x + 1 + d / 2;
+        double cy = y + height * 0.55;
+        g2.draw(new Ellipse2D.Double(cx - d / 2, cy - d / 2, d, d));
+        Path2D hands = new Path2D.Double();
+        hands.moveTo(cx, cy - d * 0.3);
+        hands.lineTo(cx, cy);
+        hands.lineTo(cx + d * 0.22, cy);
+        g2.draw(hands);
     }
 
     /**

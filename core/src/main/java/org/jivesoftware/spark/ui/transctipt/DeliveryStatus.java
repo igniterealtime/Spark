@@ -29,9 +29,9 @@ public enum DeliveryStatus {
     NONE(null),
 
     /**
-     * The message is about to be sent.
+     * The message has not left this client yet: it is being sent, or sending it failed.
      */
-    PENDING(null),
+    PENDING("message.status.pending"),
 
     /**
      * The message was handed to the server.
