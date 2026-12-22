@@ -235,6 +235,12 @@ public class TranscriptWindow extends ChatArea implements ContextMenuListener
      */
     private synchronized void clearDocument() {
         super.clear();
+        // Clearing keeps the attributes of the first paragraph, such as the centering of a notice in one layout, which
+        // the next layout would otherwise apply to everything it adds.
+        StyledDocument doc = getStyledDocument();
+        SimpleAttributeSet plain = new SimpleAttributeSet();
+        plain.setResolveParent(doc.getStyle(StyleContext.DEFAULT_STYLE));
+        doc.setParagraphAttributes(0, 0, plain, true);
         lastRendered = null;
     }
 

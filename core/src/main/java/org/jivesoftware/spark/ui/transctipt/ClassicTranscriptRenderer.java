@@ -49,14 +49,15 @@ final class ClassicTranscriptRenderer implements TranscriptRenderer {
 
     @Override
     public void render(TranscriptWindow window, TranscriptWindowEntry entry, TranscriptWindowEntry previous) throws BadLocationException {
-        if (entry instanceof MessageEntry) {
+        Class<?> type = entry.getClass();
+        if (type == MessageEntry.class) {
             renderMessage(window, (MessageEntry) entry);
-        } else if (entry instanceof CustomTextEntry) {
+        } else if (type == CustomTextEntry.class) {
             renderNotice(window, (CustomTextEntry) entry);
-        } else if (entry instanceof StartOfDayEntry) {
+        } else if (type == StartOfDayEntry.class) {
             renderDay(window, (StartOfDayEntry) entry);
         } else {
-            // Horizontal lines, and entries defined by plugins, lay themselves out.
+            // Horizontal lines, and entries from plugins (including subclasses of the above), lay themselves out.
             entry.addInOwnLayout(window);
         }
     }

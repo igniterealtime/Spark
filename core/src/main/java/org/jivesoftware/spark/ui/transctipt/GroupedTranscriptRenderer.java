@@ -74,14 +74,15 @@ final class GroupedTranscriptRenderer implements TranscriptRenderer {
         if (doc.getLength() > 0 && !"\n".equals(doc.getText(doc.getLength() - 1, 1))) {
             doc.insertString(doc.getLength(), "\n", null);
         }
-        if (entry instanceof MessageEntry) {
+        Class<?> type = entry.getClass();
+        if (type == MessageEntry.class) {
             renderMessage(window, (MessageEntry) entry, previous);
-        } else if (entry instanceof CustomTextEntry) {
+        } else if (type == CustomTextEntry.class) {
             renderNotice(window, (CustomTextEntry) entry);
-        } else if (entry instanceof StartOfDayEntry) {
+        } else if (type == StartOfDayEntry.class) {
             renderDay(window, (StartOfDayEntry) entry);
         } else {
-            // Horizontal lines, and entries defined by plugins, lay themselves out.
+            // Horizontal lines, and entries from plugins (including subclasses of the above), lay themselves out.
             entry.addInOwnLayout(window);
         }
         // The empty paragraph at the end of the document copies the attributes of the one before it. Reset them, so
@@ -91,10 +92,11 @@ final class GroupedTranscriptRenderer implements TranscriptRenderer {
 
     /**
      * Checks whether a message continues the group of the message before it: same sender, sent within the
-     * {@link #GROUPING_PERIOD} after it.
+     * {@link #GROUPING_PERIOD} after it. Only a message that this layout drew can start a group; a subclass of
+     * {@link MessageEntry} draws itself.
      */
     static boolean isContinuation(MessageEntry entry, TranscriptWindowEntry previous) {
-        if (!(previous instanceof MessageEntry)) {
+        if (previous == null || previous.getClass() != MessageEntry.class) {
             return false;
         }
         MessageEntry prev = (MessageEntry) previous;
@@ -153,6 +155,8 @@ final class GroupedTranscriptRenderer implements TranscriptRenderer {
                     }
                     break;
                 case CODE:
+                    // A highlighted message tints its code too, so that the highlight shows even without a header.
+                    Color codeBackground = mix(fg, highlight != null ? highlight : bg, highlight != null ? 0.88f : 0.92f);
                     MutableAttributeSet codeStyle = entry.applyMessageStyle('`', textStyle);
                     List<String> lines = block.getLines();
                     for (int i = 0; i < lines.size(); i++) {
@@ -163,7 +167,7 @@ final class GroupedTranscriptRenderer implements TranscriptRenderer {
                         StyleConstants.setRightIndent(code, CODE_PADDING);
                         StyleConstants.setSpaceAbove(code, i == 0 ? 2 : 0);
                         StyleConstants.setSpaceBelow(code, i == lines.size() - 1 ? 2 : 0);
-                        code.addAttribute(DecoratedParagraphView.BACKGROUND, mix(fg, bg, 0.92f));
+                        code.addAttribute(DecoratedParagraphView.BACKGROUND, codeBackground);
                         closeParagraph(doc, start, codeStyle, code);
                     }
                     break;

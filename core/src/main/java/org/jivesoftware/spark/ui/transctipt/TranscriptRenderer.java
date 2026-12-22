@@ -27,7 +27,8 @@ import javax.swing.text.BadLocationException;
  * A renderer is free in how it shows the entries that it knows, such as {@link MessageEntry},
  * {@link CustomTextEntry} and {@link StartOfDayEntry}. It must add every other entry, including those that plugins
  * define, with {@link TranscriptWindowEntry#addInOwnLayout(org.jivesoftware.spark.ui.ChatArea)}, and it must end what
- * it adds with a line break, so that the next entry starts on a new line.
+ * it adds with a line break, so that the next entry starts on a new line. Subclasses of the built-in entries count as
+ * other entries: plugins use them to change how an entry looks, by overriding its {@code addTo} method.
  */
 public interface TranscriptRenderer {
 
