@@ -157,10 +157,21 @@ public class TranscriptWindow extends ChatArea implements ContextMenuListener
     }
 
     /**
-     * Adds an entry to the end of the document, using the current layout.
+     * Adds an entry to the end of the document, using the current layout. Should a layout other than the default one
+     * fail, the entry is added in the default layout instead, so that a faulty layout (for example, from a plugin)
+     * never makes a message disappear.
      */
     private synchronized void render(TranscriptWindowEntry entry) throws BadLocationException {
-        renderer.render(this, entry, lastRendered);
+        try {
+            renderer.render(this, entry, lastRendered);
+        } catch (RuntimeException e) {
+            TranscriptRenderer fallback = TranscriptRenderers.getDefault();
+            if (renderer == fallback) {
+                throw e;
+            }
+            Log.error("Chat layout '" + renderer.getId() + "' failed to show an entry of type " + entry.getClass().getName() + ". Showing it in the '" + fallback.getId() + "' layout instead.", e);
+            fallback.render(this, entry, lastRendered);
+        }
         lastRendered = entry;
     }
 
@@ -208,7 +219,13 @@ public class TranscriptWindow extends ChatArea implements ContextMenuListener
         }
         TranscriptRenderer selected = TranscriptRenderers.getSelected();
         for (TranscriptWindow window : current) {
-            if (!window.setTranscriptRenderer(selected)) {
+            try {
+                if (!window.setTranscriptRenderer(selected)) {
+                    continue;
+                }
+            } catch (RuntimeException e) {
+                // Let the other windows switch regardless.
+                Log.error("Could not show a transcript window in chat layout '" + selected.getId() + "'.", e);
                 continue;
             }
             ChatRoom room = (ChatRoom) SwingUtilities.getAncestorOfClass(ChatRoom.class, window);

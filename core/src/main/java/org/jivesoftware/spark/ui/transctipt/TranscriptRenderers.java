@@ -84,11 +84,15 @@ public final class TranscriptRenderers {
     /**
      * Makes a layout available. Open windows switch to it if it is the one that the user chose.
      *
-     * @throws IllegalArgumentException if a layout with the same identifier is already available.
+     * @throws IllegalArgumentException if the identifier is blank or has surrounding whitespace, or if a layout with
+     *                                  the same identifier is already available.
      */
     public static synchronized void register(TranscriptRenderer renderer) {
         Objects.requireNonNull(renderer);
-        Objects.requireNonNull(renderer.getId(), "A chat layout must have an identifier.");
+        String id = Objects.requireNonNull(renderer.getId(), "A chat layout must have an identifier.");
+        if (id.isBlank() || !id.equals(id.trim())) {
+            throw new IllegalArgumentException("A chat layout identifier must not be blank or have surrounding whitespace: '" + id + "'.");
+        }
         for (TranscriptRenderer existing : renderers) {
             if (existing.getId().equalsIgnoreCase(renderer.getId())) {
                 throw new IllegalArgumentException("A chat layout with identifier '" + renderer.getId() + "' is already registered.");

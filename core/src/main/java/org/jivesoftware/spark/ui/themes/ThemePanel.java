@@ -76,6 +76,10 @@ public class ThemePanel extends JPanel {
      * The layouts that the message style box offers, in the same order.
      */
     private List<TranscriptRenderer> transcriptRenderers;
+    /**
+     * The layout that the message style box showed when the panel opened.
+     */
+    private TranscriptRenderer initialTranscriptRenderer;
     private final JComboBox<String> emoticonBox = new JComboBox<>();
     private final JButton addEmoticonButton = new JButton();
 
@@ -326,7 +330,8 @@ public class ThemePanel extends JPanel {
         for (TranscriptRenderer renderer : transcriptRenderers) {
             messageStyleBox.addItem(renderer.getDisplayName());
         }
-        messageStyleBox.setSelectedIndex(transcriptRenderers.indexOf(TranscriptRenderers.getSelected()));
+        initialTranscriptRenderer = TranscriptRenderers.getSelected();
+        messageStyleBox.setSelectedIndex(transcriptRenderers.indexOf(initialTranscriptRenderer));
         contactListFontField.setValue(pref.getContactListFontSize());
         maxCurrentHistorySizeField.setValue(pref.getMaxCurrentHistorySize());
     }
@@ -365,6 +370,14 @@ public class ThemePanel extends JPanel {
     public TranscriptRenderer getTranscriptRenderer() {
         int index = messageStyleBox.getSelectedIndex();
         return index < 0 ? TranscriptRenderers.getDefault() : transcriptRenderers.get(index);
+    }
+
+    /**
+     * Checks if the user picked another layout than the one shown when the panel opened. When the chosen layout is
+     * not available, the panel shows the default one; saving without a change must not replace the user's choice.
+     */
+    public boolean isTranscriptRendererChanged() {
+        return getTranscriptRenderer() != initialTranscriptRenderer;
     }
 
     /**
