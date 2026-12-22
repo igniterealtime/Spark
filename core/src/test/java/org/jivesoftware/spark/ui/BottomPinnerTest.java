@@ -108,4 +108,25 @@ public class BottomPinnerTest {
         // Verify result.
         assertEquals("The bottom of the view should still be visible after the view grew.", 1200, visibleBottom(pane));
     }
+
+    /**
+     * A view at its bottom stays there when it first shrinks and then grows again, as when a redraw briefly makes a
+     * transcript shorter.
+     */
+    @Test
+    public void staysAtBottomWhenViewShrinksThenGrows() {
+        // Setup test fixture.
+        JScrollPane pane = scrollPane(300);
+        pane.getViewport().setViewPosition(new Point(0, 1000 - pane.getViewport().getExtentSize().height));
+        JPanel view = (JPanel) pane.getViewport().getView();
+        view.setPreferredSize(new Dimension(100, 800));
+        pane.getViewport().doLayout();
+
+        // Execute system under test.
+        view.setPreferredSize(new Dimension(100, 1000));
+        pane.getViewport().doLayout();
+
+        // Verify result.
+        assertEquals("The bottom of the view should still be visible after it shrank and grew again.", 1000, visibleBottom(pane));
+    }
 }
