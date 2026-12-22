@@ -112,7 +112,14 @@ final class ClassicTranscriptRenderer implements TranscriptRenderer {
         StyleConstants.setForeground(style, ACTION_COLOR);
         Document doc = chatArea.getDocument();
         doc.insertString(doc.getLength(), entry.getFormattedTimestamp() + entry.prefix + " ", style);
-        entry.insertSpans(chatArea, entry.getActionText(), style);
+        // One line at a time, as for other messages, so that styling never spans lines.
+        String[] lines = entry.getActionText().split("\n", -1);
+        for (int i = 0; i < lines.length; i++) {
+            if (i > 0) {
+                doc.insertString(doc.getLength(), "\n", style);
+            }
+            entry.insertSpans(chatArea, lines[i], style);
+        }
         doc.insertString(doc.getLength(), "\n", style);
     }
 
