@@ -16,6 +16,7 @@
 package org.jivesoftware.spark.ui.transctipt;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -68,7 +69,8 @@ public final class MessageBlock {
      * Splits message text into blocks. Trailing empty lines are dropped. An unclosed code block runs to the end of the
      * text. Two leniencies keep text from disappearing: a line that starts and ends with a fence (<tt>```ls -la```</tt>)
      * is a code block of one line, and an opening fence that is neither closed nor followed by any line is plain text.
-     * Code blocks without lines are left out.
+     * Code blocks without lines are left out, unless nothing else remains: then the text is one plain block, so that
+     * text with content never yields no blocks at all.
      */
     public static List<MessageBlock> parse(String text) {
         var result = new ArrayList<MessageBlock>();
@@ -110,6 +112,12 @@ public final class MessageBlock {
             }
             current.lines.add(depth > 0 ? stripQuoteMarkers(line, depth) : line);
         }
+        if (result.isEmpty() && end > 0) {
+            // Only empty code blocks: show the text as it is, rather than nothing at all.
+            current = new MessageBlock(Type.TEXT, 0);
+            current.lines.addAll(Arrays.asList(lines).subList(0, end));
+            result.add(current);
+        }
         return result;
     }
 
@@ -125,8 +133,10 @@ public final class MessageBlock {
      */
     private static int countQuoteMarkers(String line) {
         int depth = 0;
-        while (depth < line.length() && line.charAt(depth) == '>') {
+        int i = 0;
+        while (i < line.length() && line.charAt(i) == '>') {
             depth++;
+            i = skipQuoteMarker(line, i);
         }
         return depth;
     }
@@ -135,10 +145,24 @@ public final class MessageBlock {
      * Removes the quotation markers, and one space after them, from the start of the line.
      */
     private static String stripQuoteMarkers(String line, int depth) {
-        if (line.length() > depth && line.charAt(depth) == ' ') {
-            return line.substring(depth + 1);
+        int i = 0;
+        for (int level = 0; level < depth; level++) {
+            i = skipQuoteMarker(line, i);
         }
-        return line.substring(depth);
+        return line.substring(i);
+    }
+
+    /**
+     * Get the position after the quotation marker at the given position, and after the one whitespace character that
+     * may follow it. XEP-0393 trims that character before it parses the quotation's content, which can itself be a
+     * quotation: <tt>&gt; &gt; text</tt> is nested just like <tt>&gt;&gt; text</tt>.
+     */
+    private static int skipQuoteMarker(String line, int markerIndex) {
+        int i = markerIndex + 1;
+        if (i < line.length() && Character.isWhitespace(line.charAt(i))) {
+            i++;
+        }
+        return i;
     }
 
     /**
