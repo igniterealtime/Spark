@@ -45,6 +45,7 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 
 import static org.jivesoftware.spark.util.JidUtils.jidAsFileName;
 
@@ -274,11 +275,12 @@ public final class ChatTranscripts {
         String own = jid.hasNoResource() ? name : jid.getResourceOrThrow().toString();
         // A nickname with a path separator could point to the file of another participant in the same room. A full
         // history name ending as a recent history name could be the recent history of another chat, and the recent
-        // history name of a private chat could be the full history of another participant ("Bob" and "Bob_current").
+        // history name of a private chat could be the full history of another participant ("Bob" and "Bob_current"),
+        // also when the case differs, which names the same file where case is ignored.
         // A '%' could make the name equal, but for case, the current name of another contact, which is the same file
         // where case is ignored, as on Windows.
         if (!jid.hasNoResource() && (own.contains("/") || own.contains("\\") || suffix.equals("_current.xml"))
-            || suffix.equals(".xml") && name.endsWith("_current")
+            || suffix.equals(".xml") && name.toLowerCase(Locale.ROOT).endsWith("_current")
             || name.contains("%")) {
             Log.debug("Not using the 3.0.2 history file name of " + jid + ", as it could name the history of another chat.");
             return null;

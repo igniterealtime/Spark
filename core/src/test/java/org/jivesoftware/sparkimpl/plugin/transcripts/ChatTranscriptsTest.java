@@ -281,6 +281,23 @@ public class ChatTranscriptsTest {
     }
 
     /**
+     * A full history name that ends as a recent history name in another case gives no old name either, as it names the
+     * same file as that recent history where case is ignored.
+     */
+    @Test
+    public void oldFullNameEndingAsRecentNameInOtherCaseIsNotUsed() {
+        // Setup test fixture.
+        File directory = folder.getRoot();
+        EntityJid jid = JidCreate.entityFullFromOrThrowUnchecked("room@conference.example.org/bob_CURRENT");
+
+        // Execute system under test.
+        File full = ChatTranscripts.findLegacyFile(directory, jid, ".xml");
+
+        // Verify result.
+        assertNull("The old full history name that equals another participant's recent history name, but for case, should not be used.", full);
+    }
+
+    /**
      * Message text containing "]]>", which the writer escapes in a special way, is read back as it was written.
      */
     @Test
