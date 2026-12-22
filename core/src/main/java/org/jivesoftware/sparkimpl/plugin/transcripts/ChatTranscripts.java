@@ -1,5 +1,5 @@
 /**
- * Copyright (C) 2004-2011 Jive Software. All rights reserved.
+ * Copyright (C) 2004-2011 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -73,15 +73,25 @@ public final class ChatTranscripts {
             writeToFile(currentHistoryFile, tempTranscript.getNumberOfEntries(max), false);
     }
 
-    private static void writeToFile(File transcriptFile, Collection<HistoryMessage> messages, boolean append) {
+    /**
+     * Writes messages to a history file: appended to it, or as its whole content when {@code append} is false or the
+     * file cannot be appended to.
+     */
+    static void writeToFile(File transcriptFile, Collection<HistoryMessage> messages, boolean append) {
         final StringBuilder builder = new StringBuilder();
 
         final String one = " ";
         final String two = "  ";
         final String three = "   ";
+        final String endTag = " </messages>\n</transcript>";
+        // A file too short to end with the end tag, such as an empty one left by a failed write, is written anew.
+        final boolean newFile = !append || !transcriptFile.exists() || transcriptFile.length() < endTag.length();
+        if (append && transcriptFile.exists() && newFile) {
+            Log.debug("Writing history file " + transcriptFile.getName() + " anew, as it is too short to append to.");
+        }
 
         // Handle new transcript file.
-        if (!transcriptFile.exists() || !append) {
+        if (newFile) {
             builder.append("<transcript>\n");
             builder.append(one+"<messages>\n");
         }
@@ -97,12 +107,12 @@ public final class ChatTranscripts {
             builder.append(two+"</message>\n");
         }
 
-        if (!transcriptFile.exists() || !append) {
+        if (newFile) {
             builder.append(one+"</messages>\n");
             builder.append("</transcript>");
         }
 
-        if (!transcriptFile.exists() || !append) {
+        if (newFile) {
             // Write out new File
             try {
                 //noinspection ResultOfMethodCallIgnored
@@ -119,7 +129,6 @@ public final class ChatTranscripts {
             final RandomAccessFile raf = new RandomAccessFile(transcriptFile, "rw");
             // We want to append near the end of the document as the last
             // child in the transcript.
-            final String endTag = " </messages>\n</transcript>";
 
           String line =  raf.readLine();
           if(line.contains("</messages></transcript>"))

@@ -1,5 +1,5 @@
 /**
- * Copyright (C) 2004-2011 Jive Software. All rights reserved.
+ * Copyright (C) 2004-2011 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  *
  * Licensed under the Apache License, Version 2 (the "License");
  * you may not use this file except in compliance with the License.
@@ -41,6 +41,7 @@ import org.jivesoftware.spark.ui.*;
 import org.jivesoftware.spark.util.log.Log;
 import org.jivesoftware.sparkimpl.plugin.manager.Enterprise;
 import org.jivesoftware.sparkimpl.plugin.transcripts.ChatTranscript;
+import org.jivesoftware.sparkimpl.plugin.transcripts.ChatTranscriptPlugin;
 import org.jivesoftware.sparkimpl.plugin.transcripts.ChatTranscripts;
 import org.jivesoftware.sparkimpl.plugin.transcripts.HistoryMessage;
 import org.jivesoftware.sparkimpl.profile.VCardManager;
@@ -278,6 +279,13 @@ public class ChatRoomImpl extends ChatRoom {
             // rebuild message after all alterations
             Message msgToSend = messageBuilder.build();
             SparkManager.getConnection().sendStanza(msgToSend);
+            // Saved right away, however it was sent, so that it is in the history even if Spark does not end normally.
+            // Some callers send from a background thread; saving happens on the event dispatch thread, as elsewhere.
+            if (SwingUtilities.isEventDispatchThread()) {
+                SparkManager.getWorkspace().getTranscriptPlugin().persistChatRoom(this);
+            } else {
+                SwingUtilities.invokeLater(() -> SparkManager.getWorkspace().getTranscriptPlugin().persistChatRoom(this));
+            }
         }
         catch (InterruptedException ie) {
             Thread.currentThread().interrupt();
@@ -500,6 +508,7 @@ public class ChatRoomImpl extends ChatRoom {
                                     // This is a stanza that one of our own clients sent.
                                     setParticipantJID(forwardedStanzaJid);
                                     displaySendMessage( forwardedStanza );
+                                    SparkManager.getWorkspace().getTranscriptPlugin().persistChatRoom(this);
                                 }
                             }
                             showTyping( false );
@@ -687,7 +696,7 @@ public class ChatRoomImpl extends ChatRoom {
     			return;
     		}
 
-            final ChatTranscript chatTranscript = ChatTranscripts.getCurrentChatTranscript(getJid());
+            final ChatTranscript chatTranscript = ChatTranscripts.getCurrentChatTranscript(ChatTranscriptPlugin.getHistoryJid(this));
     		final String personalNickname = SparkManager.getUserManager().getNickname();
             final boolean privateChat = participantNickname.equals(participantJID.getResourceOrNull());
 
