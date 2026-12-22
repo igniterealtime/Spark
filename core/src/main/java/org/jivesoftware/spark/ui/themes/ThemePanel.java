@@ -31,7 +31,6 @@ import org.jivesoftware.sparkimpl.plugin.emoticons.EmoticonManager;
 import org.jivesoftware.sparkimpl.settings.local.LocalPreferences;
 import org.jivesoftware.sparkimpl.settings.local.SettingsManager;
 
-import javax.swing.DefaultListCellRenderer;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
@@ -40,7 +39,6 @@ import javax.swing.JDialog;
 import javax.swing.JFileChooser;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
-import javax.swing.JList;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -48,7 +46,6 @@ import javax.swing.JSpinner;
 import javax.swing.SpinnerNumberModel;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
-import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Frame;
 import java.awt.GridBagConstraints;
@@ -73,7 +70,7 @@ import static org.jivesoftware.spark.util.ResourceUtils.resLabel;
  * ThemePanel is used for the setting of TranscriptWindows and Emoticon packs.
  */
 public class ThemePanel extends JPanel {
-    private final JComboBox<TranscriptRenderer> messageStyleBox = new JComboBox<>();
+    private final JComboBox<LayoutChoice> messageStyleBox = new JComboBox<>();
     /**
      * The layout that the message style box showed when the panel opened.
      */
@@ -262,7 +259,6 @@ public class ThemePanel extends JPanel {
 
         add(messageStyleLabel, new GridBagConstraints(0, 3, 1, 1, 0, 0, WEST, NONE, insets, 0, 0));
         add(messageStyleBox, new GridBagConstraints(1, 3, 2, 1, 1, 0, WEST, NONE, insets, 50, 0));
-        messageStyleBox.setRenderer(new DisplayNameRenderer());
         messageStyleBox.addActionListener(e -> transcriptRendererChosen = true);
         add(_lookAndFeelLabel, new GridBagConstraints(0, 4, 3, 1, 1, 0, WEST, NONE, insets, 50, 0));
         add(_lookAndFeel, new GridBagConstraints(1, 4, 1, 1, 1, 0, WEST, HORIZONTAL, insets, 50, 0));
@@ -329,10 +325,14 @@ public class ThemePanel extends JPanel {
         }
 
         chatRoomFontField.setValue(pref.getChatRoomFontSize());
+        TranscriptRenderer selected = TranscriptRenderers.getSelected();
         for (TranscriptRenderer renderer : TranscriptRenderers.getAll()) {
-            messageStyleBox.addItem(renderer);
+            LayoutChoice choice = new LayoutChoice(renderer);
+            messageStyleBox.addItem(choice);
+            if (renderer == selected) {
+                messageStyleBox.setSelectedItem(choice);
+            }
         }
-        messageStyleBox.setSelectedItem(TranscriptRenderers.getSelected());
         transcriptRendererChosen = false;
         contactListFontField.setValue(pref.getContactListFontSize());
         maxCurrentHistorySizeField.setValue(pref.getMaxCurrentHistorySize());
@@ -370,19 +370,27 @@ public class ThemePanel extends JPanel {
      * Get the selected layout in which conversations are shown.
      */
     public TranscriptRenderer getTranscriptRenderer() {
-        TranscriptRenderer selected = (TranscriptRenderer) messageStyleBox.getSelectedItem();
-        return selected != null ? selected : TranscriptRenderers.getDefault();
+        LayoutChoice selected = (LayoutChoice) messageStyleBox.getSelectedItem();
+        return selected != null ? selected.renderer : TranscriptRenderers.getDefault();
     }
 
     /**
-     * Shows a layout in the layout box by its display name. The box holds the layouts themselves, so that two layouts
-     * with the same name remain distinct.
+     * A layout in the layout box. It shows, and is found by typing, the layout's display name, while two layouts with
+     * the same name remain distinct items.
      */
-    private static final class DisplayNameRenderer extends DefaultListCellRenderer {
+    private static final class LayoutChoice {
+        private final TranscriptRenderer renderer;
+
+        /**
+         * Creates an item for the given layout.
+         */
+        LayoutChoice(TranscriptRenderer renderer) {
+            this.renderer = renderer;
+        }
+
         @Override
-        public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean isSelected, boolean cellHasFocus) {
-            Object text = value instanceof TranscriptRenderer ? ((TranscriptRenderer) value).getDisplayName() : value;
-            return super.getListCellRendererComponent(list, text, index, isSelected, cellHasFocus);
+        public String toString() {
+            return renderer.getDisplayName();
         }
     }
 
