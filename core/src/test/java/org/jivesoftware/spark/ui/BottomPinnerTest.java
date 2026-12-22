@@ -1,0 +1,111 @@
+/*
+ * Copyright (C) 2026 Ignite Realtime Foundation. All rights reserved.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.jivesoftware.spark.ui;
+
+import org.junit.Test;
+
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JViewport;
+import java.awt.Dimension;
+import java.awt.Point;
+
+import static org.junit.Assert.assertEquals;
+
+/**
+ * Tests that {@link BottomPinner} keeps a scrolled view at its bottom when its size changes.
+ */
+public class BottomPinnerTest {
+
+    /**
+     * Creates a scroll pane of the given height around a view of 1000 pixels high, with a pinner installed.
+     */
+    private static JScrollPane scrollPane(int height) {
+        JPanel view = new JPanel();
+        view.setPreferredSize(new Dimension(100, 1000));
+        JScrollPane pane = new JScrollPane(view);
+        BottomPinner.install(pane.getViewport());
+        resize(pane, height);
+        return pane;
+    }
+
+    /**
+     * Gives the scroll pane a new height and lays it out, as Swing does when its window changes.
+     */
+    private static void resize(JScrollPane pane, int height) {
+        pane.setSize(120, height);
+        pane.doLayout();
+        pane.getViewport().doLayout();
+    }
+
+    /**
+     * Get the lowest visible pixel of the view.
+     */
+    private static int visibleBottom(JScrollPane pane) {
+        JViewport viewport = pane.getViewport();
+        return viewport.getViewPosition().y + viewport.getExtentSize().height;
+    }
+
+    /**
+     * A view that was scrolled to its bottom stays there when the viewport gets smaller.
+     */
+    @Test
+    public void staysAtBottomWhenShrinking() {
+        // Setup test fixture.
+        JScrollPane pane = scrollPane(300);
+        pane.getViewport().setViewPosition(new Point(0, 1000 - pane.getViewport().getExtentSize().height));
+
+        // Execute system under test.
+        resize(pane, 250);
+
+        // Verify result.
+        assertEquals("The bottom of the view should still be visible after the viewport got smaller.", 1000, visibleBottom(pane));
+    }
+
+    /**
+     * A view that the user scrolled away from its bottom keeps its position when the viewport gets smaller.
+     */
+    @Test
+    public void keepsPositionAwayFromBottom() {
+        // Setup test fixture.
+        JScrollPane pane = scrollPane(300);
+        pane.getViewport().setViewPosition(new Point(0, 100));
+
+        // Execute system under test.
+        resize(pane, 250);
+
+        // Verify result.
+        assertEquals("A view scrolled away from its bottom should keep its position.", 100, pane.getViewport().getViewPosition().y);
+    }
+
+    /**
+     * A view at its bottom stays there when the view itself grows, as when text wraps in a narrower window.
+     */
+    @Test
+    public void staysAtBottomWhenViewGrows() {
+        // Setup test fixture.
+        JScrollPane pane = scrollPane(300);
+        pane.getViewport().setViewPosition(new Point(0, 1000 - pane.getViewport().getExtentSize().height));
+        JPanel view = (JPanel) pane.getViewport().getView();
+
+        // Execute system under test.
+        view.setPreferredSize(new Dimension(100, 1200));
+        pane.getViewport().doLayout();
+
+        // Verify result.
+        assertEquals("The bottom of the view should still be visible after the view grew.", 1200, visibleBottom(pane));
+    }
+}
