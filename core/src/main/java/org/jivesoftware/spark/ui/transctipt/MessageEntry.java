@@ -58,6 +58,10 @@ public class MessageEntry extends TimeStampedEntry implements DeliveryStatus.Tra
     private final LocalPreferences pref = SettingsManager.getLocalPreferences();
     private final String messageId;
     private volatile DeliveryStatus deliveryStatus;
+    /**
+     * When the group that the grouped layout last showed this message in was started, or null if it never showed it.
+     */
+    ZonedDateTime groupStart;
 
     /**
      * Creates a new entry using the default background color (white/transparent).

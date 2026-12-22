@@ -91,8 +91,9 @@ final class GroupedTranscriptRenderer implements TranscriptRenderer {
     }
 
     /**
-     * Checks whether a message continues the group of the message before it: same sender, sent within the
-     * {@link #GROUPING_PERIOD} after it. Only a message that this layout drew can start a group; a subclass of
+     * Checks whether a message continues the group of the message before it: same sender, sent at most the
+     * {@link #GROUPING_PERIOD} after the first message of that group, so that the time in its header stays close to
+     * that of each message in it. Only a message that this layout drew can start a group; a subclass of
      * {@link MessageEntry} draws itself.
      */
     static boolean isContinuation(MessageEntry entry, TranscriptWindowEntry previous) {
@@ -102,7 +103,14 @@ final class GroupedTranscriptRenderer implements TranscriptRenderer {
         MessageEntry prev = (MessageEntry) previous;
         return prev.prefix.equals(entry.prefix)
             && Objects.equals(prev.prefixColor, entry.prefixColor)
-            && isWithinGroupingPeriod(prev.getTimestamp(), entry.getTimestamp());
+            && isWithinGroupingPeriod(groupStartOf(prev), entry.getTimestamp());
+    }
+
+    /**
+     * Get when the group of a message was started; its own time if this layout has not shown it yet.
+     */
+    private static ZonedDateTime groupStartOf(MessageEntry entry) {
+        return entry.groupStart != null ? entry.groupStart : entry.getTimestamp();
     }
 
     /**
@@ -124,7 +132,9 @@ final class GroupedTranscriptRenderer implements TranscriptRenderer {
         MutableAttributeSet textStyle = entry.getMessageStyle();
         textStyle.removeAttribute(StyleConstants.Background);
 
-        if (!isContinuation(entry, previous)) {
+        boolean continuation = isContinuation(entry, previous);
+        entry.groupStart = continuation ? groupStartOf((MessageEntry) previous) : entry.getTimestamp();
+        if (!continuation) {
             int start = doc.getLength();
             MutableAttributeSet nameStyle = entry.getPrefixStyle();
             nameStyle.removeAttribute(StyleConstants.Background);

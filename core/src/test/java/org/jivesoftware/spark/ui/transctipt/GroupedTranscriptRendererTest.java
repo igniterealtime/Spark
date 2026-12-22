@@ -32,6 +32,50 @@ public class GroupedTranscriptRendererTest {
     private static final ZonedDateTime NOON = ZonedDateTime.parse("2026-12-21T12:00:00+01:00[Europe/Amsterdam]");
 
     /**
+     * Creates a message from Alice, sent the given number of minutes after noon.
+     */
+    private static MessageEntry messageAt(int minutes) {
+        return new MessageEntry(NOON.plusMinutes(minutes), false, "Alice", Color.BLUE, "Hello", Color.BLACK, null);
+    }
+
+    /**
+     * Messages that keep arriving a few minutes apart start a new group once the grouping period has passed since the
+     * first message of the group, so that its header time does not suggest they were all sent then.
+     */
+    @Test
+    public void steadyStreamStartsNewGroupAfterGroupingPeriod() {
+        // Setup test fixture.
+        MessageEntry first = messageAt(0);
+        first.groupStart = first.getTimestamp();
+        MessageEntry second = messageAt(3);
+        second.groupStart = first.groupStart;
+        MessageEntry third = messageAt(6);
+
+        // Execute system under test.
+        boolean result = GroupedTranscriptRenderer.isContinuation(third, second);
+
+        // Verify result.
+        assertFalse("A message six minutes after the start of its sender's group should start a new group, even though it came three minutes after the previous message.", result);
+    }
+
+    /**
+     * A message continues a group that started recently, even when the message before it was sent a while ago.
+     */
+    @Test
+    public void messageWithinGroupingPeriodOfGroupStartContinues() {
+        // Setup test fixture.
+        MessageEntry previous = messageAt(6);
+        previous.groupStart = previous.getTimestamp();
+        MessageEntry next = messageAt(10);
+
+        // Execute system under test.
+        boolean result = GroupedTranscriptRenderer.isContinuation(next, previous);
+
+        // Verify result.
+        assertTrue("A message four minutes after the start of its sender's group should continue that group.", result);
+    }
+
+    /**
      * A message sent shortly after the previous one is grouped with it.
      */
     @Test
