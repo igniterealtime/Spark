@@ -243,29 +243,58 @@ public class PresenceManager {
     }
 
     /**
-     * Checks whether the user may let a contact know that they are active, for example by telling the contact that a
-     * message was read. That is not the case while the user is invisible, when the contact is not subscribed to the
-     * user's presence, or when the active privacy list hides the user's presence from them. Until the privacy lists
-     * have loaded after login, the answer is no, so that the outcome does not depend on timing. Messages that reveal
-     * activity without being written by the user should only be sent when this returns true.
+     * Whether the user may let a contact know that they are active; see {@link #findActivityVisibility(Jid)}.
      */
-    public static boolean isActivityVisibleTo(Jid contact) {
+    public enum ActivityVisibility {
+        /**
+         * The user may let the contact know that they are active.
+         */
+        VISIBLE,
+        /**
+         * The user may not let the contact know that they are active.
+         */
+        HIDDEN,
+        /**
+         * Not known yet, as the privacy lists are not known: they are loading or being updated, or that failed.
+         */
+        UNKNOWN
+    }
+
+    /**
+     * Checks whether the user may let a contact know that they are active, for example by telling the contact that a
+     * message was read, that a message arrived, or that the user is typing. That is not the case while the user is
+     * invisible, when the contact is not subscribed to the user's presence, or when the privacy list that the server
+     * applies hides the user's presence from them. Until the privacy lists are known, the answer is
+     * {@link ActivityVisibility#UNKNOWN}, so that the outcome does not depend on timing. Messages that reveal activity
+     * without being written by the user should only be sent when this returns {@link ActivityVisibility#VISIBLE}.
+     */
+    public static ActivityVisibility findActivityVisibility(Jid contact) {
         BareJid bare = contact.asBareJid();
         PrivacyManager privacy = PrivacyManager.findLoaded();
         String reason;
+        ActivityVisibility result = ActivityVisibility.HIDDEN;
         if (isInvisible(SparkManager.getWorkspace().getStatusBar().getPresence())) {
             reason = "the user is invisible";
         } else if (!SparkManager.getRoster().isSubscribedToMyPresence(bare)) {
             reason = "they are not subscribed to the user's presence";
         } else if (privacy == null) {
-            reason = "the privacy lists have not loaded yet";
+            reason = "the privacy lists are not known yet";
+            result = ActivityVisibility.UNKNOWN;
         } else if (privacy.isPresenceHiddenFrom(bare)) {
-            reason = "the active privacy list hides the user's presence from them";
+            reason = "the privacy list hides the user's presence from them";
         } else {
-            return true;
+            return ActivityVisibility.VISIBLE;
         }
         Log.debug("Not showing activity to " + bare + ", as " + reason + ".");
-        return false;
+        return result;
+    }
+
+    /**
+     * Checks whether the user may let a contact know that they are active: true only when
+     * {@link #findActivityVisibility(Jid)} is {@link ActivityVisibility#VISIBLE}.
+     */
+    public static boolean isActivityVisibleTo(Jid contact) {
+        return findActivityVisibility(contact) == ActivityVisibility.VISIBLE;
     }
 
     public static Presence getAvailablePresence() {

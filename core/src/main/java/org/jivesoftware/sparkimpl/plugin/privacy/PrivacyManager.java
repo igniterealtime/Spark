@@ -57,6 +57,10 @@ public class PrivacyManager {
      * waiting for the loading to finish.
      */
     private static volatile PrivacyManager singleton;
+    /**
+     * Tasks to run whenever the privacy lists become known; see {@link #addKnownListener(Runnable)}.
+     */
+    private static final List<Runnable> KNOWN_LISTENERS = new CopyOnWriteArrayList<>();
     private static final Object LOCK = new Object();
 
     // XEP-0126. To help ensure cross-client compatibility, 
@@ -167,6 +171,7 @@ public class PrivacyManager {
             } else {
                 loaded = true;
             }
+            fireIfKnown();
         }, RETRY_SECONDS[attempt], TimeUnit.SECONDS);
     }
 
@@ -225,7 +230,33 @@ public class PrivacyManager {
         TaskEngine.getInstance().submit(() -> {
             PrivacyManager manager = getInstance();
             Log.debug("Privacy lists loaded: supported by the server: " + manager.isPrivacyActive() + ", active list: " + manager.getActiveList() + ".");
+            fireIfKnown();
         });
+    }
+
+    /**
+     * Runs a task whenever the privacy lists become known: after they were loaded at login, and after they were updated
+     * because they were changed elsewhere. It runs on a background thread. Use it to send what was held while
+     * {@link #findLoaded()} returned null.
+     */
+    public static void addKnownListener(Runnable listener) {
+        KNOWN_LISTENERS.add(listener);
+    }
+
+    /**
+     * Runs the tasks added with {@link #addKnownListener(Runnable)}, if the privacy lists are known.
+     */
+    private static void fireIfKnown() {
+        if (findLoaded() == null) {
+            return;
+        }
+        for (Runnable listener : KNOWN_LISTENERS) {
+            try {
+                listener.run();
+            } catch (RuntimeException e) {
+                Log.error("A task waiting for the privacy lists failed.", e);
+            }
+        }
     }
 
     /**
@@ -276,6 +307,7 @@ public class PrivacyManager {
         } finally {
             pendingUpdates.decrementAndGet();
         }
+        fireIfKnown();
     }
 
     /**
