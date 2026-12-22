@@ -28,6 +28,7 @@ import java.util.Date;
 import java.util.List;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 
 /**
  * Tests that {@link ChatTranscripts} writes history files that it can read back.
@@ -143,5 +144,53 @@ public class ChatTranscriptsTest {
 
         // Verify result.
         assertEquals("Only the message in the file under the current name should be read.", 1, read.size());
+    }
+
+    /**
+     * The 3.0.2 name of a private chat in a group chat room is a file in a folder per room, as that version saved it.
+     */
+    @Test
+    public void oldNameOfPrivateChatIsInFolderPerRoom() {
+        // Setup test fixture.
+        File directory = folder.getRoot();
+
+        // Execute system under test.
+        File legacy = ChatTranscripts.findLegacyFile(directory, JidCreate.entityFullFromOrThrowUnchecked("room@conference.example.org/Nick Name"), ".xml");
+
+        // Verify result.
+        assertEquals("The 3.0.2 name should put the nickname's file in a folder named after the room.",
+            new File(new File(directory, "room@conference.example.org"), "Nick Name.xml"), legacy);
+    }
+
+    /**
+     * A nickname that would make the 3.0.2 name point outside the transcripts folder gives no old name.
+     */
+    @Test
+    public void oldNameOutsideTheFolderIsNotUsed() {
+        // Setup test fixture.
+        File directory = folder.getRoot();
+
+        // Execute system under test.
+        File legacy = ChatTranscripts.findLegacyFile(directory, JidCreate.entityFullFromOrThrowUnchecked("room@conference.example.org/../../../notes"), ".xml");
+
+        // Verify result.
+        assertNull("A name that points outside the transcripts folder should not be used.", legacy);
+    }
+
+    /**
+     * A message without a date, as a file may hold, is written without one instead of failing.
+     */
+    @Test
+    public void writesMessageWithoutDate() throws IOException {
+        // Setup test fixture.
+        File file = new File(folder.getRoot(), "alice@example.org.xml");
+
+        // Execute system under test.
+        ChatTranscripts.writeToFile(file, Collections.singletonList(message("Undated", null)), false);
+
+        // Verify result.
+        List<HistoryMessage> read = ChatTranscripts.getTranscript(file).getMessages();
+        assertEquals("The message without a date should be written and read back.", 1, read.size());
+        assertNull("The message read back should have no date.", read.get(0).getDate());
     }
 }

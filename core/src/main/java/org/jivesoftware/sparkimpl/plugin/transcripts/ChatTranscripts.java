@@ -28,9 +28,11 @@ import org.jxmpp.jid.Jid;
 import org.jxmpp.jid.impl.JidCreate;
 
 import java.io.BufferedReader;
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
@@ -79,6 +81,52 @@ public final class ChatTranscripts {
     }
 
     /**
+     * Appends messages to a builder, as the message elements of a history file.
+     */
+    private static void appendMessages(StringBuilder builder, Collection<HistoryMessage> messages) {
+        final String two = "  ";
+        final String three = "   ";
+        for (HistoryMessage m : messages) {
+            builder.append(two+"<message>\n");
+            builder.append(three+"<to>").append(m.getTo()).append("</to>\n");
+            builder.append(three+"<from>").append(m.getFrom()).append("</from>\n");
+            builder.append(three+"<body>").append(StringUtils.escapeForXML(m.getBody())).append("</body>\n");
+
+            // A message read from a file may have no date.
+            if (m.getDate() != null) {
+                builder.append(three+"<date>").append(FORMATTER.format(m.getDate())).append("</date>\n");
+            }
+            builder.append(two+"</message>\n");
+        }
+    }
+
+    /**
+     * Get the full chat history of an address, as {@link #getChatTranscript(EntityJid)} gives it, in the format of a
+     * history file, for views that read that format.
+     */
+    public static InputStream openChatTranscript(EntityJid jid) {
+        StringBuilder builder = new StringBuilder("<transcript>\n <messages>\n");
+        appendMessages(builder, getChatTranscript(jid).getMessages());
+        builder.append(" </messages>\n</transcript>");
+        return new ByteArrayInputStream(builder.toString().getBytes(StandardCharsets.UTF_8));
+    }
+
+    /**
+     * Deletes the chat history of an address: its full and its recent history, under the current file names and under
+     * those of Spark 3.0.2; see {@link #getLegacyFile(EntityJid, String)}.
+     */
+    public static void deleteChatTranscript(EntityJid jid) {
+        File[] files = {getTranscriptFile(jid), getCurrentHistoryFile(jid), getLegacyFile(jid, ".xml"), getLegacyFile(jid, "_current.xml")};
+        int deleted = 0;
+        for (File file : files) {
+            if (file.delete()) {
+                deleted++;
+            }
+        }
+        Log.debug("Deleted the chat history of " + jid + ": " + deleted + " file(s).");
+    }
+
+    /**
      * Writes messages to a history file: appended to it, or as its whole content when {@code append} is false or the
      * file cannot be appended to.
      */
@@ -86,8 +134,6 @@ public final class ChatTranscripts {
         final StringBuilder builder = new StringBuilder();
 
         final String one = " ";
-        final String two = "  ";
-        final String three = "   ";
         final String endTag = " </messages>\n</transcript>";
         // A file too short to end with the end tag, such as an empty one left by a failed write, is written anew.
         final boolean newFile = !append || !transcriptFile.exists() || transcriptFile.length() < endTag.length();
@@ -101,16 +147,7 @@ public final class ChatTranscripts {
             builder.append(one+"<messages>\n");
         }
 
-        for (HistoryMessage m : messages) {
-            builder.append(two+"<message>\n");
-            builder.append(three+"<to>").append(m.getTo()).append("</to>\n");
-            builder.append(three+"<from>").append(m.getFrom()).append("</from>\n");
-            builder.append(three+"<body>").append(StringUtils.escapeForXML(m.getBody())).append("</body>\n");
-
-            String dateString = FORMATTER.format(m.getDate());
-            builder.append(three+"<date>").append(dateString).append("</date>\n");
-            builder.append(two+"</message>\n");
-        }
+        appendMessages(builder, messages);
 
         if (newFile) {
             builder.append(one+"</messages>\n");
@@ -192,7 +229,34 @@ public final class ChatTranscripts {
      * versions saved is in a file with another name, which is read too. For other addresses it is the same file.
      */
     static File getLegacyFile(EntityJid jid, String suffix) {
-        return new File(SparkManager.getTranscriptDir(), jid.asUnescapedString() + suffix);
+        File legacyFile = findLegacyFile(SparkManager.getTranscriptDir(), jid, suffix);
+        return legacyFile != null ? legacyFile : getFile(jid, suffix);
+    }
+
+    /**
+     * Get the file under the current name for a suffix of a history file name.
+     */
+    private static File getFile(EntityJid jid, String suffix) {
+        return "_current.xml".equals(suffix) ? getCurrentHistoryFile(jid) : getTranscriptFile(jid);
+    }
+
+    /**
+     * Get the history file of an address in a directory as Spark 3.0.2 named it, or null if that name points outside
+     * the directory. An address may contain '/' and "..", such as in a nickname in a group chat room, and Spark 3.0.2
+     * did not encode those.
+     */
+    static File findLegacyFile(File directory, EntityJid jid, String suffix) {
+        File legacyFile = new File(directory, jid.asUnescapedString() + suffix);
+        try {
+            if (legacyFile.getCanonicalPath().startsWith(directory.getCanonicalPath() + File.separator)) {
+                return legacyFile;
+            }
+        } catch (IOException e) {
+            Log.debug("Unable to resolve the 3.0.2 history file name of " + jid + ": " + e);
+            return null;
+        }
+        Log.debug("Not using the 3.0.2 history file name of " + jid + ", as it points outside the transcripts folder.");
+        return null;
     }
 
     /**
