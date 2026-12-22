@@ -649,7 +649,8 @@ public class ChatRoomImpl extends ChatRoom {
 
     /**
      * Tells the participant that their latest message that asked for it was displayed, if the user is looking at this
-     * room, allows it in the preferences, and the participant may see the user's presence (XEP-0333).
+     * room, allows it in the preferences, and the participant may see the user's presence (XEP-0333). While the user
+     * is invisible, or when sending fails, the marker is kept, to be sent when the user next looks at this room.
      */
     private void sendDisplayedMarkerIfSeen() {
         if (unmarkedMessageId == null || !pref.isSendDisplayedMarkers() || !isSeenByUser()) {
@@ -657,10 +658,14 @@ public class ChatRoomImpl extends ChatRoom {
         }
         String id = unmarkedMessageId;
         Jid to = unmarkedMessageFrom;
-        unmarkedMessageId = null;
-        unmarkedMessageFrom = null;
         if (!SparkManager.getRoster().isSubscribedToMyPresence(to)) {
             Log.debug("Not sending a displayed marker for message " + id + " to " + to + ", as they may not see the user's presence.");
+            unmarkedMessageId = null;
+            unmarkedMessageFrom = null;
+            return;
+        }
+        if (PresenceManager.isInvisible(SparkManager.getWorkspace().getStatusBar().getPresence())) {
+            Log.debug("Not sending a displayed marker for message " + id + " to " + to + " yet, as the user is invisible.");
             return;
         }
         Message marker = StanzaBuilder.buildMessage()
@@ -670,11 +675,13 @@ public class ChatRoomImpl extends ChatRoom {
             .build();
         try {
             SparkManager.getConnection().sendStanza(marker);
+            unmarkedMessageId = null;
+            unmarkedMessageFrom = null;
             Log.debug("Sent a displayed marker for message " + id + " to " + to + ".");
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } catch (SmackException.NotConnectedException e) {
-            Log.debug("Could not send a displayed marker for message " + id + " to " + to + ": not connected.");
+            Log.debug("Could not send a displayed marker for message " + id + " to " + to + ": not connected. Trying again when the user next looks at this room.");
         }
     }
 
