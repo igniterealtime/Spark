@@ -34,6 +34,11 @@ final class ClassicTranscriptRenderer implements TranscriptRenderer {
 
     static final ClassicTranscriptRenderer INSTANCE = new ClassicTranscriptRenderer();
 
+    /**
+     * The color of actions (<tt>/me waves</tt>), which this layout shows as a line of their own: <tt>(10:03) Guus waves</tt>.
+     */
+    private static final Color ACTION_COLOR = Color.MAGENTA;
+
     private ClassicTranscriptRenderer() {
     }
 
@@ -63,9 +68,14 @@ final class ClassicTranscriptRenderer implements TranscriptRenderer {
     }
 
     /**
-     * Adds a message as one line that starts with the time and the name of the sender.
+     * Adds a message as one line that starts with the time and the name of the sender. An action shows as a magenta
+     * line of its own, with the name of the sender in place of <tt>/me</tt>.
      */
     void renderMessage(ChatArea chatArea, MessageEntry entry) throws BadLocationException {
+        if (entry.isAction()) {
+            renderNotice(chatArea, new CustomTextEntry(entry.getTimestamp(), entry.prefix + " " + entry.getActionText(), ACTION_COLOR));
+            return;
+        }
         MutableAttributeSet messageStyle = entry.getMessageStyle();
         Document doc = chatArea.getDocument();
         doc.insertString(doc.getLength(), entry.getFormattedTimestamp() + entry.prefix + ": ", entry.getPrefixStyle());
