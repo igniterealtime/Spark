@@ -15,6 +15,8 @@ import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.net.URI;
 import java.net.URLConnection;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -30,22 +32,27 @@ public class ImagePreview {
     private static final long MAX_CACHED_PICTURE_BYTES = MAX_CACHED_BYTES / 4;
 
     /**
-     * The most downloads to remember, which also bounds the number of failed downloads that are remembered.
+     * The most downloads to remember, and also the most failed downloads.
      */
     private static final int MAX_CACHED_ENTRIES = 256;
 
     /**
-     * Marks a download that failed in the cache.
+     * How long a failed download is not tried again. Failures are often temporary, such as a lost network connection.
      */
-    private static final byte[] FAILED = new byte[0];
+    private static final Duration FAILURE_RETRY = Duration.ofMinutes(5);
 
     /**
      * Downloaded pictures by address, least recently used first. A transcript can be laid out anew (when messages
      * arrive out of order, or when the user changes the layout), which happens on the event dispatch thread. Keeping
-     * downloads, failed ones included, avoids repeating slow requests then. Guarded by the class.
+     * downloads avoids repeating slow requests then. Guarded by the class.
      */
     private static final LinkedHashMap<URI, byte[]> CACHE = new LinkedHashMap<>(16, 0.75f, true);
     private static long cachedBytes;
+
+    /**
+     * When downloads failed, by address, oldest first. Guarded by the class.
+     */
+    private static final LinkedHashMap<URI, Instant> FAILURES = new LinkedHashMap<>();
 
     /**
      * Inserts a picture into the current document.
@@ -135,21 +142,43 @@ public class ImagePreview {
     }
 
     /**
-     * Downloads the content at the address, or returns what an earlier download returned.
+     * Downloads the content at the address, or returns what an earlier download returned. A download that failed is
+     * not tried again for a few minutes.
      *
      * @return the content, or null if the download failed.
      */
     private static byte[] download(URI uri) {
-        byte[] cached;
         synchronized (ImagePreview.class) {
-            cached = CACHE.get(uri);
-        }
-        if (cached != null) {
-            return cached == FAILED ? null : cached;
+            byte[] cached = CACHE.get(uri);
+            if (cached != null) {
+                return cached;
+            }
+            Instant failedAt = FAILURES.get(uri);
+            if (failedAt != null && Instant.now().isBefore(failedAt.plus(FAILURE_RETRY))) {
+                return null;
+            }
         }
         byte[] content = HttpDownloader.downloadContent(uri);
-        cache(uri, content == null ? FAILED : content);
+        if (content == null) {
+            recordFailure(uri);
+        } else {
+            cache(uri, content);
+        }
         return content;
+    }
+
+    /**
+     * Remembers that a download failed, so that it is not tried again for a while, forgetting the oldest failures when
+     * there are too many.
+     */
+    private static synchronized void recordFailure(URI uri) {
+        FAILURES.remove(uri);
+        FAILURES.put(uri, Instant.now());
+        Iterator<URI> iterator = FAILURES.keySet().iterator();
+        while (FAILURES.size() > MAX_CACHED_ENTRIES && iterator.hasNext()) {
+            iterator.next();
+            iterator.remove();
+        }
     }
 
     /**
@@ -157,6 +186,7 @@ public class ImagePreview {
      * that are too large to keep are not kept.
      */
     private static synchronized void cache(URI uri, byte[] content) {
+        FAILURES.remove(uri);
         if (content.length > MAX_CACHED_PICTURE_BYTES) {
             Log.debug("Not caching the picture at " + uri + ", as its " + content.length + " bytes exceed the limit of " + MAX_CACHED_PICTURE_BYTES + ".");
             return;
