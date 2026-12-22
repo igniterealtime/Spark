@@ -22,6 +22,7 @@ import org.jxmpp.jid.impl.JidCreate;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Date;
 import java.util.List;
@@ -40,11 +41,18 @@ public class ChatTranscriptsTest {
      * Creates a history message with the given body.
      */
     private static HistoryMessage message(String body) {
+        return message(body, new Date());
+    }
+
+    /**
+     * Creates a history message with the given body and date.
+     */
+    private static HistoryMessage message(String body, Date date) {
         HistoryMessage message = new HistoryMessage();
         message.setFrom(JidCreate.fromOrThrowUnchecked("alice@example.org/phone"));
         message.setTo(JidCreate.fromOrThrowUnchecked("me@example.org"));
         message.setBody(body);
-        message.setDate(new Date());
+        message.setDate(date);
         return message;
     }
 
@@ -82,5 +90,58 @@ public class ChatTranscriptsTest {
         assertEquals("Both messages should be in the file.", 2, read.size());
         assertEquals("The earlier message should come first.", "First", read.get(0).getBody());
         assertEquals("The appended message should come last.", "Second", read.get(1).getBody());
+    }
+
+    /**
+     * History saved by Spark 3.0.2 under the old file name is read along with that under the current name, by date.
+     */
+    @Test
+    public void mergeReadsTheFileUnderTheOldNameByDate() throws IOException {
+        // Setup test fixture.
+        File legacy = new File(folder.getRoot(), "jos\u00e9@example.org.xml");
+        ChatTranscripts.writeToFile(legacy, Arrays.asList(message("First", new Date(1_000_000L)), message("Third", new Date(3_000_000L))), false);
+        File current = new File(folder.getRoot(), "jos%C3%A9@example.org.xml");
+        ChatTranscripts.writeToFile(current, Collections.singletonList(message("Second", new Date(2_000_000L))), false);
+
+        // Execute system under test.
+        List<HistoryMessage> merged = ChatTranscripts.merge(current, legacy).getMessages();
+
+        // Verify result.
+        assertEquals("The messages of both files should be read.", 3, merged.size());
+        assertEquals("The oldest message should come first.", "First", merged.get(0).getBody());
+        assertEquals("The messages should be ordered by date, whichever file they are in.", "Second", merged.get(1).getBody());
+        assertEquals("The newest message should come last.", "Third", merged.get(2).getBody());
+    }
+
+    /**
+     * When the old and the current name are the same, as for most addresses, the file is read once.
+     */
+    @Test
+    public void mergeReadsTheSameFileOnce() throws IOException {
+        // Setup test fixture.
+        File file = new File(folder.getRoot(), "alice@example.org.xml");
+        ChatTranscripts.writeToFile(file, Collections.singletonList(message("Only")), false);
+
+        // Execute system under test.
+        List<HistoryMessage> read = ChatTranscripts.merge(file, new File(folder.getRoot(), "alice@example.org.xml")).getMessages();
+
+        // Verify result.
+        assertEquals("A file under a name that did not change should be read once.", 1, read.size());
+    }
+
+    /**
+     * When there is no file under the old name, the file under the current name is read as it is.
+     */
+    @Test
+    public void mergeWithoutFileUnderTheOldName() throws IOException {
+        // Setup test fixture.
+        File current = new File(folder.getRoot(), "jos%C3%A9@example.org.xml");
+        ChatTranscripts.writeToFile(current, Collections.singletonList(message("Only")), false);
+
+        // Execute system under test.
+        List<HistoryMessage> read = ChatTranscripts.merge(current, new File(folder.getRoot(), "jos\u00e9@example.org.xml")).getMessages();
+
+        // Verify result.
+        assertEquals("Only the message in the file under the current name should be read.", 1, read.size());
     }
 }

@@ -18,6 +18,7 @@ package org.jivesoftware.sparkimpl.plugin.transcripts;
 import org.jivesoftware.resource.Default;
 import org.jivesoftware.smack.xml.SmackXmlParser;
 import org.jivesoftware.smack.xml.XmlPullParser;
+import org.jivesoftware.spark.SparkManager;
 import org.jivesoftware.spark.util.StringUtils;
 import org.jivesoftware.spark.util.log.Log;
 import org.jivesoftware.sparkimpl.plugin.manager.Enterprise;
@@ -37,8 +38,11 @@ import java.nio.file.Files;
 import java.text.DateFormat;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.Date;
+import java.util.List;
 
 import static org.jivesoftware.spark.util.JidUtils.jidAsFileName;
 
@@ -65,7 +69,8 @@ public final class ChatTranscripts {
     		writeToFile(transcriptFile, transcript.getMessages(), true);
     		// Write to current history File
     		final File currentHistoryFile = getCurrentHistoryFile(jid);
-    		ChatTranscript tempTranscript = getCurrentChatTranscript(jid);
+    		// Only the file under the current name: the recent history under the 3.0.2 name stays where it is.
+    		ChatTranscript tempTranscript = getTranscript(currentHistoryFile);
     		for (HistoryMessage message : transcript.getMessages()) {
     			tempTranscript.addHistoryMessage(message);
     		}
@@ -150,17 +155,64 @@ public final class ChatTranscripts {
     }
 
     /**
-     * Retrieve the current chat history (default = last 20 messages max).
+     * Retrieve the current chat history (default = last 20 messages max), including that in the file under its
+     * 3.0.2 name; see {@link #getLegacyFile(EntityJid, String)}.
      */
     public static ChatTranscript getCurrentChatTranscript(EntityJid jid) {
-        return getTranscript(getCurrentHistoryFile(jid));
+        ChatTranscript transcript = merge(getCurrentHistoryFile(jid), getLegacyFile(jid, "_current.xml"));
+        int max = SettingsManager.getLocalPreferences().getMaxCurrentHistorySize();
+        if (transcript.getMessages().size() <= max) {
+            return transcript;
+        }
+        ChatTranscript recent = new ChatTranscript();
+        for (HistoryMessage message : transcript.getNumberOfEntries(max)) {
+            recent.addHistoryMessage(message);
+        }
+        return recent;
     }
 
     /**
-     * Retrieve the full chat history.
+     * Retrieve the full chat history, including that in the file under its 3.0.2 name; see
+     * {@link #getLegacyFile(EntityJid, String)}.
      */
     public static ChatTranscript getChatTranscript(EntityJid jid) {
-        return getTranscript(getTranscriptFile(jid));
+        return merge(getTranscriptFile(jid), getLegacyFile(jid, ".xml"));
+    }
+
+    /**
+     * Checks if there is any chat history for an address, under its current file name or its 3.0.2 one.
+     */
+    public static boolean hasChatTranscript(EntityJid jid) {
+        return getTranscriptFile(jid).exists() || getLegacyFile(jid, ".xml").exists();
+    }
+
+    /**
+     * Get the history file of an address as Spark 3.0.2 and earlier named it. Since then, characters such as accented
+     * letters, '+' and the '/' before a resource are encoded in the name, so for such addresses the history that those
+     * versions saved is in a file with another name, which is read too. For other addresses it is the same file.
+     */
+    static File getLegacyFile(EntityJid jid, String suffix) {
+        return new File(SparkManager.getTranscriptDir(), jid.asUnescapedString() + suffix);
+    }
+
+    /**
+     * Reads a history file and, when it is another file that exists, the file under the 3.0.2 name, and merges their
+     * messages by date. Neither file is changed.
+     */
+    static ChatTranscript merge(File file, File legacyFile) {
+        ChatTranscript transcript = getTranscript(file);
+        if (legacyFile.equals(file) || !legacyFile.exists()) {
+            return transcript;
+        }
+        List<HistoryMessage> messages = new ArrayList<>(getTranscript(legacyFile).getMessages());
+        Log.debug("Also reading the history in " + legacyFile.getName() + ", as Spark 3.0.2 named " + file.getName() + ": " + messages.size() + " message(s).");
+        messages.addAll(transcript.getMessages());
+        messages.sort(Comparator.comparing(HistoryMessage::getDate, Comparator.nullsFirst(Comparator.naturalOrder())));
+        ChatTranscript merged = new ChatTranscript();
+        for (HistoryMessage message : messages) {
+            merged.addHistoryMessage(message);
+        }
+        return merged;
     }
 
     /**

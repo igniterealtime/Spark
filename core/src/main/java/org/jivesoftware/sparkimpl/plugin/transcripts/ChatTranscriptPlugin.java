@@ -18,7 +18,6 @@ package org.jivesoftware.sparkimpl.plugin.transcripts;
 import java.awt.BorderLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.MouseEvent;
-import java.io.File;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.HashMap;
@@ -147,8 +146,7 @@ public class ChatTranscriptPlugin implements ChatRoomListener {
             return;
         }
         final EntityBareJid jid = room.getBareJid();
-        File transcriptFile = ChatTranscripts.getTranscriptFile(jid);
-        if (!transcriptFile.exists()) {
+        if (!ChatTranscripts.hasChatTranscript(jid)) {
             return;
         }
         new ChatRoomDecorator(room);
