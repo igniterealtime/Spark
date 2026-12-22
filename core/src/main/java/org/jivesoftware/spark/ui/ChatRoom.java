@@ -211,6 +211,8 @@ public abstract class ChatRoom extends BackgroundPanel implements ActionListener
                 }
             }
         });
+        // Keep the newest messages in view when the transcript gets smaller, such as when a second row of tabs appears.
+        BottomPinner.install(textScroller.getViewport());
         // Speed up scrolling. It was way too slow.
         textScroller.getVerticalScrollBar().setBlockIncrement(200);
         textScroller.getVerticalScrollBar().setUnitIncrement(20);
