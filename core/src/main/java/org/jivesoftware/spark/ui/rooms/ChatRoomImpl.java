@@ -1,5 +1,5 @@
 /**
- * Copyright (C) 2004-2011 Jive Software. All rights reserved.
+ * Copyright (C) 2004-2011 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  *
  * Licensed under the Apache License, Version 2 (the "License");
  * you may not use this file except in compliance with the License.
@@ -78,6 +78,11 @@ public class ChatRoomImpl extends ChatRoom {
      */
     private EntityJid participantJID;
     private final Resourcepart participantNickname;
+
+    /**
+     * The recent history of this chat, read when the room was created and kept until it is shown.
+     */
+    private ChatTranscript history;
     private Presence presence;
     private boolean offlineSent;
 
@@ -117,7 +122,12 @@ public class ChatRoomImpl extends ChatRoom {
         this.active = true;
         setParticipantJID(participantJID);
         this.participantNickname = participantNickname;
-        // Loads the current history for this user.
+        // A private chat with a participant of a group chat room; known before reading the history, which may be kept
+        // under another address for such a chat.
+        privateChat = participantNickname.equals(participantJID.getResourceOrNull());
+        // Read now and shown later: the first message of a new chat is saved right after this, and would otherwise be
+        // read back and shown a second time, as history.
+        history = findHistory();
         SwingUtilities.invokeLater(this::loadHistory);
         // Register StanzaListeners
         final StanzaFilter directFilter = new AndFilter(
@@ -154,7 +164,6 @@ public class ChatRoomImpl extends ChatRoom {
         // Show VCard.
         infoButton.addActionListener(e -> onClickInfo());
         // If this is a private chat from a group chat room, do not show toolbar.
-        privateChat = participantNickname.equals(participantJID.getResourceOrNull());
         if ( privateChat ) {
             getToolBar().setVisible(false);
         }
@@ -673,63 +682,71 @@ public class ChatRoomImpl extends ChatRoom {
     }
 
 
+    /**
+     * Shows the recent history of this chat, as read when the room was created, followed by a line that separates it
+     * from the current conversation. When called again, it reads the history anew.
+     */
     protected void loadHistory() {
-    	// Add VCard Panel
-    	vcardPanel = new VCardPanel(participantJID.asEntityBareJidIfPossible());
-    	getToolBar().add(vcardPanel, new GridBagConstraints(0, 1, 1, 1, 1, 0, NORTHWEST, HORIZONTAL, new Insets(0, 2, 0, 2), 0, 0));
+        // Add VCard Panel
+        vcardPanel = new VCardPanel(participantJID.asEntityBareJidIfPossible());
+        getToolBar().add(vcardPanel, new GridBagConstraints(0, 1, 1, 1, 1, 0, NORTHWEST, HORIZONTAL, new Insets(0, 2, 0, 2), 0, 0));
 
-       	if (!Default.getBoolean(Default.HISTORY_DISABLED) && Enterprise.containsFeature(Enterprise.HISTORY_TRANSCRIPTS_FEATURE)) {
-    		final LocalPreferences localPreferences = SettingsManager.getLocalPreferences();
-    		if (!localPreferences.isChatHistoryEnabled()) {
-    			return;
-    		}
-    		if (!localPreferences.isPrevChatHistoryEnabled()) {
-    			return;
-    		}
+        final ChatTranscript chatTranscript = history != null ? history : findHistory();
+        history = null;
+        if (chatTranscript == null) {
+            return;
+        }
+        final String personalNickname = SparkManager.getUserManager().getNickname();
+        final boolean privateChat = participantNickname.equals(participantJID.getResourceOrNull());
+        EntityBareJid myJID = SparkManager.getSessionManager().getUserBareAddress();
+        for (HistoryMessage message : chatTranscript.getMessages()) {
+            BareJid otherJID = message.getFrom().asBareJid();
+            String displayName = SparkManager.getUserManager().getDisplayName(otherJID);
+            String messageBody = message.getBody();
+            if (displayName.equals(message.getFrom().toString()) || displayName.equals(otherJID.toString())) {
+                if (otherJID.equals(myJID)) {
+                    displayName = personalNickname;
+                } else {
+                    Resourcepart resourcepart = message.getFrom().getResourceOrNull();
+                    Localpart localpart = message.getFrom().getLocalpartOrNull();
+                    if (resourcepart == null) {
+                        if (localpart != null) {
+                            displayName = localpart.toString();
+                        }
+                    } else if (privateChat) {
+                        displayName = resourcepart.toString();
+                    } else if (localpart != null) {
+                        displayName = localpart.toString();
+                    }
+                }
+            }
+            if (CS.startsWith(messageBody, "/me ")) {
+                messageBody = replaceMe(messageBody, displayName);
+            }
+            final Date messageDate = message.getDate();
+            getTranscriptWindow().insertHistoryMessage(displayName, messageBody, messageDate);
+        }
+        // Check if we have history messages
+        if (!chatTranscript.getMessages().isEmpty()) {
+            getTranscriptWindow().insertHorizontalLine();
+        }
+        chatTranscript.release();
+    }
 
-            final ChatTranscript chatTranscript = ChatTranscripts.getCurrentChatTranscript(getJid());
-    		final String personalNickname = SparkManager.getUserManager().getNickname();
-            final boolean privateChat = participantNickname.equals(participantJID.getResourceOrNull());
-
-            EntityBareJid myJID = SparkManager.getSessionManager().getUserBareAddress();
-    		for (HistoryMessage message : chatTranscript.getMessages()) {
-                BareJid otherJID = message.getFrom().asBareJid();
-                String displayName = SparkManager.getUserManager().getDisplayName(otherJID);
-                String messageBody = message.getBody();
-                if (displayName.equals(message.getFrom().toString()) || displayName.equals(otherJID.toString())) {
-    				if (otherJID.equals(myJID)) {
-    					displayName = personalNickname;
-    				}
-    				else {
-    				    Resourcepart resourcepart = message.getFrom().getResourceOrNull();
-                        Localpart localpart = message.getFrom().getLocalpartOrNull();
-    				    if (resourcepart == null) {
-    				        if (localpart != null) {
-    				            displayName = localpart.toString();
-    				        }
-    				    } else {
-                            if(privateChat){
-                                displayName = resourcepart.toString();
-                            } else {
-                                if(localpart != null){
-                                    displayName = localpart.toString();
-                                }
-                            }
-    				    }
-    				}
-    			}
-                if (CS.startsWith(messageBody, "/me ")) {
-                    messageBody = replaceMe(messageBody, displayName);
-    			}
-    			final Date messageDate = message.getDate();
-    			getTranscriptWindow().insertHistoryMessage(displayName, messageBody, messageDate);
-    		}
-            // Check if we have history messages
-            if (!chatTranscript.getMessages().isEmpty()) {
-    			getTranscriptWindow().insertHorizontalLine();
-    		}
-    		chatTranscript.release();
-    	}
+    /**
+     * Reads the recent history of this chat, or returns null if history is not kept or not to be shown.
+     */
+    private ChatTranscript findHistory() {
+        if (Default.getBoolean(Default.HISTORY_DISABLED) || !Enterprise.containsFeature(Enterprise.HISTORY_TRANSCRIPTS_FEATURE)) {
+            return null;
+        }
+        final LocalPreferences localPreferences = SettingsManager.getLocalPreferences();
+        if (!localPreferences.isChatHistoryEnabled() || !localPreferences.isPrevChatHistoryEnabled()) {
+            return null;
+        }
+        ChatTranscript transcript = ChatTranscripts.getCurrentChatTranscript(getJid());
+        Log.debug("Read " + transcript.getMessages().size() + " recent history message(s) of " + getJid() + " to show in the chat.");
+        return transcript;
     }
 
     private void onClickInfo() {
