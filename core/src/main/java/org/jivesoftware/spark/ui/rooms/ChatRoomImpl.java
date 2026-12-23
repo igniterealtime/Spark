@@ -78,6 +78,11 @@ public class ChatRoomImpl extends ChatRoom {
      */
     private EntityJid participantJID;
     private final Resourcepart participantNickname;
+
+    /**
+     * The recent history of this chat, read when the room was created and kept until it is shown.
+     */
+    private ChatTranscript history;
     private Presence presence;
     private boolean offlineSent;
 
@@ -117,7 +122,9 @@ public class ChatRoomImpl extends ChatRoom {
         this.active = true;
         setParticipantJID(participantJID);
         this.participantNickname = participantNickname;
-        // Loads the current history for this user.
+        // Read now and shown later: the first message of a new chat is saved right after this, and would otherwise be
+        // read back and shown a second time, as history.
+        history = findHistory();
         SwingUtilities.invokeLater(this::loadHistory);
         // Register StanzaListeners
         final StanzaFilter directFilter = new AndFilter(
@@ -674,21 +681,19 @@ public class ChatRoomImpl extends ChatRoom {
 
 
     /**
-     * Shows the recent history of this chat, followed by a line that separates it from the current conversation.
+     * Shows the recent history of this chat, as read when the room was created, followed by a line that separates it
+     * from the current conversation. When called again, it reads the history anew.
      */
     protected void loadHistory() {
         // Add VCard Panel
         vcardPanel = new VCardPanel(participantJID.asEntityBareJidIfPossible());
         getToolBar().add(vcardPanel, new GridBagConstraints(0, 1, 1, 1, 1, 0, NORTHWEST, HORIZONTAL, new Insets(0, 2, 0, 2), 0, 0));
 
-        if (Default.getBoolean(Default.HISTORY_DISABLED) || !Enterprise.containsFeature(Enterprise.HISTORY_TRANSCRIPTS_FEATURE)) {
+        final ChatTranscript chatTranscript = history != null ? history : findHistory();
+        history = null;
+        if (chatTranscript == null) {
             return;
         }
-        final LocalPreferences localPreferences = SettingsManager.getLocalPreferences();
-        if (!localPreferences.isChatHistoryEnabled() || !localPreferences.isPrevChatHistoryEnabled()) {
-            return;
-        }
-        final ChatTranscript chatTranscript = ChatTranscripts.getCurrentChatTranscript(getJid());
         final String personalNickname = SparkManager.getUserManager().getNickname();
         final boolean privateChat = participantNickname.equals(participantJID.getResourceOrNull());
         EntityBareJid myJID = SparkManager.getSessionManager().getUserBareAddress();
@@ -724,6 +729,22 @@ public class ChatRoomImpl extends ChatRoom {
             getTranscriptWindow().insertHorizontalLine();
         }
         chatTranscript.release();
+    }
+
+    /**
+     * Reads the recent history of this chat, or returns null if history is not kept or not to be shown.
+     */
+    private ChatTranscript findHistory() {
+        if (Default.getBoolean(Default.HISTORY_DISABLED) || !Enterprise.containsFeature(Enterprise.HISTORY_TRANSCRIPTS_FEATURE)) {
+            return null;
+        }
+        final LocalPreferences localPreferences = SettingsManager.getLocalPreferences();
+        if (!localPreferences.isChatHistoryEnabled() || !localPreferences.isPrevChatHistoryEnabled()) {
+            return null;
+        }
+        ChatTranscript transcript = ChatTranscripts.getCurrentChatTranscript(getJid());
+        Log.debug("Read " + transcript.getMessages().size() + " recent history message(s) of " + getJid() + " to show in the chat.");
+        return transcript;
     }
 
     private void onClickInfo() {
