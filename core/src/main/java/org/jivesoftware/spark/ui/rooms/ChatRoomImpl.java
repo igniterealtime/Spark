@@ -122,6 +122,9 @@ public class ChatRoomImpl extends ChatRoom {
         this.active = true;
         setParticipantJID(participantJID);
         this.participantNickname = participantNickname;
+        // A private chat with a participant of a group chat room; known before reading the history, which may be kept
+        // under another address for such a chat.
+        privateChat = participantNickname.equals(participantJID.getResourceOrNull());
         // Read now and shown later: the first message of a new chat is saved right after this, and would otherwise be
         // read back and shown a second time, as history.
         history = findHistory();
@@ -161,7 +164,6 @@ public class ChatRoomImpl extends ChatRoom {
         // Show VCard.
         infoButton.addActionListener(e -> onClickInfo());
         // If this is a private chat from a group chat room, do not show toolbar.
-        privateChat = participantNickname.equals(participantJID.getResourceOrNull());
         if ( privateChat ) {
             getToolBar().setVisible(false);
         }
