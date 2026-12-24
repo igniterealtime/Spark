@@ -79,6 +79,12 @@ public class TranscriptWindow extends ChatArea implements ContextMenuListener
     private static final SimpleDateFormat MSG_DATE_FORMATTER = new SimpleDateFormat("hh:mm:ss");
 
     /**
+     * Paragraph attribute that marks the line that names the sender of the messages below it. Copied text gets an empty
+     * line before each such line, to replace the spacing that is visible in the window but that is not part of its text.
+     */
+    static final Object GROUP_START = new Object();
+
+    /**
      * Unless specifically documented otherwise, content is stored in an in-memory cache of {@link TranscriptWindowEntry}s.
      * This cache is used to recompose the UI when needed (which typically occurs when entries are added out-of-order).
      */
@@ -124,6 +130,38 @@ public class TranscriptWindow extends ChatArea implements ContextMenuListener
             }
         });
 
+    }
+
+    /**
+     * Get the selected text, with an empty line between the messages of different senders if the layout groups them.
+     */
+    @Override
+    public String getSelectedText() {
+        String text = super.getSelectedText();
+        return text == null ? null : separateGroups(getStyledDocument(), getSelectionStart(), text);
+    }
+
+    /**
+     * Adds an empty line before each line that starts a group, other than the line on which the text starts.
+     *
+     * @param doc   the document that holds the text.
+     * @param start the position of the text in the document.
+     * @param text  the text, exactly as it is in the document.
+     */
+    static String separateGroups(StyledDocument doc, int start, String text) {
+        StringBuilder result = new StringBuilder(text.length());
+        int end = start + text.length();
+        int copied = start;
+        int next = doc.getParagraphElement(start).getEndOffset();
+        while (next < end) {
+            Element paragraph = doc.getParagraphElement(next);
+            if (paragraph.getAttributes().isDefined(GROUP_START)) {
+                result.append(text, copied - start, next - start).append('\n');
+                copied = next;
+            }
+            next = paragraph.getEndOffset();
+        }
+        return result.append(text, copied - start, text.length()).toString();
     }
 
     // Guarded by 'this'
