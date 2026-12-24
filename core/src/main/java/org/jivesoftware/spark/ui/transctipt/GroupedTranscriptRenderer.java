@@ -144,6 +144,7 @@ final class GroupedTranscriptRenderer implements TranscriptRenderer {
             doc.insertString(doc.getLength(), "  " + entry.getFormattedTime(), smallStyle(textStyle, mix(fg, bg, 0.45f)));
             MutableAttributeSet header = paragraphStyle(doc);
             StyleConstants.setSpaceAbove(header, GROUP_SPACING);
+            header.addAttribute(TranscriptWindow.GROUP_START, true);
             setBackground(header, highlight);
             closeParagraph(doc, start, textStyle, header);
         }
@@ -222,6 +223,7 @@ final class GroupedTranscriptRenderer implements TranscriptRenderer {
         MutableAttributeSet first = new SimpleAttributeSet(text);
         if (timeStyle != null) {
             StyleConstants.setSpaceAbove(first, GROUP_SPACING);
+            first.addAttribute(TranscriptWindow.GROUP_START, true);
         }
         String[] lines = entry.getActionText().split("\\r?\\n", -1);
         for (int i = 0; i < lines.length; i++) {
