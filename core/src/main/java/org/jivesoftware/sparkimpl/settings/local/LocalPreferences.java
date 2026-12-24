@@ -1,5 +1,5 @@
 /**
- * Copyright (C) 2004-2011 Jive Software. All rights reserved.
+ * Copyright (C) 2004-2011 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  * <p>
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -40,10 +40,10 @@ import org.jxmpp.jid.impl.JidCreate;
 import org.jxmpp.jid.parts.Resourcepart;
 
 import static org.apache.commons.lang3.StringUtils.isBlank;
-import static org.apache.commons.lang3.StringUtils.trimToEmpty;
 
 /**
  * Application preferences (from the "spark.properties").
+ * When adding a new option add it to the {@link SettingsManager#propsMigrationMaps()}
  */
 public class LocalPreferences {
     private final Properties props;
@@ -687,6 +687,19 @@ public class LocalPreferences {
         return getBoolean("buzzEnabled", true);
     }
 
+    public void setSendDisplayedMarkers(boolean enabled) {
+        setBoolean("sendDisplayedMarkers", enabled);
+    }
+
+    /**
+     * Checks whether contacts are told when the user has read their messages (XEP-0333 displayed markers). On by
+     * default, like in other popular clients (such as Conversations), as read receipts only work when both sides send
+     * them. Users can opt out, as XEP-0333 asks clients to allow.
+     */
+    public boolean isSendDisplayedMarkers() {
+        return getBoolean("sendDisplayedMarkers", true);
+    }
+
     public void setCloseUnreadMessageEnabled(boolean askBeforeCLosing) {
         setBoolean("closeUnreadMessage", askBeforeCLosing);
     }
@@ -866,6 +879,20 @@ public class LocalPreferences {
 
     public int getChatRoomFontSize() {
         return getInt("chatRoomFontSize", 16);
+    }
+
+    public void setTranscriptRendererId(String id) {
+        setString("transcriptStyle", id);
+    }
+
+    /**
+     * Get the identifier of the layout in which conversations are shown, or null if none was chosen. The layout may
+     * not be available, for example when the plugin that offers it was removed.
+     *
+     * @see org.jivesoftware.spark.ui.transctipt.TranscriptRenderers#getSelected()
+     */
+    public String getTranscriptRendererId() {
+        return getString("transcriptStyle", null);
     }
 
     public void setLanguage(String language) {

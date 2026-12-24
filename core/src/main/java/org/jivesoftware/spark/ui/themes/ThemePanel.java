@@ -1,5 +1,5 @@
 /**
- * Copyright (C) 2004-2011 Jive Software. All rights reserved.
+ * Copyright (C) 2004-2011 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -20,6 +20,8 @@ import org.jivesoftware.resource.Default;
 import org.jivesoftware.resource.Res;
 import org.jivesoftware.resource.SparkRes;
 import org.jivesoftware.spark.SparkManager;
+import org.jivesoftware.spark.ui.transctipt.TranscriptRenderer;
+import org.jivesoftware.spark.ui.transctipt.TranscriptRenderers;
 import org.jivesoftware.spark.ui.transctipt.TranscriptWindow;
 import org.jivesoftware.spark.util.SwingWorker;
 import org.jivesoftware.spark.util.WindowsFileSystemView;
@@ -68,7 +70,14 @@ import static org.jivesoftware.spark.util.ResourceUtils.resLabel;
  * ThemePanel is used for the setting of TranscriptWindows and Emoticon packs.
  */
 public class ThemePanel extends JPanel {
-    private final JComboBox<String> messageStyleBox = new JComboBox<>();
+    private final JComboBox<LayoutChoice> messageStyleBox = new JComboBox<>();
+    /**
+     * The layout that the message style box showed when the panel opened.
+     */
+    /**
+     * Whether the user picked a chat layout since the panel was filled, even the one that was shown already.
+     */
+    private boolean transcriptRendererChosen;
     private final JComboBox<String> emoticonBox = new JComboBox<>();
     private final JButton addEmoticonButton = new JButton();
 
@@ -248,6 +257,9 @@ public class ThemePanel extends JPanel {
         add(addEmoticonButton, new GridBagConstraints(2, 2, 1, 1, 0, 0, WEST, NONE, insets, 0, 0));
         add(emoticonCheckBox, new GridBagConstraints(0, 2, 3, 1, 0, 0, WEST, NONE, insets, 0, 0));
 
+        add(messageStyleLabel, new GridBagConstraints(0, 3, 1, 1, 0, 0, WEST, NONE, insets, 0, 0));
+        add(messageStyleBox, new GridBagConstraints(1, 3, 2, 1, 1, 0, WEST, NONE, insets, 50, 0));
+        messageStyleBox.addActionListener(e -> transcriptRendererChosen = true);
         add(_lookAndFeelLabel, new GridBagConstraints(0, 4, 3, 1, 1, 0, WEST, NONE, insets, 50, 0));
         add(_lookAndFeel, new GridBagConstraints(1, 4, 1, 1, 1, 0, WEST, HORIZONTAL, insets, 50, 0));
         add(_lookAndFeelPreview, new GridBagConstraints(2, 4, 1, 1, 0, 0, WEST, NONE, insets, 0, 0));
@@ -313,6 +325,15 @@ public class ThemePanel extends JPanel {
         }
 
         chatRoomFontField.setValue(pref.getChatRoomFontSize());
+        TranscriptRenderer selected = TranscriptRenderers.getSelected();
+        for (TranscriptRenderer renderer : TranscriptRenderers.getAll()) {
+            LayoutChoice choice = new LayoutChoice(renderer);
+            messageStyleBox.addItem(choice);
+            if (renderer == selected) {
+                messageStyleBox.setSelectedItem(choice);
+            }
+        }
+        transcriptRendererChosen = false;
         contactListFontField.setValue(pref.getContactListFontSize());
         maxCurrentHistorySizeField.setValue(pref.getMaxCurrentHistorySize());
     }
@@ -346,10 +367,40 @@ public class ThemePanel extends JPanel {
     }
 
     /**
-     * Returns the name of the theme selected.
+     * Get the selected layout in which conversations are shown.
      */
-    public String getSelectedTheme() {
-        return messageStyleBox.getItemAt(messageStyleBox.getSelectedIndex());
+    public TranscriptRenderer getTranscriptRenderer() {
+        LayoutChoice selected = (LayoutChoice) messageStyleBox.getSelectedItem();
+        return selected != null ? selected.renderer : TranscriptRenderers.getDefault();
+    }
+
+    /**
+     * A layout in the layout box. It shows, and is found by typing, the layout's display name, while two layouts with
+     * the same name remain distinct items.
+     */
+    private static final class LayoutChoice {
+        private final TranscriptRenderer renderer;
+
+        /**
+         * Creates an item for the given layout.
+         */
+        LayoutChoice(TranscriptRenderer renderer) {
+            this.renderer = renderer;
+        }
+
+        @Override
+        public String toString() {
+            return renderer.getDisplayName();
+        }
+    }
+
+    /**
+     * Checks if the user picked a layout since the panel opened, even the one it showed already. When the chosen layout
+     * is not available, the panel shows the default one: saving without picking one must not replace the user's
+     * choice, but picking the default one explicitly must.
+     */
+    public boolean isTranscriptRendererChosen() {
+        return transcriptRendererChosen;
     }
 
     /**

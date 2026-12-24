@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2017 Ignite Realtime Foundation. All rights reserved.
+ * Copyright (C) 2017-2026 Ignite Realtime Foundation. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -54,26 +54,40 @@ public class CustomTextEntry extends TimeStampedEntry
         this( timestamp, message, textColor, false, false, false, false );
     }
 
-    protected AttributeSet getStyle()
-    {
-        final MutableAttributeSet style = new SimpleAttributeSet();
-        StyleConstants.setFontFamily( style, "Dialog" );
-        StyleConstants.setFontSize( style, SettingsManager.getLocalPreferences().getChatRoomFontSize() );
-        StyleConstants.setForeground( style, textColor );
-        StyleConstants.setBold( style, bold );
-        StyleConstants.setItalic( style, italic );
-        StyleConstants.setUnderline( style, underline );
-        StyleConstants.setStrikeThrough( style, strikeThrough );
+    /**
+     * Get the style of this text: its color and decoration, in the font size that the user chose.
+     */
+    public AttributeSet getStyle() {
+        MutableAttributeSet style = new SimpleAttributeSet();
+        StyleConstants.setFontFamily(style, "Dialog");
+        StyleConstants.setFontSize(style, SettingsManager.getLocalPreferences().getChatRoomFontSize());
+        StyleConstants.setForeground(style, textColor);
+        StyleConstants.setBold(style, bold);
+        StyleConstants.setItalic(style, italic);
+        StyleConstants.setUnderline(style, underline);
+        StyleConstants.setStrikeThrough(style, strikeThrough);
         return style;
     }
 
-    @Override
-    protected void addTo( ChatArea chatArea ) throws BadLocationException
-    {
-        final Document doc = chatArea.getDocument();
+    /**
+     * Get the text of this entry.
+     */
+    public String getMessage() {
+        return message;
+    }
 
-        doc.insertString( doc.getLength(), getFormattedTimestamp() + message + "\n", getStyle() );
-        // Enabling the 'setCaretPosition' line below causes Spark to freeze (often, not always) when trying to print the subject of a chatroom that's just being loaded.
-        // chatArea.setCaretPosition( doc.getLength() );
+    /**
+     * Get the color of the text of this entry.
+     */
+    public Color getTextColor() {
+        return textColor;
+    }
+
+    /**
+     * Adds this text in the classic layout. Transcript windows use their own renderer instead.
+     */
+    @Override
+    protected void addTo(ChatArea chatArea) throws BadLocationException {
+        ClassicTranscriptRenderer.INSTANCE.renderNotice(chatArea, this);
     }
 }

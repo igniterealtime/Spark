@@ -1,5 +1,5 @@
 /**
- * Copyright (C) 2004-2011 Jive Software. All rights reserved.
+ * Copyright (C) 2004-2011 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -18,6 +18,8 @@ package org.jivesoftware.spark.ui.themes;
 import org.jivesoftware.resource.SparkRes;
 import org.jivesoftware.resource.Res;
 import org.jivesoftware.spark.preference.Preference;
+import org.jivesoftware.spark.ui.transctipt.TranscriptRenderer;
+import org.jivesoftware.spark.ui.transctipt.TranscriptWindow;
 import org.jivesoftware.sparkimpl.settings.local.LocalPreferences;
 import org.jivesoftware.sparkimpl.settings.local.SettingsManager;
 
@@ -84,6 +86,11 @@ public class ThemePreference implements Preference {
         pref.setChatRoomFontSize(panel.getThemePanel().getChatRoomFontSize());
         pref.setContactListFontSize(panel.getThemePanel().getContactListFontSize());
         pref.setMaxCurrentHistorySize(panel.getThemePanel().getMaxCurrentHistorySize());
+        if (panel.getThemePanel().isTranscriptRendererChosen()) {
+            TranscriptRenderer transcriptRenderer = panel.getThemePanel().getTranscriptRenderer();
+            pref.setTranscriptRendererId(transcriptRenderer.getId());
+            TranscriptWindow.applySelectedRenderer();
+        }
         ColorSettingManager.saveColorSettings();
     }
 }

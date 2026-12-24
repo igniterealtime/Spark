@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2004-2011 Jive Software. All rights reserved.
+ * Copyright (C) 2004-2011 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -47,6 +47,7 @@ import java.awt.*;
 import java.awt.datatransfer.StringSelection;
 import java.awt.event.ActionEvent;
 import java.awt.event.MouseEvent;
+import java.awt.geom.Rectangle2D;
 import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileWriter;
@@ -78,6 +79,12 @@ public class TranscriptWindow extends ChatArea implements ContextMenuListener
     private static final SimpleDateFormat MSG_DATE_FORMATTER = new SimpleDateFormat("hh:mm:ss");
 
     /**
+     * Paragraph attribute that marks the line that names the sender of the messages below it. Copied text gets an empty
+     * line before each such line, to replace the spacing that is visible in the window but that is not part of its text.
+     */
+    static final Object GROUP_START = new Object();
+
+    /**
      * Unless specifically documented otherwise, content is stored in an in-memory cache of {@link TranscriptWindowEntry}s.
      * This cache is used to recompose the UI when needed (which typically occurs when entries are added out-of-order).
      */
@@ -85,12 +92,32 @@ public class TranscriptWindow extends ChatArea implements ContextMenuListener
     private final Color messageColor = (Color) UIManager.get("Message.foreground");
     private final Color historyColor = (Color) UIManager.get("History.foreground");
 
+    /**
+     * All transcript windows that exist, so that they can follow changes to the chosen or available layouts. Guarded
+     * by itself.
+     */
+    private static final Set<TranscriptWindow> windows = Collections.newSetFromMap(new WeakHashMap<>());
+
+    // Guarded by 'this'
+    private TranscriptRenderer renderer = TranscriptRenderers.getSelected();
+
+    /**
+     * The entry that was most recently added to the document, which renderers use as context (for example, to group
+     * consecutive messages of the same sender). Guarded by 'this'.
+     */
+    private TranscriptWindowEntry lastRendered;
+
     public TranscriptWindow() {
+        synchronized (windows) {
+            windows.add(this);
+        }
         setEditable(false);
         addMouseListener(this);
         addMouseMotionListener(this);
         setDragEnabled(true);
         addContextMenuListener(this);
+        // Enables the tooltips that describe delivery statuses.
+        ToolTipManager.sharedInstance().registerComponent(this);
 
         // Make sure ctrl-c works
         getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(VK_C, CTRL_DOWN_MASK), "copy");
@@ -105,6 +132,38 @@ public class TranscriptWindow extends ChatArea implements ContextMenuListener
 
     }
 
+    /**
+     * Get the selected text, with an empty line between the messages of different senders if the layout groups them.
+     */
+    @Override
+    public String getSelectedText() {
+        String text = super.getSelectedText();
+        return text == null ? null : separateGroups(getStyledDocument(), getSelectionStart(), text);
+    }
+
+    /**
+     * Adds an empty line before each line that starts a group, other than the line on which the text starts.
+     *
+     * @param doc   the document that holds the text.
+     * @param start the position of the text in the document.
+     * @param text  the text, exactly as it is in the document.
+     */
+    static String separateGroups(StyledDocument doc, int start, String text) {
+        StringBuilder result = new StringBuilder(text.length());
+        int end = start + text.length();
+        int copied = start;
+        int next = doc.getParagraphElement(start).getEndOffset();
+        while (next < end) {
+            Element paragraph = doc.getParagraphElement(next);
+            if (paragraph.getAttributes().isDefined(GROUP_START)) {
+                result.append(text, copied - start, next - start).append('\n');
+                copied = next;
+            }
+            next = paragraph.getEndOffset();
+        }
+        return result.append(text, copied - start, text.length()).toString();
+    }
+
     // Guarded by 'this'
     boolean isReordingScheduled = false;
 
@@ -112,15 +171,145 @@ public class TranscriptWindow extends ChatArea implements ContextMenuListener
         // Clear and refill the UI component.
         try {
             entries.sort(Comparator.comparing(TranscriptWindowEntry::getTimestamp));
-            clear();
-            for (TranscriptWindowEntry e : entries) {
-                e.addTo(this);
-            }
+            renderAll();
         } catch (BadLocationException ex) {
             Log.error("An exception prevented chat content to be redrawn in the user interface!", ex);
         } finally {
             isReordingScheduled = false;
         }
+    }
+
+    /**
+     * Clears the document and adds all entries to it again, in their current order, marking the start of each new day.
+     */
+    private synchronized void renderAll() throws BadLocationException {
+        clearDocument();
+        TranscriptWindowEntry previous = null;
+        for (TranscriptWindowEntry entry : entries) {
+            if (previous != null && !entry.getTimestamp().toLocalDate().isEqual(previous.getTimestamp().toLocalDate())) {
+                render(new StartOfDayEntry(entry.getTimestamp()));
+            }
+            render(entry);
+            previous = entry;
+        }
+    }
+
+    /**
+     * Adds an entry to the end of the document, using the current layout. Should a layout other than the default one
+     * fail, the entry is added in the default layout instead, so that a faulty layout (for example, from a plugin)
+     * never makes a message disappear.
+     */
+    private synchronized void render(TranscriptWindowEntry entry) throws BadLocationException {
+        StyledDocument doc = getStyledDocument();
+        int start = doc.getLength();
+        try {
+            renderer.render(this, entry, lastRendered);
+        } catch (RuntimeException | BadLocationException e) {
+            TranscriptRenderer fallback = TranscriptRenderers.getDefault();
+            if (renderer == fallback) {
+                throw e;
+            }
+            Log.error("Chat layout '" + renderer.getId() + "' failed to show an entry of type " + entry.getClass().getName() + ". Showing it in the '" + fallback.getId() + "' layout instead.", e);
+            // Remove whatever the failed layout added, so that the entry is not shown partly, and then in full.
+            doc.remove(start, doc.getLength() - start);
+            resetParagraphAttributes(start);
+            fallback.render(this, entry, lastRendered);
+        }
+        lastRendered = entry;
+    }
+
+    /**
+     * Get the layout in which this window shows its entries.
+     */
+    public synchronized TranscriptRenderer getTranscriptRenderer() {
+        return renderer;
+    }
+
+    /**
+     * Changes the layout in which this window shows its entries, and lays out all entries that it holds again.
+     * Content that was written to the document directly, rather than through the methods of this window, is not kept.
+     * Note that windows return to the layout that the user chose whenever the chosen or available layouts change.
+     *
+     * @return true if the layout changed.
+     */
+    public synchronized boolean setTranscriptRenderer(TranscriptRenderer renderer) {
+        Objects.requireNonNull(renderer);
+        if (this.renderer == renderer) {
+            return false;
+        }
+        Log.debug("Changing the layout of a transcript window with " + entries.size() + " entries from '" + this.renderer.getId() + "' to '" + renderer.getId() + "'.");
+        this.renderer = renderer;
+        try {
+            renderAll();
+        } catch (BadLocationException ex) {
+            Log.error("An exception prevented chat content to be redrawn in the user interface!", ex);
+        }
+        return true;
+    }
+
+    /**
+     * Lets every transcript window show its entries in the layout that the user chose, or in the default layout if
+     * that is not available. Call this after the chosen layout changed. Runs on the event dispatch thread.
+     */
+    public static void applySelectedRenderer() {
+        if (!SwingUtilities.isEventDispatchThread()) {
+            SwingUtilities.invokeLater(TranscriptWindow::applySelectedRenderer);
+            return;
+        }
+        List<TranscriptWindow> current;
+        synchronized (windows) {
+            current = new ArrayList<>(windows);
+        }
+        TranscriptRenderer selected = TranscriptRenderers.getSelected();
+        for (TranscriptWindow window : current) {
+            try {
+                if (!window.setTranscriptRenderer(selected)) {
+                    continue;
+                }
+            } catch (RuntimeException e) {
+                // Let the other windows switch regardless.
+                Log.error("Could not show a transcript window in chat layout '" + selected.getId() + "'.", e);
+                continue;
+            }
+            ChatRoom room = (ChatRoom) SwingUtilities.getAncestorOfClass(ChatRoom.class, window);
+            if (room != null) {
+                room.scrollToBottom();
+            } else {
+                window.setCaretPosition(window.getDocument().getLength());
+            }
+        }
+    }
+
+    /**
+     * Removes all content from this window, including the entries that it holds, so that laying out the window anew
+     * does not bring any of it back.
+     */
+    @Override
+    public synchronized void clear() {
+        entries.clear();
+        clearDocument();
+    }
+
+    /**
+     * Removes all content from the document, keeping the entries so that they can be laid out anew.
+     */
+    private synchronized void clearDocument() {
+        super.clear();
+        // Clearing keeps the attributes of the first paragraph, such as the centering of a notice in one layout, which
+        // the next layout would otherwise apply to everything it adds.
+        resetParagraphAttributes(0);
+        lastRendered = null;
+    }
+
+    /**
+     * Gives the paragraph at the given position plain attributes, so that what is added there next does not inherit
+     * the alignment, spacing or other paragraph attributes of what was there before.
+     */
+    private void resetParagraphAttributes(int offset) {
+        StyledDocument doc = getStyledDocument();
+        SimpleAttributeSet plain = new SimpleAttributeSet();
+        plain.setResolveParent(doc.getStyle(StyleContext.DEFAULT_STYLE));
+        doc.setParagraphAttributes(offset, 0, plain, true);
     }
 
     protected synchronized void add(TranscriptWindowEntry entry) {
@@ -143,14 +332,14 @@ public class TranscriptWindow extends ChatArea implements ContextMenuListener
                 // The date appeared to have rolled over, since the last entry. Add a 'start-of-day' entry before we add the new entry.
                 final StartOfDayEntry startOfDayEntry = new StartOfDayEntry(entry.getTimestamp());
                 try {
-                    startOfDayEntry.addTo(this);
+                    render(startOfDayEntry);
                 } catch (BadLocationException ignored) {
                 }
             }
         }
         entries.add(entry);
         try {
-            entry.addTo(this);
+            render(entry);
         } catch (BadLocationException ex) {
             Log.error("An exception prevented chat content to be displayed in the user interface!", ex);
         }
@@ -160,21 +349,11 @@ public class TranscriptWindow extends ChatArea implements ContextMenuListener
      * Inserts a component into the transcript window.
      */
     public void addComponent(Component component) {
-        final StyledDocument doc = (StyledDocument) getDocument();
-        // The image must first be wrapped in a style
-        Style style = doc.addStyle("StyleName", null);
-        StyleConstants.setComponent(style, component);
-        // Insert the image at the end of the text
-        try {
-            doc.insertString(doc.getLength(), "ignored text", style);
-            doc.insertString(doc.getLength(), "\n", null);
-        } catch (BadLocationException e) {
-            Log.error(e);
-        }
+        add(new ComponentEntry(ZonedDateTime.now(), component));
     }
 
     /**
-     * Adds a text message this transcript window.
+     * Adds a text message to this transcript window.
      *
      * Unless the provided message defines a timestamp (for instance, when a 'delay' extension is present), the message
      * timestamp is assumed to be 'now'.
@@ -188,7 +367,7 @@ public class TranscriptWindow extends ChatArea implements ContextMenuListener
     }
 
     /**
-     * Adds a text message this transcript window.
+     * Adds a text message to this transcript window.
      *
      * @param nickname   the nickname of the author of the message.
      * @param message    the message to insert.
@@ -196,6 +375,21 @@ public class TranscriptWindow extends ChatArea implements ContextMenuListener
      * @param background the color to use for the entire background (eg, to highlight).
      */
     public void insertMessage(CharSequence nickname, Message message, Color foreground, Color background) {
+        insertMessage(nickname, message, foreground, background, DeliveryStatus.NONE);
+    }
+
+    /**
+     * Adds a text message to this transcript window, and starts tracking its delivery to its recipient unless the status
+     * is {@link DeliveryStatus#NONE}. Track only messages that the local user sends, and update their status with
+     * {@link #setDeliveryStatus(String, DeliveryStatus)}.
+     *
+     * @param nickname       the nickname of the author of the message.
+     * @param message        the message to insert.
+     * @param foreground     the color to use for the nickname (excluding the message text) foreground.
+     * @param background     the color to use for the entire background (eg, to highlight).
+     * @param deliveryStatus the initial delivery status of the message.
+     */
+    public void insertMessage(CharSequence nickname, Message message, Color foreground, Color background, DeliveryStatus deliveryStatus) {
         String nicknameStr = nickname.toString();
         for (TranscriptWindowInterceptor interceptor : SparkManager.getChatManager().getTranscriptWindowInterceptors()) {
             try {
@@ -224,7 +418,59 @@ public class TranscriptWindow extends ChatArea implements ContextMenuListener
                 return;
             }
         }
-        add(new MessageEntry(sentDate, isDelayed, nicknameStr, foreground, body, messageColor, background));
+        add(new MessageEntry(sentDate, isDelayed, nicknameStr, foreground, body, messageColor, background, message.getStanzaId(), deliveryStatus));
+    }
+
+    /**
+     * Updates the delivery status of a message that this window tracks. As a displayed marker means that all messages
+     * up to that point were displayed, {@link DeliveryStatus#DISPLAYED} also applies to all earlier tracked messages.
+     * Updates for unknown messages, and updates that would move a status backward, are ignored.
+     *
+     * @param messageId the stanza id of the message.
+     * @param status    the new status.
+     * @return true if the status of any message changed.
+     */
+    public synchronized boolean setDeliveryStatus(String messageId, DeliveryStatus status) {
+        boolean changed = DeliveryStatus.update(entries, messageId, status);
+        if (changed) {
+            repaint();
+        }
+        return changed;
+    }
+
+    /**
+     * Returns a description of the delivery status when the mouse points at one, or else the default tooltip.
+     */
+    @Override
+    public String getToolTipText(MouseEvent event) {
+        DeliveryStatusIcon icon = findDeliveryStatusIcon(event.getPoint());
+        return icon != null ? icon.getDescription() : super.getToolTipText(event);
+    }
+
+    /**
+     * Finds the delivery status icon that is drawn at a point. The text position nearest to a point can belong to the
+     * character either before or after it, so both are checked against the area that the icon covers.
+     */
+    private DeliveryStatusIcon findDeliveryStatusIcon(Point point) {
+        int offset = viewToModel2D(point);
+        StyledDocument doc = getStyledDocument();
+        for (int candidate = Math.max(0, offset - 1); candidate <= offset && candidate < doc.getLength(); candidate++) {
+            Icon icon = StyleConstants.getIcon(doc.getCharacterElement(candidate).getAttributes());
+            if (!(icon instanceof DeliveryStatusIcon)) {
+                continue;
+            }
+            Rectangle2D bounds;
+            try {
+                bounds = modelToView2D(candidate);
+            } catch (BadLocationException e) {
+                continue;
+            }
+            if (bounds != null && point.x >= bounds.getX() && point.x < bounds.getX() + icon.getIconWidth()
+                && point.y >= bounds.getY() && point.y < bounds.getMaxY()) {
+                return (DeliveryStatusIcon) icon;
+            }
+        }
+        return null;
     }
 
     private static String getMessageBodyByLang(Message message) {

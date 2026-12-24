@@ -1,5 +1,5 @@
 /**
- * Copyright (C) 2004-2011 Jive Software. All rights reserved.
+ * Copyright (C) 2004-2011 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -52,6 +52,7 @@ public class ChatPreferencePanel extends JPanel {
     private final JSpinner chatTimeoutField = new JSpinner(new SpinnerNumberModel(15, 1, 24*60, 1));
     private final JCheckBox buzzBox = new JCheckBox();
     private final JCheckBox closeUnreadMessageBox = new JCheckBox();
+    private final JCheckBox sendDisplayedMarkersBox = new JCheckBox();
     private final JCheckBox tabsScrollBox = new JCheckBox();
 
     public ChatPreferencePanel() {
@@ -91,6 +92,7 @@ public class ChatPreferencePanel extends JPanel {
         ResourceUtils.resButton(tabsScrollBox, Res.getString("checkbox.tabs.scroll"));
         ResourceUtils.resButton(buzzBox, Res.getString("checkbox.allow.buzz"));
         ResourceUtils.resButton(closeUnreadMessageBox,Res.getString("checkbox.close.unread.message"));
+        ResourceUtils.resButton(sendDisplayedMarkersBox, Res.getString("checkbox.send.displayed.markers"));
 
         chatWindowPanel.setBorder(BorderFactory.createTitledBorder(Res.getString("group.chat.window.information")));
 
@@ -123,6 +125,7 @@ public class ChatPreferencePanel extends JPanel {
         ResourceUtils.resLabel(chatTimeoutLabel, chatTimeoutField, Res.getString("label.minutes.before.stale.chat") + ":");
         chatWindowPanel.add(chatTimeoutLabel, new GridBagConstraints(0, 10, 1, 1, 0.0, 0.0, GridBagConstraints.WEST, GridBagConstraints.NONE, new Insets(5, 5, 5, 5), 0, 0));
         chatWindowPanel.add(chatTimeoutField, new GridBagConstraints(1, 10, 2, 1, 1.0, 0.0, GridBagConstraints.WEST, GridBagConstraints.NONE, new Insets(5, 5, 5, 5), 50, 0));
+        chatWindowPanel.add(sendDisplayedMarkersBox, new GridBagConstraints(0, 11, 2, 1, 1.0, 1.0, GridBagConstraints.NORTHWEST, GridBagConstraints.NONE, new Insets(5, 5, 5, 5), 0, 0));
 
         showTimeBox.addActionListener(e -> {
             format12.setEnabled(showTimeBox.isSelected());
@@ -214,6 +217,20 @@ public class ChatPreferencePanel extends JPanel {
 
     public boolean isTabScroll() {
         return tabsScrollBox.isSelected();
+    }
+
+    /**
+     * Set whether contacts are told when the user has read their messages.
+     */
+    public void setSendDisplayedMarkers(boolean send) {
+        sendDisplayedMarkersBox.setSelected(send);
+    }
+
+    /**
+     * Checks whether contacts are to be told when the user has read their messages.
+     */
+    public boolean isSendDisplayedMarkers() {
+        return sendDisplayedMarkersBox.isSelected();
     }
 
     public void setBuzzEnabled(boolean allowBuzz) {

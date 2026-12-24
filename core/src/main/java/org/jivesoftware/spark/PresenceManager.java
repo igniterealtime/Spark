@@ -1,5 +1,5 @@
 /**
- * Copyright (C) 2004-2011 Jive Software. All rights reserved.
+ * Copyright (C) 2004-2011 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -23,7 +23,9 @@ import org.jivesoftware.smack.packet.XmlElement;
 import org.jivesoftware.smack.roster.Roster;
 import org.jivesoftware.smack.packet.Presence;
 import org.jivesoftware.smackx.muc.packet.MUCUser;
+import org.jivesoftware.spark.util.log.Log;
 import org.jivesoftware.sparkimpl.plugin.manager.Enterprise;
+import org.jivesoftware.sparkimpl.plugin.privacy.PrivacyManager;
 import org.jxmpp.jid.BareJid;
 import org.jxmpp.jid.EntityFullJid;
 import org.jxmpp.jid.Jid;
@@ -238,6 +240,61 @@ public class PresenceManager {
                 && (Res.getString("status.invisible").equalsIgnoreCase(presence.getStatus())
                 		|| isNullOrEmpty(presence.getStatus()))
                 && Presence.Mode.available == presence.getMode();
+    }
+
+    /**
+     * Whether the user may let a contact know that they are active; see {@link #findActivityVisibility(Jid)}.
+     */
+    public enum ActivityVisibility {
+        /**
+         * The user may let the contact know that they are active.
+         */
+        VISIBLE,
+        /**
+         * The user may not let the contact know that they are active.
+         */
+        HIDDEN,
+        /**
+         * Not known yet, as the privacy lists are not known: they are loading or being updated, or that failed.
+         */
+        UNKNOWN
+    }
+
+    /**
+     * Checks whether the user may let a contact know that they are active, for example by telling the contact that a
+     * message was read, that a message arrived, or that the user is typing. That is not the case while the user is
+     * invisible, when the contact is not subscribed to the user's presence, or when the privacy list that the server
+     * applies hides the user's presence from them. Until the privacy lists are known, the answer is
+     * {@link ActivityVisibility#UNKNOWN}, so that the outcome does not depend on timing. Messages that reveal activity
+     * without being written by the user should only be sent when this returns {@link ActivityVisibility#VISIBLE}.
+     */
+    public static ActivityVisibility findActivityVisibility(Jid contact) {
+        BareJid bare = contact.asBareJid();
+        PrivacyManager privacy = PrivacyManager.findLoaded();
+        String reason;
+        ActivityVisibility result = ActivityVisibility.HIDDEN;
+        if (isInvisible(SparkManager.getWorkspace().getStatusBar().getPresence())) {
+            reason = "the user is invisible";
+        } else if (!SparkManager.getRoster().isSubscribedToMyPresence(bare)) {
+            reason = "they are not subscribed to the user's presence";
+        } else if (privacy == null) {
+            reason = "the privacy lists are not known yet";
+            result = ActivityVisibility.UNKNOWN;
+        } else if (privacy.isPresenceHiddenFrom(bare)) {
+            reason = "the privacy list hides the user's presence from them";
+        } else {
+            return ActivityVisibility.VISIBLE;
+        }
+        Log.debug("Not showing activity to " + bare + ", as " + reason + ".");
+        return result;
+    }
+
+    /**
+     * Checks whether the user may let a contact know that they are active: true only when
+     * {@link #findActivityVisibility(Jid)} is {@link ActivityVisibility#VISIBLE}.
+     */
+    public static boolean isActivityVisibleTo(Jid contact) {
+        return findActivityVisibility(contact) == ActivityVisibility.VISIBLE;
     }
 
     public static Presence getAvailablePresence() {

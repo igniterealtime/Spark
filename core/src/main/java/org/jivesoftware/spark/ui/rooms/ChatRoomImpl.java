@@ -1,5 +1,5 @@
 /**
- * Copyright (C) 2004-2011 Jive Software. All rights reserved.
+ * Copyright (C) 2004-2011 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  *
  * Licensed under the Apache License, Version 2 (the "License");
  * you may not use this file except in compliance with the License.
@@ -25,19 +25,26 @@ import org.jivesoftware.smack.filter.*;
 import org.jivesoftware.smack.packet.*;
 import org.jivesoftware.smack.roster.Roster;
 import org.jivesoftware.smack.roster.RosterEntry;
+import org.jivesoftware.smack.packet.id.StandardStanzaIdSource;
 import org.jivesoftware.smack.util.StringUtils;
+import org.jivesoftware.smackx.caps.EntityCapsManager;
 import org.jivesoftware.smackx.carbons.packet.CarbonExtension;
+import org.jivesoftware.smackx.chat_markers.element.ChatMarkersElements;
 import org.jivesoftware.smackx.chatstates.ChatState;
 import org.jivesoftware.smackx.chatstates.packet.ChatStateExtension;
 import org.jivesoftware.smackx.delay.packet.DelayInformation;
+import org.jivesoftware.smackx.disco.packet.DiscoverInfo;
 import org.jivesoftware.smackx.jiveproperties.packet.JivePropertiesExtension;
 import org.jivesoftware.smackx.muc.packet.MUCUser;
+import org.jivesoftware.smackx.receipts.DeliveryReceipt;
+import org.jivesoftware.smackx.receipts.DeliveryReceiptRequest;
 import org.jivesoftware.smackx.xevent.MessageEventManager;
 import org.jivesoftware.smackx.xevent.packet.MessageEvent;
 import org.jivesoftware.spark.ChatManager;
 import org.jivesoftware.spark.PresenceManager;
 import org.jivesoftware.spark.SparkManager;
 import org.jivesoftware.spark.ui.*;
+import org.jivesoftware.spark.ui.transctipt.DeliveryStatus;
 import org.jivesoftware.spark.util.log.Log;
 import org.jivesoftware.sparkimpl.plugin.manager.Enterprise;
 import org.jivesoftware.sparkimpl.plugin.transcripts.ChatTranscript;
@@ -59,8 +66,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import static java.awt.GridBagConstraints.HORIZONTAL;
 import static java.awt.GridBagConstraints.NORTHWEST;
 import static org.apache.commons.lang3.StringUtils.isBlank;
-import static org.apache.commons.lang3.Strings.CS;
-import static org.jivesoftware.spark.util.StringUtils.replaceMe;
 
 /**
  * This is the Person to Person implementation of <code>ChatRoom</code>
@@ -77,6 +82,13 @@ public class ChatRoomImpl extends ChatRoom {
      * The participants XMPP address, can be a full or bare JID.
      */
     private EntityJid participantJID;
+
+    /**
+     * The id and sender of the latest received message that asked to be marked as displayed, and was not marked yet.
+     * Used only on the event dispatch thread.
+     */
+    private String unmarkedMessageId;
+    private Jid unmarkedMessageFrom;
     private final Resourcepart participantNickname;
     private Presence presence;
     private boolean offlineSent;
@@ -264,12 +276,25 @@ public class ChatRoomImpl extends ChatRoom {
             messageBuilder.setThread(getThreadID());
         }
 
+        // Delivery can only be tracked for messages with an id. Spark's messages are built without one, so add it here.
+        if (messageBuilder.getStanzaId() == null) {
+            messageBuilder = StanzaBuilder.buildMessageFrom(messageBuilder.build(), StandardStanzaIdSource.DEFAULT.getNewStanzaId());
+        }
+        // Receipts and markers are not used in private chats with room occupants, which go through the room.
+        boolean trackDelivery = !privateChat;
+        if (trackDelivery) {
+            messageBuilder.addExtension(ChatMarkersElements.MarkableExtension.INSTANCE);
+            if (canRequestDeliveryReceipt()) {
+                DeliveryReceiptRequest.addTo(messageBuilder);
+            }
+        }
+
         Message message = messageBuilder.build();
 
-        displaySendMessage( message );
+        displaySendMessage(message, trackDelivery ? DeliveryStatus.PENDING : DeliveryStatus.NONE);
 
-        // No need to request displayed or delivered as we aren't doing anything with this
-        // information.
+        // Of the obsolete XEP-0022 message events, request only the offline and composing events. Delivery and display are tracked
+        // with XEP-0184 receipts and XEP-0333 markers, requested above.
         MessageEventManager.addNotificationsRequests(message, true, false, false, true);
 
         // Send the message that contains the notifications request
@@ -278,6 +303,9 @@ public class ChatRoomImpl extends ChatRoom {
             // rebuild message after all alterations
             Message msgToSend = messageBuilder.build();
             SparkManager.getConnection().sendStanza(msgToSend);
+            if (trackDelivery) {
+                getTranscriptWindow().setDeliveryStatus(msgToSend.getStanzaId(), DeliveryStatus.SENT);
+            }
         }
         catch (InterruptedException ie) {
             Thread.currentThread().interrupt();
@@ -285,6 +313,9 @@ public class ChatRoomImpl extends ChatRoom {
         }
         catch (Exception ex) {
             Log.error("Error sending message", ex);
+            if (trackDelivery) {
+                getTranscriptWindow().setDeliveryStatus(message.getStanzaId(), DeliveryStatus.FAILED);
+            }
         }
     }
 
@@ -295,9 +326,19 @@ public class ChatRoomImpl extends ChatRoom {
      */
     private void displaySendMessage( Message message )
     {
+        displaySendMessage(message, DeliveryStatus.NONE);
+    }
+
+    /**
+     * Adds a message that is to be sent to the transcript window.
+     *
+     * @param message The message to be displayed.
+     * @param deliveryStatus The initial delivery status, or {@link DeliveryStatus#NONE} to not track delivery.
+     */
+    private void displaySendMessage(Message message, DeliveryStatus deliveryStatus) {
         lastActivity = System.currentTimeMillis();
         try {
-            getTranscriptWindow().insertMessage( getNickname(), message, ChatManager.TO_COLOR);
+            getTranscriptWindow().insertMessage(getNickname(), message, ChatManager.TO_COLOR, null, deliveryStatus);
             getChatInputEditor().selectAll();
 
             getTranscriptWindow().validate();
@@ -419,6 +460,8 @@ public class ChatRoomImpl extends ChatRoom {
                     Message message = msgBuilder.build();
                     if ( message.getError() != null )
                     {
+                        boolean failed = getTranscriptWindow().setDeliveryStatus(message.getStanzaId(), DeliveryStatus.FAILED);
+                        Log.debug("Error " + message.getError().getCondition() + " from " + message.getFrom() + " for message " + message.getStanzaId() + (failed ? ": marked as not delivered." : ": no pending or sent message with that id."));
                         if ( message.getError().getCondition() == StanzaError.Condition.item_not_found )
                         {
                             Roster roster = SparkManager.getRoster();
@@ -437,6 +480,8 @@ public class ChatRoomImpl extends ChatRoom {
                         }
                         return;
                     }
+
+                    processDeliveryUpdates(message);
 
                     // Check to see if the user is online to recieve this message.
                     Roster roster = SparkManager.getRoster();
@@ -539,7 +584,118 @@ public class ChatRoomImpl extends ChatRoom {
         getTranscriptWindow().insertMessage(participantNickname, message, ChatManager.FROM_COLOR);
         // Set the participant jid to their full JID.
         setParticipantJID(message.getFrom());
+        markDisplayedWhenSeen(message);
         return message;
+    }
+
+    /**
+     * Remembers a received message that asks to be marked as displayed (XEP-0333), so that the participant is told
+     * once the user has seen it. Call this for every received message that is shown in this room without passing
+     * through {@link #insertMessage(Message)}, such as messages that were stored while the user was offline. Must be
+     * called on the event dispatch thread.
+     */
+    public void markDisplayedWhenSeen(Message message) {
+        if (privateChat || ChatMarkersElements.MarkableExtension.from(message) == null || message.getStanzaId() == null) {
+            return;
+        }
+        unmarkedMessageId = message.getStanzaId();
+        unmarkedMessageFrom = message.getFrom();
+        sendDisplayedMarkerIfSeen();
+    }
+
+    /**
+     * Resets the number of unread messages, which happens when the user looks at this room, and lets the participant
+     * know that their messages were displayed.
+     */
+    @Override
+    public void clearUnreadMessageCount() {
+        super.clearUnreadMessageCount();
+        sendDisplayedMarkerIfSeen();
+    }
+
+    /**
+     * Checks if a delivery receipt may be requested from the participant. XEP-0184 allows requesting one from a bare
+     * address without knowing whether it is supported, but asks to check for support first when addressing a specific
+     * client. That check uses only capabilities that are already known, so that sending is never delayed.
+     */
+    private boolean canRequestDeliveryReceipt() {
+        if (participantJID.isEntityBareJid()) {
+            return true;
+        }
+        DiscoverInfo info = EntityCapsManager.getDiscoverInfoByUser(participantJID);
+        boolean supported = info != null && info.containsFeature(DeliveryReceipt.NAMESPACE);
+        if (!supported) {
+            Log.debug("Not requesting a delivery receipt from " + participantJID + ": " + (info == null ? "its capabilities are unknown." : "it does not support receipts."));
+        }
+        return supported;
+    }
+
+    /**
+     * Applies delivery receipts and displayed markers that the participant sent, to the messages sent from this room.
+     */
+    private void processDeliveryUpdates(Message message) {
+        if (message.getFrom() == null || !message.getFrom().asBareJid().equals(participantJID.asBareJid())) {
+            // Carbon copies are about messages sent from, or displayed on, the user's other clients.
+            return;
+        }
+        DeliveryReceipt receipt = DeliveryReceipt.from(message);
+        if (receipt != null) {
+            boolean changed = getTranscriptWindow().setDeliveryStatus(receipt.getId(), DeliveryStatus.DELIVERED);
+            Log.debug("Delivery receipt from " + message.getFrom() + " for message " + receipt.getId() + (changed ? " applied." : " ignored: unknown message, or status already further along."));
+        }
+        ChatMarkersElements.DisplayedExtension displayed = ChatMarkersElements.DisplayedExtension.from(message);
+        if (displayed != null) {
+            boolean changed = getTranscriptWindow().setDeliveryStatus(displayed.getId(), DeliveryStatus.DISPLAYED);
+            Log.debug("Displayed marker from " + message.getFrom() + " for message " + displayed.getId() + (changed ? " applied." : " ignored: unknown message, or status already further along."));
+        }
+    }
+
+    /**
+     * Tells the participant that their latest message that asked for it was displayed, if the user is looking at this
+     * room, allows it in the preferences, and may show the participant that they are active (XEP-0333). Otherwise, or
+     * when sending fails, the marker is kept, to be sent when the user next looks at this room.
+     */
+    private void sendDisplayedMarkerIfSeen() {
+        if (unmarkedMessageId == null || !pref.isSendDisplayedMarkers() || !isSeenByUser()) {
+            return;
+        }
+        String id = unmarkedMessageId;
+        Jid to = unmarkedMessageFrom;
+        if (!PresenceManager.isActivityVisibleTo(to)) {
+            Log.debug("Keeping the displayed marker for message " + id + " to " + to + " until the user may show them that they are active.");
+            return;
+        }
+        Message marker = StanzaBuilder.buildMessage()
+            .ofType(Message.Type.chat)
+            .to(to)
+            .addExtension(new ChatMarkersElements.DisplayedExtension(id))
+            .build();
+        try {
+            SparkManager.getConnection().sendStanza(marker);
+            unmarkedMessageId = null;
+            unmarkedMessageFrom = null;
+            Log.debug("Sent a displayed marker for message " + id + " to " + to + ".");
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (SmackException.NotConnectedException e) {
+            Log.debug("Could not send a displayed marker for message " + id + " to " + to + ": not connected. Trying again when the user next looks at this room.");
+        }
+    }
+
+    /**
+     * Checks if the user is looking at this room: it is the selected tab of a chat window that has focus.
+     */
+    private boolean isSeenByUser() {
+        ChatContainer container = SparkManager.getChatManager().getChatContainer();
+        ChatFrame frame = container.getChatFrame();
+        if (frame == null || !frame.isVisible() || frame.getState() == Frame.ICONIFIED || !frame.isInFocus()) {
+            return false;
+        }
+        try {
+            return container.getActiveChatRoom() == this;
+        } catch (ChatRoomNotFoundException e) {
+            return false;
+        }
     }
 
     private void checkEvents(Jid from, String packetID, MessageEvent messageEvent) {
@@ -718,9 +874,6 @@ public class ChatRoomImpl extends ChatRoom {
     				    }
     				}
     			}
-                if (CS.startsWith(messageBody, "/me ")) {
-                    messageBody = replaceMe(messageBody, displayName);
-    			}
     			final Date messageDate = message.getDate();
     			getTranscriptWindow().insertHistoryMessage(displayName, messageBody, messageDate);
     		}
@@ -762,6 +915,11 @@ public class ChatRoomImpl extends ChatRoom {
         }
         // don't send to offline users
         if (presence == null || !PresenceManager.isAvailable(presence)) {
+            return;
+        }
+        // A typing notification shows that the user is active. In a private chat in a room, the participant sees the
+        // user's presence in the room anyway.
+        if (!privateChat && !PresenceManager.isActivityVisibleTo(participantJID)) {
             return;
         }
         Message message = StanzaBuilder.buildMessage()

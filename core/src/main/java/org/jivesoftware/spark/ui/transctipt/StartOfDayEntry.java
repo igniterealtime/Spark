@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2017 Ignite Realtime Foundation. All rights reserved.
+ * Copyright (C) 2017-2026 Ignite Realtime Foundation. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -20,7 +20,6 @@ import org.jivesoftware.sparkimpl.settings.local.SettingsManager;
 
 import javax.swing.text.*;
 import java.awt.*;
-import java.time.LocalDateTime;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 
@@ -31,18 +30,7 @@ import java.time.format.DateTimeFormatter;
  */
 public class StartOfDayEntry extends TranscriptWindowEntry
 {
-    private static final MutableAttributeSet STYLE = new SimpleAttributeSet();
-
     private static final DateTimeFormatter FORMAT = DateTimeFormatter.ofPattern( "EEEE, dd MMMM" );
-
-    static
-    {
-        StyleConstants.setFontFamily( STYLE, "Dialog" );
-        StyleConstants.setFontSize( STYLE, SettingsManager.getLocalPreferences().getChatRoomFontSize() );
-        StyleConstants.setBold( STYLE, true );
-        StyleConstants.setUnderline( STYLE, true );
-        StyleConstants.setForeground( STYLE, Color.BLACK );
-    }
 
     protected StartOfDayEntry( ZonedDateTime timestamp )
     {
@@ -50,13 +38,18 @@ public class StartOfDayEntry extends TranscriptWindowEntry
         super( timestamp,true );
     }
 
+    /**
+     * Get the day of this entry in the local time zone, formatted for display (for example: "Monday, 21 December").
+     */
+    public String getFormattedDate() {
+        return FORMAT.format(getTimestamp().toLocalDate());
+    }
+
+    /**
+     * Adds this day in the classic layout. Transcript windows use their own renderer instead.
+     */
     @Override
-    protected void addTo( ChatArea chatArea ) throws BadLocationException
-    {
-        // Get the instant that represents the start of the day in the local time-zone.
-        LocalDateTime startOfDay = getTimestamp().toLocalDate().atStartOfDay();
-        final String startOfDayMessage = FORMAT.format( startOfDay );
-        final Document doc = chatArea.getDocument();
-        doc.insertString(doc.getLength(), startOfDayMessage + '\n', STYLE );
+    protected void addTo(ChatArea chatArea) throws BadLocationException {
+        ClassicTranscriptRenderer.INSTANCE.renderDay(chatArea, this);
     }
 }

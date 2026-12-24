@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2017 Ignite Realtime Foundation. All rights reserved.
+ * Copyright (C) 2017-2026 Ignite Realtime Foundation. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -42,9 +42,10 @@ import static org.jivesoftware.spark.ui.preview.NetworkAddressPreview.insertAddr
  *
  * @author Guus der Kinderen, guus.der.kinderen@gmail.com
  */
-public class MessageEntry extends TimeStampedEntry
+public class MessageEntry extends TimeStampedEntry implements DeliveryStatus.Tracked
 {
     public static final String DIRECTIVE_CHARS = "*_~`";
+    private static final String ACTION_PREFIX = "/me ";
     /**
      * Default background color (white/transparent)
      */
@@ -55,6 +56,13 @@ public class MessageEntry extends TimeStampedEntry
     protected final Color messageColor;
     protected final Color backgroundColor;
     private final LocalPreferences pref = SettingsManager.getLocalPreferences();
+    private final String messageId;
+    private volatile DeliveryStatus deliveryStatus;
+    /**
+     * When the group that the grouped layout last showed this message in was started, or null if it showed the message
+     * outside any group, or never showed it.
+     */
+    ZonedDateTime groupStart;
 
     /**
      * Creates a new entry using the default background color (white/transparent).
@@ -69,7 +77,26 @@ public class MessageEntry extends TimeStampedEntry
      */
     public MessageEntry( ZonedDateTime timestamp, boolean isDelayed, String prefix, Color prefixColor, String message, Color messageColor, Color backgroundColor )
     {
-        super( timestamp, isDelayed );
+        this(timestamp, isDelayed, prefix, prefixColor, message, messageColor, backgroundColor, null, DeliveryStatus.NONE);
+    }
+
+    /**
+     * Creates a new entry for a message whose delivery to its recipient can be tracked.
+     *
+     * @param timestamp The timestamp of the entry (cannot be null).
+     * @param isDelayed Set true if entry contain delayed delivery, historic timestamp.
+     * @param prefix The prefix of the message (typically, the name of the author of the message.
+     * @param prefixColor The color to be used for the timestamp and prefix text.
+     * @param message The message text itself.
+     * @param messageColor The color to be used for the message text.
+     * @param backgroundColor The color to be used for the entire entry (prefix as well ass message text).
+     * @param messageId The stanza id of the message, or null if it has none.
+     * @param deliveryStatus The initial delivery status; {@link DeliveryStatus#NONE} for a message that is not tracked.
+     */
+    public MessageEntry(ZonedDateTime timestamp, boolean isDelayed, String prefix, Color prefixColor, String message, Color messageColor, Color backgroundColor, String messageId, DeliveryStatus deliveryStatus) {
+        super(timestamp, isDelayed);
+        this.messageId = messageId;
+        this.deliveryStatus = Objects.requireNonNull(deliveryStatus);
         this.prefix = prefix == null ? "" : prefix;
         this.prefixColor = prefixColor;
         this.message = message;
@@ -77,112 +104,160 @@ public class MessageEntry extends TimeStampedEntry
         this.backgroundColor = backgroundColor != null ? backgroundColor : COLOR_MSG_BG;
     }
 
-    protected MutableAttributeSet getPrefixStyle()
-    {
-        final MutableAttributeSet style = new SimpleAttributeSet();
-        StyleConstants.setFontFamily( style, "Dialog" );
-        StyleConstants.setFontSize( style, pref.getChatRoomFontSize() );
-        StyleConstants.setForeground( style, prefixColor );
-        StyleConstants.setBackground( style, backgroundColor );
+    /**
+     * Get the name of the sender of this message, or another text that precedes it.
+     */
+    public String getPrefix() {
+        return prefix;
+    }
+
+    /**
+     * Get the color in which the {@link #getPrefix() prefix} is shown, which typically identifies the sender.
+     */
+    public Color getPrefixColor() {
+        return prefixColor;
+    }
+
+    /**
+     * Get the text of this message, which can hold inline styling directives (XEP-0393) and several lines.
+     */
+    public String getMessage() {
+        return message;
+    }
+
+    /**
+     * Checks if this message is an action, such as <tt>/me waves</tt>: a body that starts with exactly <tt>/me </tt>
+     * (XEP-0245). An action describes what its sender does, and is shown with the sender's name in place of
+     * <tt>/me</tt>.
+     */
+    public boolean isAction() {
+        return message != null && message.startsWith(ACTION_PREFIX);
+    }
+
+    /**
+     * Get what the sender does, if this message is an {@link #isAction() action}: its text without the leading
+     * <tt>/me </tt>. Returns the whole text for other messages.
+     */
+    public String getActionText() {
+        return isAction() ? message.substring(ACTION_PREFIX.length()) : message;
+    }
+
+    /**
+     * Get the color of the text of this message.
+     */
+    public Color getMessageColor() {
+        return messageColor;
+    }
+
+    /**
+     * Get the background color of this message, which is transparent unless the message is highlighted (for example,
+     * because it mentions the user).
+     */
+    public Color getBackgroundColor() {
+        return backgroundColor;
+    }
+
+    /**
+     * Get a new style for the {@link #getPrefix() prefix}, in the font size that the user chose.
+     */
+    public MutableAttributeSet getPrefixStyle() {
+        MutableAttributeSet style = new SimpleAttributeSet();
+        StyleConstants.setFontFamily(style, "Dialog");
+        StyleConstants.setFontSize(style, pref.getChatRoomFontSize());
+        StyleConstants.setForeground(style, prefixColor);
+        StyleConstants.setBackground(style, backgroundColor);
         return style;
     }
 
-    protected MutableAttributeSet getMessageStyle()
-    {
-        final MutableAttributeSet style = new SimpleAttributeSet();
-        StyleConstants.setFontFamily( style, "Dialog" );
-        StyleConstants.setFontSize( style, pref.getChatRoomFontSize() );
-        StyleConstants.setForeground( style, messageColor );
-        StyleConstants.setBackground( style, backgroundColor );
+    /**
+     * Get a new style for the text of this message, in the font size that the user chose.
+     */
+    public MutableAttributeSet getMessageStyle() {
+        MutableAttributeSet style = new SimpleAttributeSet();
+        StyleConstants.setFontFamily(style, "Dialog");
+        StyleConstants.setFontSize(style, pref.getChatRoomFontSize());
+        StyleConstants.setForeground(style, messageColor);
+        StyleConstants.setBackground(style, backgroundColor);
         return style;
     }
 
     @Override
-    protected void addTo( ChatArea chatArea ) throws BadLocationException
-    {
-        final MutableAttributeSet prefixStyle = getPrefixStyle();
-        final MutableAttributeSet messageStyle = getMessageStyle();
+    public String getMessageId() {
+        return messageId;
+    }
 
-        // First, add the message prefix.
-        final Document doc = chatArea.getDocument();
-        doc.insertString( doc.getLength(), getFormattedTimestamp() + prefix + ": ", prefixStyle );
+    @Override
+    public DeliveryStatus getDeliveryStatus() {
+        return deliveryStatus;
+    }
 
-        final MutableAttributeSet directiveStyle = applyMessageStyle( 'K', messageStyle ); // Special style used on the directives themselves.
+    @Override
+    public void setDeliveryStatus(DeliveryStatus deliveryStatus) {
+        this.deliveryStatus = Objects.requireNonNull(deliveryStatus);
+    }
 
-        // Next, process the message, bit by bit.
-        for ( final Block block : asBlocks( message ) )
-        {
-            if ( block.isPreformattedCodeBlock() )
-            {
-                final MutableAttributeSet style = applyMessageStyle( '`', messageStyle );
-              
-                for ( final String line : block.lines )
-                {
-                    boolean codeBlockLine = line.trim().startsWith("```");
-                    doc.insertString(doc.getLength(), line, codeBlockLine ? directiveStyle : style );
+    /**
+     * Adds this message in the classic layout. Transcript windows use their own renderer instead.
+     */
+    @Override
+    protected void addTo(ChatArea chatArea) throws BadLocationException {
+        ClassicTranscriptRenderer.INSTANCE.renderMessage(chatArea, this);
+    }
+
+    /**
+     * Inserts one line of message text at the end of the chat area, applying the inline styling directives and
+     * replacing links, addresses, pictures and emoticons with their rich representation.
+     *
+     * @param chatArea the chat area to add the text to.
+     * @param line the text, which is expected to contain no line breaks other than those already in it.
+     * @param messageStyle the style of plain text, on which the styles of directives are based.
+     */
+    public void insertSpans(ChatArea chatArea, String line, MutableAttributeSet messageStyle) throws BadLocationException {
+        if (line.isEmpty()) {
+            return;
+        }
+        Document doc = chatArea.getDocument();
+        int to = 0;
+        do {
+            int from = to;
+            // Handle whitespace
+            if (Character.isWhitespace(line.charAt(to))) {
+                while (++to < line.length()) {
+                    if (!Character.isWhitespace(line.charAt(to))) {
+                        break;
+                    }
                 }
-
-                doc.insertString( doc.getLength(), "\n", messageStyle );
+                doc.insertString(doc.getLength(), line.substring(from, to), messageStyle);
+                continue;
             }
-            else
-            {
-                // for now, we'll not visually differentiate between quotes and non-quotes.
-                for ( final String line : block.lines)
-                {
-                    if (line.isEmpty()) {
-                        continue;
-                    }
-                    int to = 0;
-                    do
-                    {
-                        int from = to;
-
-                        // Handle whitespace
-                        if (Character.isWhitespace(line.charAt(to))) {
-                            while (++to < line.length()) {
-                                if (!Character.isWhitespace(line.charAt(to))) break;
-                            }
-                            doc.insertString(doc.getLength(), line.substring(from, to), messageStyle);
-                            continue;
-                        }
-
-                        // Handle directives
-                        char charAtFrom = line.charAt(from);
-                        if (DIRECTIVE_CHARS.indexOf(charAtFrom) != -1) {
-                            char directive = charAtFrom;
-                            to = line.indexOf(directive, from + 1); // directive closing
-                            if (to != -1 && !Character.isWhitespace(line.charAt(to - 1)) && (to - from) > 1) {
-                                String fragment = line.substring(from + 1, to++);
-                                insertFragment(chatArea, fragment, applyMessageStyle(directive, messageStyle));
-                                continue;
-                            }
-                        }
-
-                        // Handle quoted text ("", not >)
-                        if (charAtFrom == '\"') {
-                            to = line.indexOf('\"', from + 1); // quote closing
-                            if (to != -1) {
-                                doc.insertString(doc.getLength(), "\"", messageStyle);
-                                insertFragment(chatArea, line.substring(from + 1, to++), messageStyle);
-                                doc.insertString(doc.getLength(), "\"", messageStyle);
-                                continue;
-                            }
-                        }
-
-                        to = from;
-                        while (++to < line.length()) {
-                            if (Character.isWhitespace(line.charAt(to))) break;
-                        }
-                        insertFragment(chatArea, line.substring(from, to), messageStyle);
-                    }
-                    while (to < line.length());
-                }
-                    doc.insertString( doc.getLength(), "\n", messageStyle );
+            // Handle directives
+            char charAtFrom = line.charAt(from);
+            if (DIRECTIVE_CHARS.indexOf(charAtFrom) != -1) {
+                to = line.indexOf(charAtFrom, from + 1); // directive closing
+                if (to != -1 && !Character.isWhitespace(line.charAt(to - 1)) && (to - from) > 1) {
+                    String fragment = line.substring(from + 1, to++);
+                    insertFragment(chatArea, fragment, applyMessageStyle(charAtFrom, messageStyle));
+                    continue;
                 }
             }
-
-        // Enabling the 'setCaretPosition' line below causes Spark to freeze (often, not always) when trying to print the subject of a chatroom that's just being loaded.
-        // chatArea.setCaretPosition( doc.getLength() );
+            // Handle quoted text ("", not >)
+            if (charAtFrom == '\"') {
+                to = line.indexOf('\"', from + 1); // quote closing
+                if (to != -1) {
+                    doc.insertString(doc.getLength(), "\"", messageStyle);
+                    insertFragment(chatArea, line.substring(from + 1, to++), messageStyle);
+                    doc.insertString(doc.getLength(), "\"", messageStyle);
+                    continue;
+                }
+            }
+            to = from;
+            while (++to < line.length()) {
+                if (Character.isWhitespace(line.charAt(to))) {
+                    break;
+                }
+            }
+            insertFragment(chatArea, line.substring(from, to), messageStyle);
+        } while (to < line.length());
     }
 
     protected void insertFragment(ChatArea chatArea, String fragment, MutableAttributeSet style) throws BadLocationException {

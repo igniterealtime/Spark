@@ -1,5 +1,5 @@
 /**
- * Copyright (C) 2004-2011 Jive Software. All rights reserved.
+ * Copyright (C) 2004-2011 Jive Software, 2026 Ignite Realtime Foundation. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -60,6 +60,7 @@ import org.jivesoftware.spark.ui.CommandPanel;
 import org.jivesoftware.spark.ui.ContactItem;
 import org.jivesoftware.spark.ui.ContactList;
 import org.jivesoftware.spark.ui.conferences.ConferenceServices;
+import org.jivesoftware.spark.ui.rooms.ChatRoomImpl;
 import org.jivesoftware.spark.ui.status.StatusBar;
 import org.jivesoftware.spark.util.ModelUtil;
 import org.jivesoftware.spark.util.UIComponentRegistry;
@@ -67,6 +68,7 @@ import org.jivesoftware.spark.util.log.Log;
 import org.jivesoftware.sparkimpl.plugin.alerts.BroadcastPlugin;
 import org.jivesoftware.sparkimpl.plugin.bookmarks.BookmarkPlugin;
 import org.jivesoftware.sparkimpl.plugin.gateways.GatewayPlugin;
+import org.jivesoftware.sparkimpl.plugin.privacy.PrivacyManager;
 import org.jivesoftware.sparkimpl.plugin.transcripts.ChatTranscriptPlugin;
 import org.jxmpp.jid.BareJid;
 import org.jxmpp.jid.DomainBareJid;
@@ -202,10 +204,14 @@ public class Workspace extends JPanel implements StanzaListener {
      */
     public void loadPlugins() {
         Log.debug("Start loading plugins");
+        // Before the presence is sent, which makes the server deliver messages that were sent while the user was offline.
+        DeliveryReceiptSender.install(SparkManager.getConnection());
         // Send Available status
         SparkManager.getSessionManager().changePresence(statusBox.getPresence());
         // Add presence and message listeners.
         addStanzaListeners();
+        // The privacy lists decide what Spark may reveal to contacts, so they are loaded whether or not the privacy plugin is active.
+        PrivacyManager.startLoading();
 
         // Until we have better plugin management, will init after presence updates.
         Log.debug("Manual init of gateway plugin");
@@ -396,9 +402,17 @@ public class Workspace extends JPanel implements StanzaListener {
         // Insert offline message
         room.getTranscriptWindow().insertMessage(nickname, message, ChatManager.FROM_COLOR);
         room.addToTranscript(message, true);
+        if (room instanceof ChatRoomImpl) {
+            ((ChatRoomImpl) room).markDisplayedWhenSeen(message);
+        }
         // Save the message to history immediately.
         SparkManager.getWorkspace().getTranscriptPlugin().persistChatRoom(room);
-        // Send display and notified message back.
+        // Send display and notified message back, but only to a contact who may see that the user is active. While the
+        // privacy lists are still loading, as at login, they are not sent at all.
+        if (!PresenceManager.isActivityVisibleTo(message.getFrom())) {
+            Log.debug("Not sending delivered and displayed notifications for an offline message to " + message.getFrom() + ", as they may not see that the user is active.");
+            return;
+        }
         MessageEventManager messageEventManager = SparkManager.getMessageEventManager();
         messageEventManager.sendDeliveredNotification(message.getFrom(), message.getStanzaId());
         messageEventManager.sendDisplayedNotification(message.getFrom(), message.getStanzaId());

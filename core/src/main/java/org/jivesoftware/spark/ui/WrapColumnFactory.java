@@ -21,7 +21,7 @@ public class WrapColumnFactory implements ViewFactory
                 case AbstractDocument.ContentElementName:
                     return new WrapLabelView( elem );
                 case AbstractDocument.ParagraphElementName:
-                    return new ParagraphView( elem );
+                    return new DecoratedParagraphView( elem );
                 case AbstractDocument.SectionElementName:
                     return new BoxView( elem, View.Y_AXIS );
                 case StyleConstants.ComponentElementName:
