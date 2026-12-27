@@ -30,11 +30,47 @@
             <groupId>org.igniterealtime.smack</groupId>
             <artifactId>smack-omemo</artifactId>
             <version>${dependency.smack.version}</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.igniterealtime.smack</groupId>
+                    <artifactId>smack-core</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.igniterealtime.smack</groupId>
+                    <artifactId>smack-im</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.igniterealtime.smack</groupId>
+                    <artifactId>smack-extensions</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.igniterealtime.smack</groupId>
+                    <artifactId>smack-experimental</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
             <groupId>org.igniterealtime.smack</groupId>
             <artifactId>smack-omemo-signal</artifactId>
             <version>${dependency.smack.version}</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.igniterealtime.smack</groupId>
+                    <artifactId>smack-core</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.igniterealtime.smack</groupId>
+                    <artifactId>smack-im</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.igniterealtime.smack</groupId>
+                    <artifactId>smack-extensions</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.igniterealtime.smack</groupId>
+                    <artifactId>smack-experimental</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
     </dependencies>
 </project>
